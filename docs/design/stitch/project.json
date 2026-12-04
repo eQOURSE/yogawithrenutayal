@@ -1,0 +1,184 @@
+{
+  "name": "projects/12360226896656268769",
+  "title": "Yoga With Renu App",
+  "visibility": "PUBLIC",
+  "createTime": "2026-12-03T11:34:39.905800Z",
+  "updateTime": "2026-12-04T06:25:32.461699Z",
+  "projectType": "DESIGN_V2",
+  "thumbnailScreenshot": {
+    "name": "projects/12360226896656268769/files/4177170193524441591",
+    "downloadUrl": "https://lh3.googleusercontent.com/aida/ALJJyrCQGTOzIb280DzeGWn4Iu8tDoNICP1VpBgFLNSE-quQ2YlGRJ7kxp4k_aSF9x7y2L_w7GaP5anJNsTyGctEihVNG97SWe8SP2UfYTYomyo2PA8hhzxeM_tz4HlIUvI6EOF0jS69KnQnSBIZuffAc4QiZNRPfrHGfIPxXTm61MM_ZYxqZUDVAj38bPy3YfB1va7onV0j9sTOk7zAzPJJwTXd-x9CVF2tDYsNcHTmsV9oaA"
+  },
+  "origin": "WEB",
+  "designTheme": {},
+  "screenInstances": [
+    {
+      "id": "node_9185930109144991326",
+      "x": -36,
+      "y": -8,
+      "width": 960,
+      "height": 1440,
+      "label": "Yoga with Renu \u2014 Design System",
+      "sourceAsset": "assets/canvas_node_node_9185930109144991326",
+      "type": "DESIGN_SYSTEM_INSTANCE"
+    },
+    {
+      "id": "node_11312683013715617792",
+      "sourceScreen": "projects/12360226896656268769/screens/node_11312683013715617792",
+      "x": 1060,
+      "width": 390,
+      "height": 1182,
+      "label": "Home Dashboard",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_15865481813539755089",
+      "sourceScreen": "projects/12360226896656268769/screens/node_15865481813539755089",
+      "x": 2040,
+      "width": 390,
+      "height": 884,
+      "label": "Mobile & OTP Login",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_13883386780500507813",
+      "sourceScreen": "projects/12360226896656268769/screens/node_13883386780500507813",
+      "x": 2530,
+      "width": 390,
+      "height": 984,
+      "label": "Video Library",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_978532503837137885",
+      "sourceScreen": "projects/12360226896656268769/screens/node_978532503837137885",
+      "x": 3020,
+      "width": 390,
+      "height": 884,
+      "label": "Video Player",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_2831922608425177752",
+      "sourceScreen": "projects/12360226896656268769/screens/node_2831922608425177752",
+      "x": 4890,
+      "width": 390,
+      "height": 884,
+      "label": "Progress & Analytics",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_16219677435049761622",
+      "sourceScreen": "projects/12360226896656268769/screens/node_16219677435049761622",
+      "x": 5380,
+      "width": 390,
+      "height": 884,
+      "label": "Class & Instructor Chat",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_15865481813539756551",
+      "sourceScreen": "projects/12360226896656268769/screens/node_15865481813539756551",
+      "x": 5870,
+      "width": 390,
+      "height": 884,
+      "label": "Profile & Payments",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_2996154213521456186",
+      "sourceScreen": "projects/12360226896656268769/screens/node_2996154213521456186",
+      "x": 6360,
+      "width": 390,
+      "height": 884,
+      "label": "Notifications",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_14195631226517144354",
+      "sourceScreen": "projects/12360226896656268769/screens/node_14195631226517144354",
+      "x": 1325,
+      "y": 1400,
+      "width": 390,
+      "height": 884,
+      "label": "Onboarding & Profile Setup",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_10951034080691828522",
+      "sourceScreen": "projects/12360226896656268769/screens/node_10951034080691828522",
+      "x": 1815,
+      "y": 1400,
+      "width": 390,
+      "height": 884,
+      "label": "Class Booking & Schedule",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_16567308989211386700",
+      "sourceScreen": "projects/12360226896656268769/screens/node_16567308989211386700",
+      "x": 2305,
+      "y": 1400,
+      "width": 390,
+      "height": 884,
+      "label": "Subscription & Payment Gateway",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_12426560420847519280",
+      "sourceScreen": "projects/12360226896656268769/screens/node_12426560420847519280",
+      "x": 2913,
+      "y": 1400,
+      "width": 390,
+      "height": 884,
+      "label": "Cloud Reports & History",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_16486287505164106939",
+      "sourceScreen": "projects/12360226896656268769/screens/node_16486287505164106939",
+      "x": 3403,
+      "y": 1400,
+      "width": 390,
+      "height": 884,
+      "label": "Practice Assignments",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_15229660079239177794",
+      "sourceScreen": "projects/12360226896656268769/screens/node_15229660079239177794",
+      "x": 3893,
+      "y": 1400,
+      "width": 390,
+      "height": 884,
+      "label": "Single-Device Security",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_789442234846587345",
+      "sourceScreen": "projects/12360226896656268769/screens/node_789442234846587345",
+      "x": 3510,
+      "width": 1280,
+      "height": 1024,
+      "label": "Video Player (Landscape)",
+      "type": "SCREEN_INSTANCE"
+    },
+    {
+      "id": "node_277957451946520099",
+      "sourceScreen": "projects/12360226896656268769/screens/node_277957451946520099",
+      "x": 1550,
+      "width": 390,
+      "height": 1200,
+      "label": "Home Dashboard (Reimagined)",
+      "type": "SCREEN_INSTANCE"
+    }
+  ],
+  "metadata": {
+    "userRole": "READER"
+  },
+  "sharingSettings": {
+    "accessType": "ANYONE",
+    "generalAccessRole": "READER"
+  },
+  "dataBoundary": "CONSUMER_3P"
+}

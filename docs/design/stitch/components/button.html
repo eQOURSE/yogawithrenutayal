@@ -1,0 +1,77 @@
+<!-- Button (Actions) -->
+
+<!-- Variant: Primary -->
+<div class="flex flex-wrap items-center gap-lg">
+      <div class="flex flex-col items-start gap-xs">
+        <span class="font-label text-label-sm text-on-surface-muted">Default</span>
+        <!-- COMPONENT: button-primary -->
+        <button
+          data-component-id="button-primary"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          class="inline-flex items-center justify-center min-h-[48px] px-xl py-md rounded bg-gradient-to-br from-button-gradient-start via-button-gradient-mid to-button-gradient-end text-on-surface hover:bg-primary hover:text-on-primary active:bg-primary-pressed active:text-on-primary-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-press ease-press"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Watch today</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-start gap-xs">
+        <span class="font-label text-label-sm text-on-surface-muted">Secondary</span>
+        <!-- COMPONENT: button-secondary -->
+        <button
+          data-component-id="button-secondary"
+          data-component-type="button"
+          data-component-variant="secondary"
+          type="button"
+          class="inline-flex items-center justify-center min-h-[48px] px-xl py-md rounded bg-surface text-primary border border-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-press ease-press"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">View schedule</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-start gap-xs">
+        <span class="font-label text-label-sm text-on-surface-muted">Disabled</span>
+        <!-- COMPONENT: button-primary-disabled -->
+        <button
+          data-component-id="button-primary-disabled"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          disabled
+          class="inline-flex items-center justify-center min-h-[48px] px-xl py-md rounded bg-disabled text-on-disabled cursor-not-allowed"
+        >
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Session locked</span>
+        </button>
+      </div>
+    </div>
+
+<!-- Variant: Icon -->
+<div class="flex flex-wrap items-center gap-lg">
+      <!-- COMPONENT: button-icon -->
+      <button
+        data-component-id="button-icon"
+        data-component-type="button"
+        data-component-variant="icon"
+        type="button"
+        aria-label="Notifications"
+        class="inline-flex items-center justify-center w-5xl h-5xl min-h-[48px] min-w-[48px] rounded-full bg-surface text-on-surface hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-press ease-press"
+      >
+        <i data-lucide="bell" class="w-6 h-6" aria-hidden="true"></i>
+      </button>
+    </div>
+
+<!-- Variant: With Icon -->
+<div class="flex flex-wrap items-center gap-lg">
+      <!-- COMPONENT: button-with-icon -->
+      <button
+        data-component-id="button-with-icon"
+        data-component-type="button"
+        data-component-variant="with-icon"
+        type="button"
+        class="inline-flex items-center justify-center gap-sm min-h-[48px] px-xl py-md rounded-full bg-gradient-to-br from-button-gradient-start via-button-gradient-mid to-button-gradient-end text-on-surface hover:bg-primary hover:text-on-primary active:bg-primary-pressed active:text-on-primary-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-press ease-press"
+      >
+        <i data-lucide="play" class="w-5 h-5" aria-hidden="true"></i>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Watch today</span>
+      </button>
+    </div>

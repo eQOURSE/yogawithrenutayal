@@ -1,0 +1,251 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile &amp; Payments — Yoga with Renu</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="fead9e01525a5512===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#007B70',
+        'on-primary': '#FFFFFF',
+        'primary-pressed': '#005E56',
+        'on-primary-pressed': '#FFFFFF',
+        'secondary': '#D8F3EE',
+        'on-secondary': '#1F2937',
+        'tertiary-teal': '#00A88F',
+        'on-tertiary-teal': '#1F2937',
+        'button-gradient-start': '#009C91',
+        'button-gradient-mid': '#07DF9E',
+        'button-gradient-end': '#02D2DB',
+        'tertiary-peach': '#F49A65',
+        'on-tertiary-peach': '#1F2937',
+        'background': '#FFFFFF',
+        'on-background': '#1F2937',
+        'surface': '#FFFFFF',
+        'on-surface': '#1F2937',
+        'surface-alt': '#F8FAFC',
+        'on-surface-alt': '#1F2937',
+        'surface-highlight': '#D8F3EE',
+        'on-surface-highlight': '#1F2937',
+        'surface-variant': '#F8FAFC',
+        'on-surface-variant': '#4B5563',
+        'on-surface-muted': '#6B7280',
+        'outline': '#6B7280',
+        'outline-variant': '#E5E7EB',
+        'disabled': '#E5E7EB',
+        'on-disabled': '#4B5563',
+        'success': '#007B70',
+        'on-success': '#FFFFFF',
+        'success-container': '#D8F3EE',
+        'on-success-container': '#1F2937',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#B91C1C',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF7ED',
+        'on-warning-container': '#92400E',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        '4xl': '40px',
+        '5xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'metric': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '40px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'metric-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '140ms',
+        'transition': '220ms',
+        'sheet': '280ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'transition': '0ms',
+        'sheet': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'transition': 'ease-out',
+        'sheet': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-surface-alt text-on-background font-body antialiased">
+
+  <div class="max-w-[390px] mx-auto min-h-screen bg-background flex flex-col pb-[88px]">
+
+    <!-- App Header (Identical Shell) -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-xl min-h-[56px] flex items-center justify-between gap-md">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-primary">Yoga with Renu</h1>
+      <div class="relative flex items-center">
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications, 2 unread" class="inline-flex items-center justify-center w-5xl h-5xl min-h-[48px] min-w-[48px] rounded-full bg-surface text-on-surface hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-press ease-press">
+          <i data-lucide="bell" class="w-6 h-6" aria-hidden="true"></i>
+        </button>
+        <!-- COMPONENT: badge-numeric -->
+        <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" aria-hidden="true" class="absolute top-2 right-2 inline-flex items-center justify-center min-w-[20px] h-xl px-xs rounded-full bg-tertiary-peach text-on-tertiary-peach pointer-events-none">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">2</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-xl pt-lg flex flex-col gap-2xl">
+
+      <!-- Student Identity Block -->
+      <section aria-label="Student profile" class="flex items-center gap-md">
+        <div class="w-5xl h-5xl rounded-full bg-surface-highlight text-on-surface inline-flex items-center justify-center shrink-0">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg">AS</span>
+        </div>
+        <div class="flex flex-col">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Ananya Sharma</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">+91 98765 43210 • Morning Batch</p>
+        </div>
+      </section>
+
+      <!-- Membership & Payment Gateway Card -->
+      <section aria-labelledby="membership-heading" class="flex flex-col gap-md">
+        <h2 id="membership-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">
+          Membership &amp; payments
+        </h2>
+        <article class="rounded-lg bg-surface-highlight p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Monthly All-Access</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-md py-xs rounded-full bg-surface text-on-surface">Active</span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">
+            ₹1,499 / month • Renews Jan 3, 2027 via UPI
+          </p>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center min-h-[48px] px-xl rounded bg-gradient-to-br from-button-gradient-start via-button-gradient-mid to-button-gradient-end text-on-surface hover:bg-primary hover:text-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-press ease-press">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Manage plan &amp; pay</span>
+          </button>
+        </article>
+      </section>
+
+      <!-- Settings & Security List -->
+      <section aria-labelledby="settings-heading" class="flex flex-col gap-md">
+        <h2 id="settings-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">
+          Preferences &amp; security
+        </h2>
+        <div class="rounded-lg bg-surface border border-outline-variant divide-y divide-outline-variant">
+          <div class="p-lg flex items-center justify-between gap-md min-h-[48px]">
+            <div class="flex items-center gap-md">
+              <i data-lucide="bell-ring" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Class reminders</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Push alerts 15 min before live</span>
+              </div>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-md py-xs rounded-full bg-surface-highlight text-on-surface">On</span>
+          </div>
+
+          <div class="p-lg flex items-center justify-between gap-md min-h-[48px]">
+            <div class="flex items-center gap-md">
+              <i data-lucide="smartphone" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Active device</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">OnePlus 12 • Single-device lock</span>
+              </div>
+            </div>
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+          </div>
+
+          <div class="p-lg flex items-center justify-between gap-md min-h-[48px]">
+            <div class="flex items-center gap-md">
+              <i data-lucide="cloud" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Cloud progress backup</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Reports &amp; history synced today</span>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-on-surface-muted" aria-hidden="true"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- Destructive Sign Out -->
+      <section aria-label="Account actions">
+        <button type="button" class="w-full inline-flex items-center justify-center gap-sm min-h-[48px] px-xl rounded bg-error-container text-on-error-container hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error transition-colors duration-press ease-press">
+          <i data-lucide="log-out" class="w-5 h-5" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign out of this device</span>
+        </button>
+      </section>
+
+    </main>
+
+    <!-- Persistent Bottom Navigation (Profile Active) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto bg-surface border-t border-outline-variant z-30 min-h-[64px] px-md grid grid-cols-4 items-center">
+      <a href="#home" class="flex flex-col items-center justify-center gap-xs min-h-[48px] text-on-surface-variant hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+        <i data-lucide="home" class="w-6 h-6" aria-hidden="true"></i>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+
+      <a href="#videos" class="flex flex-col items-center justify-center gap-xs min-h-[48px] text-on-surface-variant hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+        <i data-lucide="play-square" class="w-6 h-6" aria-hidden="true"></i>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Videos</span>
+      </a>
+
+      <a href="#progress" class="flex flex-col items-center justify-center gap-xs min-h-[48px] text-on-surface-variant hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+        <i data-lucide="trending-up" class="w-6 h-6" aria-hidden="true"></i>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Progress</span>
+      </a>
+
+      <a href="#profile" aria-current="page" class="relative flex flex-col items-center justify-center gap-xs min-h-[48px] text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+        <span class="absolute top-0 w-8 h-1 rounded-full bg-primary" aria-hidden="true"></span>
+        <i data-lucide="user" class="w-6 h-6" aria-hidden="true"></i>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+
+</body></html>

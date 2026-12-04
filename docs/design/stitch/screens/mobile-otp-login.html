@@ -1,0 +1,199 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile &amp; OTP Login — Yoga with Renu</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="fead9e01525a5512===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#007B70',
+        'on-primary': '#FFFFFF',
+        'primary-pressed': '#005E56',
+        'on-primary-pressed': '#FFFFFF',
+        'secondary': '#D8F3EE',
+        'on-secondary': '#1F2937',
+        'tertiary-teal': '#00A88F',
+        'on-tertiary-teal': '#1F2937',
+        'button-gradient-start': '#009C91',
+        'button-gradient-mid': '#07DF9E',
+        'button-gradient-end': '#02D2DB',
+        'tertiary-peach': '#F49A65',
+        'on-tertiary-peach': '#1F2937',
+        'background': '#FFFFFF',
+        'on-background': '#1F2937',
+        'surface': '#FFFFFF',
+        'on-surface': '#1F2937',
+        'surface-alt': '#F8FAFC',
+        'on-surface-alt': '#1F2937',
+        'surface-highlight': '#D8F3EE',
+        'on-surface-highlight': '#1F2937',
+        'surface-variant': '#F8FAFC',
+        'on-surface-variant': '#4B5563',
+        'on-surface-muted': '#6B7280',
+        'outline': '#6B7280',
+        'outline-variant': '#E5E7EB',
+        'disabled': '#E5E7EB',
+        'on-disabled': '#4B5563',
+        'success': '#007B70',
+        'on-success': '#FFFFFF',
+        'success-container': '#D8F3EE',
+        'on-success-container': '#1F2937',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#B91C1C',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF7ED',
+        'on-warning-container': '#92400E',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        '4xl': '40px',
+        '5xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'metric': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '40px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'metric-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '140ms',
+        'transition': '220ms',
+        'sheet': '280ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'transition': '0ms',
+        'sheet': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'transition': 'ease-out',
+        'sheet': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-surface-alt text-on-background font-body antialiased">
+
+  <div class="max-w-[390px] mx-auto min-h-screen bg-background px-xl py-3xl flex flex-col justify-between gap-2xl">
+
+    <main class="flex flex-col gap-2xl">
+      <!-- Brand Header -->
+      <header class="flex flex-col gap-sm pt-lg">
+        <div class="w-5xl h-5xl rounded-xl bg-surface-highlight flex items-center justify-center">
+          <i data-lucide="lotus" class="w-6 h-6 text-primary" aria-hidden="true"></i>
+        </div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary text-balance">
+          Yoga with Renu
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+          Sign in with your mobile number to join live sessions, track streaks, and access your cloud progress.
+        </p>
+      </header>
+
+      <!-- Mobile Number & OTP Form -->
+      <form class="flex flex-col gap-lg" onsubmit="return false;">
+        <div class="flex flex-col gap-sm">
+          <label for="mobile-input" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+            Mobile number
+          </label>
+          <div class="flex items-center gap-sm">
+            <div class="min-h-[48px] px-md rounded border border-outline bg-surface-alt flex items-center justify-center">
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">+91</span>
+            </div>
+            <input id="mobile-input" type="tel" inputmode="numeric" autocomplete="tel-national" value="98765 43210" placeholder="10-digit mobile number" class="flex-1 min-h-[48px] px-md rounded border border-outline bg-surface font-body text-body-lg text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary tabular-nums">
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <label for="otp-1" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              6-digit OTP
+            </label>
+            <button type="button" class="min-h-[48px] px-sm text-primary hover:text-primary-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">Resend in 00:24</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-6 gap-sm">
+            <input id="otp-1" type="text" inputmode="numeric" maxlength="1" value="4" aria-label="OTP digit 1" class="w-full min-h-[48px] text-center rounded border border-outline bg-surface font-title text-title-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary tabular-nums">
+            <input type="text" inputmode="numeric" maxlength="1" value="8" aria-label="OTP digit 2" class="w-full min-h-[48px] text-center rounded border border-outline bg-surface font-title text-title-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary tabular-nums">
+            <input type="text" inputmode="numeric" maxlength="1" value="2" aria-label="OTP digit 3" class="w-full min-h-[48px] text-center rounded border border-outline bg-surface font-title text-title-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary tabular-nums">
+            <input type="text" inputmode="numeric" maxlength="1" value="9" aria-label="OTP digit 4" class="w-full min-h-[48px] text-center rounded border border-outline bg-surface font-title text-title-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary tabular-nums">
+            <input type="text" inputmode="numeric" maxlength="1" value="1" aria-label="OTP digit 5" class="w-full min-h-[48px] text-center rounded border border-outline bg-surface font-title text-title-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary tabular-nums">
+            <input type="text" inputmode="numeric" maxlength="1" value="6" aria-label="OTP digit 6" class="w-full min-h-[48px] text-center rounded border border-outline bg-surface font-title text-title-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary tabular-nums">
+          </div>
+        </div>
+
+        <!-- Single-Device Login Notice -->
+        <aside role="note" class="rounded-lg bg-surface-highlight p-lg flex items-start gap-md">
+          <i data-lucide="smartphone" class="w-5 h-5 text-primary shrink-0 mt-xs" aria-hidden="true"></i>
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Single-device protection</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+              Your membership stays active on one Android device at a time. Signing in here will automatically log out any previous device.
+            </p>
+          </div>
+        </aside>
+
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center min-h-[48px] px-xl py-md rounded bg-gradient-to-br from-button-gradient-start via-button-gradient-mid to-button-gradient-end text-on-surface hover:bg-primary hover:text-on-primary active:bg-primary-pressed active:text-on-primary-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-press ease-press">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Verify &amp; sign in</span>
+        </button>
+      </form>
+    </main>
+
+    <footer class="pt-lg border-t border-outline-variant text-center">
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">
+        Secured with encrypted OTP &amp; cloud session sync
+      </p>
+    </footer>
+
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,77 @@
+<!-- Card (Containment) -->
+
+<!-- Variant: Elevated -->
+<div class="flex flex-wrap items-center gap-lg">
+      <!-- COMPONENT: card-elevated -->
+      <article
+        data-component-id="card-elevated"
+        data-component-type="card"
+        data-component-variant="elevated"
+        class="w-full max-w-sm rounded-lg bg-surface-highlight text-on-surface-highlight p-lg flex flex-col gap-md"
+      >
+        <header class="flex items-center justify-between gap-sm">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Current streak</h3>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">This month</p>
+        </header>
+        <div>
+          <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums">14 days</p>
+        </div>
+      </article>
+    </div>
+
+<!-- Variant: Action -->
+<div class="flex flex-wrap items-center gap-lg">
+      <!-- COMPONENT: card-action -->
+      <article
+        data-component-id="card-action"
+        data-component-type="card"
+        data-component-variant="action"
+        class="w-full max-w-sm rounded-lg bg-surface border border-outline-variant p-lg flex flex-col gap-md"
+      >
+        <header class="flex flex-col gap-xs">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Evening Pranayama</h3>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Live at 6:30 PM IST</p>
+        </header>
+        <div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Guided breathwork for deep relaxation and restful sleep.</p>
+        </div>
+        <footer class="flex items-center justify-end gap-sm">
+          <button type="button" class="inline-flex items-center justify-center min-h-[48px] px-xl rounded bg-primary text-on-primary hover:bg-primary-pressed transition-colors duration-press ease-press">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Reserve spot</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+
+<!-- Variant: Interactive -->
+<div class="flex flex-wrap items-center gap-lg">
+      <!-- COMPONENT: card-interactive -->
+      <a
+        href="#feature"
+        data-component-id="card-interactive"
+        data-component-type="card"
+        data-component-variant="interactive"
+        class="w-40 rounded-lg bg-surface-highlight text-on-surface-highlight p-lg flex flex-col items-center justify-center gap-sm text-center hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-press ease-press"
+      >
+        <i data-lucide="flame" class="w-7 h-7 text-primary" aria-hidden="true"></i>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Streaks</span>
+      </a>
+
+      <!-- COMPONENT: card-interactive-2 -->
+      <div
+        role="button"
+        tabindex="0"
+        data-component-id="card-interactive-2"
+        data-component-type="card"
+        data-component-variant="interactive"
+        class="w-full max-w-sm rounded-lg bg-surface-alt text-on-surface-alt p-lg flex flex-col gap-xs hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-press ease-press cursor-pointer"
+      >
+        <header class="flex items-center justify-between gap-sm">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Monthly Attendance</h3>
+          <i data-lucide="chevron-right" class="w-5 h-5 text-on-surface-variant" aria-hidden="true"></i>
+        </header>
+        <div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">18 of 22 classes completed this month.</p>
+        </div>
+      </div>
+    </div>
