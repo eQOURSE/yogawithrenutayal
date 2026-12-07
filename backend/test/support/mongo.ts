@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Db, MongoClient } from 'mongodb';
+import { RUNTIME_ADAPTERS } from '../../src/core/database/mongo-client';
 
 /** URI of the shared in-memory replica set started by mongo-global-setup.js. */
 export function mongoTestUri(): string {
@@ -22,7 +23,7 @@ export interface TestDatabase {
 
 /** Connects to the shared replica set with an isolated database. Call drop() in afterAll. */
 export async function openTestDatabase(prefix?: string): Promise<TestDatabase> {
-  const client = new MongoClient(mongoTestUri());
+  const client = new MongoClient(mongoTestUri(), RUNTIME_ADAPTERS);
   await client.connect();
   const dbName = uniqueDbName(prefix);
   const db = client.db(dbName);

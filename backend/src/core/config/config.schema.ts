@@ -28,6 +28,8 @@ export const configSchema = z
       .regex(/^[A-Za-z0-9_-]+$/),
     /** Admin web panel origins allowed by CORS. Mobile apps do not use CORS. */
     ADMIN_ORIGINS: originList,
+    /** How long the driver waits for a usable server before failing an operation. */
+    MONGODB_SERVER_SELECTION_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5000),
     /** Number of trusted reverse-proxy hops in front of the API (for client IPs). */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   })

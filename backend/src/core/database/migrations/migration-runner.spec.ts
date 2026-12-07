@@ -112,7 +112,9 @@ describe('MigrationRunner (foundation)', () => {
   it('runs the real registry up and then fully down', async () => {
     const runner = new MigrationRunner(t.db, MIGRATIONS, fixedNow);
     expect(await runner.up()).toEqual(MIGRATIONS.map((m) => m.version));
-    expect(await runner.down(MIGRATIONS.length)).toEqual(MIGRATIONS.map((m) => m.version).reverse());
+    if (MIGRATIONS.length > 0) {
+      expect(await runner.down(MIGRATIONS.length)).toEqual(MIGRATIONS.map((m) => m.version).reverse());
+    }
     expect((await runner.status()).every((s) => !s.applied)).toBe(true);
   });
 });

@@ -5,7 +5,7 @@
   "description": "Yoga With Renu Tayal shared backend: REST API, background jobs and video encoder",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=22.13.0"
+    "node": "\u003e=22.13.0"
   },
   "scripts": {
     "build": "nest build",
@@ -21,7 +21,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest --config jest.config.js",
     "test:e2e": "jest --config jest.e2e.config.js --runInBand",
-    "test:cov": "jest --config jest.config.js --coverage"
+    "test:cov": "jest --config jest.config.js --coverage",
+    "migrate:up": "ts-node --transpile-only src/cli/migrate.ts up",
+    "migrate:down": "ts-node --transpile-only src/cli/migrate.ts down",
+    "migrate:status": "ts-node --transpile-only src/cli/migrate.ts status",
+    "migrate:prod": "node dist/cli/migrate.js"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",
