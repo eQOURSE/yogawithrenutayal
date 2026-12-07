@@ -33,12 +33,18 @@ describe('IstCalendar (foundation for FR-013, FR-021, FR-085, FR-086)', () => {
 
   describe('nextIstMidnight', () => {
     it('returns the coming 00:00 IST', () => {
-      expect(cal.nextIstMidnight(at('2026-12-09T18:29:59.999Z')).toISOString()).toBe('2026-12-09T18:30:00.000Z');
-      expect(cal.nextIstMidnight(at('2026-12-10T06:00:00.000Z')).toISOString()).toBe('2026-12-10T18:30:00.000Z');
+      expect(cal.nextIstMidnight(at('2026-12-09T18:29:59.999Z')).toISOString()).toBe(
+        '2026-12-09T18:30:00.000Z',
+      );
+      expect(cal.nextIstMidnight(at('2026-12-10T06:00:00.000Z')).toISOString()).toBe(
+        '2026-12-10T18:30:00.000Z',
+      );
     });
 
     it('returns the following midnight when called exactly at midnight', () => {
-      expect(cal.nextIstMidnight(at('2026-12-09T18:30:00.000Z')).toISOString()).toBe('2026-12-10T18:30:00.000Z');
+      expect(cal.nextIstMidnight(at('2026-12-09T18:30:00.000Z')).toISOString()).toBe(
+        '2026-12-10T18:30:00.000Z',
+      );
     });
   });
 
