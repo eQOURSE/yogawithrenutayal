@@ -22,7 +22,17 @@ const clockRule = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'coverage/**', 'node_modules/**', 'infra/cdk.out/**', 'test/fixtures/**', '*.js', '*.mjs'] },
+  {
+    ignores: [
+      'dist/**',
+      'coverage/**',
+      'node_modules/**',
+      'infra/cdk.out/**',
+      'test/fixtures/**',
+      '*.js',
+      '*.mjs',
+    ],
+  },
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   prettier,
@@ -49,6 +59,8 @@ export default tseslint.config(
       '@typescript-eslint/unbound-method': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',
+      // supertest's request(app.getHttpServer()) takes Nest's `any` server.
+      '@typescript-eslint/no-unsafe-argument': 'off',
     },
   },
 );

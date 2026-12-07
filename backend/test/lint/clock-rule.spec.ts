@@ -18,7 +18,12 @@ interface LintMessage {
 
 describe('clock lint rule', () => {
   it('reports Date.now() and new Date() outside src/core/clock, but allows new Date(value)', () => {
-    const { stdout } = eslint(['--no-ignore', '--format', 'json', 'test/fixtures/lint/clock-violation.fixture.ts']);
+    const { stdout } = eslint([
+      '--no-ignore',
+      '--format',
+      'json',
+      'test/fixtures/lint/clock-violation.fixture.ts',
+    ]);
     const [file] = JSON.parse(stdout) as Array<{ messages: LintMessage[] }>;
     const clockHits = file!.messages.filter((m) => m.ruleId === 'no-restricted-syntax').map((m) => m.line);
     expect(clockHits).toEqual([4, 5]);
