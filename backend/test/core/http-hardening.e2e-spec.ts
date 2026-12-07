@@ -87,7 +87,9 @@ describe('HTTP hardening, validation and errors (foundation)', () => {
   describe('errors', () => {
     it('maps AppError to its status and code', async () => {
       const res = await request(app.getHttpServer()).get('/v1/test-probe/app-error').expect(409);
-      expect(res.body).toEqual({ error: { code: 'PROBE_CONFLICT', message: 'Probe conflict', details: { field: 'x' } } });
+      expect(res.body).toEqual({
+        error: { code: 'PROBE_CONFLICT', message: 'Probe conflict', details: { field: 'x' } },
+      });
     });
 
     it('hides internal error details', async () => {
@@ -113,7 +115,9 @@ describe('HTTP hardening, validation and errors (foundation)', () => {
       expect(ok.headers['access-control-allow-origin']).toBe(allowedOrigin);
       expect(ok.headers['access-control-allow-credentials']).toBe('true');
 
-      const denied = await request(app.getHttpServer()).get('/v1/health/live').set('Origin', 'https://evil.example');
+      const denied = await request(app.getHttpServer())
+        .get('/v1/health/live')
+        .set('Origin', 'https://evil.example');
       expect(denied.headers['access-control-allow-origin']).toBeUndefined();
     });
 
@@ -121,7 +125,9 @@ describe('HTTP hardening, validation and errors (foundation)', () => {
       const generated = await request(app.getHttpServer()).get('/v1/health/live');
       expect(generated.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
 
-      const echoed = await request(app.getHttpServer()).get('/v1/health/live').set('X-Request-Id', 'client-abc-123');
+      const echoed = await request(app.getHttpServer())
+        .get('/v1/health/live')
+        .set('X-Request-Id', 'client-abc-123');
       expect(echoed.headers['x-request-id']).toBe('client-abc-123');
 
       const rejected = await request(app.getHttpServer())

@@ -16,7 +16,10 @@ describe('config (foundation)', () => {
   });
 
   it('splits ADMIN_ORIGINS into a list', () => {
-    const config = loadConfig({ ...validDev, ADMIN_ORIGINS: 'http://localhost:5173, https://admin.dev.example' });
+    const config = loadConfig({
+      ...validDev,
+      ADMIN_ORIGINS: 'http://localhost:5173, https://admin.dev.example',
+    });
     expect(config.ADMIN_ORIGINS).toEqual(['http://localhost:5173', 'https://admin.dev.example']);
   });
 

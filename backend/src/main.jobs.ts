@@ -1,13 +1,16 @@
 import 'reflect-metadata';
-import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { Logger } from 'nestjs-pino';
+import { loadLocalEnvFile } from './core/config/load-local-env';
 import { JobsModule } from './jobs.module';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.createApplicationContext(JobsModule);
+  loadLocalEnvFile();
+  const app = await NestFactory.createApplicationContext(JobsModule, { bufferLogs: true });
+  app.useLogger(app.get(Logger));
   app.enableShutdownHooks();
   await app.init();
-  new Logger('Bootstrap').log('Job process ready');
+  app.get(Logger).log('Job process ready', 'Bootstrap');
 }
 
 void bootstrap();
