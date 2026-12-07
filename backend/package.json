@@ -1,0 +1,51 @@
+{
+  "name": "yoga-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Yoga With Renu Tayal shared backend: REST API, background jobs and video encoder",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "nest build",
+    "start:api": "nest start --entryFile main.api",
+    "start:api:dev": "nest start --entryFile main.api --watch",
+    "start:jobs": "nest start --entryFile main.jobs",
+    "start:jobs:dev": "nest start --entryFile main.jobs --watch",
+    "start:prod:api": "node dist/main.api.js",
+    "start:prod:jobs": "node dist/main.jobs.js",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "jest --config jest.config.js",
+    "test:e2e": "jest --config jest.e2e.config.js --runInBand",
+    "test:cov": "jest --config jest.config.js --coverage"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-express": "11.2.12",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@nestjs/cli": "11.0.24",
+    "@nestjs/testing": "11.2.12",
+    "@types/express": "5.0.6",
+    "@types/jest": "30.0.0",
+    "@types/node": "22.20.7",
+    "@types/supertest": "7.2.1",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.1.9",
+    "globals": "17.15.0",
+    "jest": "30.5.2",
+    "prettier": "3.10.2",
+    "supertest": "7.3.2",
+    "ts-jest": "29.4.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}
