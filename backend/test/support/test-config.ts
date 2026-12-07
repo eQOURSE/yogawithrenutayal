@@ -10,6 +10,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     MONGODB_DB: 'yoga_test',
     ADMIN_ORIGINS: ['https://admin.test.example'],
     TRUST_PROXY_HOPS: 0,
+    MONGODB_SERVER_SELECTION_TIMEOUT_MS: 2000,
     ...overrides,
   };
 }
