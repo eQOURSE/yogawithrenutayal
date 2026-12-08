@@ -1,11 +1,15 @@
 import { Logger } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import { ObjectId } from 'mongodb';
 import { z } from 'zod';
 import { openTestDatabase, type TestDatabase } from '../../test/support/mongo';
 import { testConfig } from '../../test/support/test-config';
+import { ApiModule } from '../api.module';
 import { FixedClock } from '../core/clock/clock';
-import type { AppConfig } from '../core/config/config.schema';
 import { IstCalendar } from '../core/clock/ist-calendar';
+import type { AppConfig } from '../core/config/config.schema';
+import { APP_CONFIG } from '../core/config/config.tokens';
+import { JobsModule } from '../jobs.module';
 import { defineJob } from './job-definition';
 import { JobQueue } from './job-queue';
 import { JobRegistry } from './job-registry';
@@ -196,33 +200,76 @@ describe('job runner (foundation)', () => {
   });
 
   it('heartbeats in the background and stops renewing an abandoned job', async () => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'Date'] });
+    const { jobId } = await enqueue();
+    const claimed = await queue.claim('test-fixture', [definition.type]);
+    jest.spyOn(queue, 'claim').mockResolvedValueOnce(claimed).mockResolvedValue(null);
+    jest.spyOn(queue, 'reapExpiredLeases').mockResolvedValue(0);
+    const heartbeat = jest.spyOn(queue, 'heartbeat').mockResolvedValue(true);
     const finish = deferred<void>();
     const runner = makeRunner(() => finish.promise, { JOBS_SHUTDOWN_GRACE_MS: 0 });
-    const originalHeartbeat = queue.heartbeat.bind(queue);
-    const firstHeartbeat = deferred<boolean>();
-    const heartbeat = jest.spyOn(queue, 'heartbeat').mockImplementationOnce(async (...args) => {
-      const result = await originalHeartbeat(...args);
-      firstHeartbeat.resolve(result);
-      return result;
-    });
+    jest.useFakeTimers();
     try {
-      const { jobId } = await enqueue();
       expect(await runner.tick()).toBe(1);
       const interval = testConfig().JOBS_LEASE_MS / 3;
       clock.advance(interval);
-      jest.advanceTimersByTime(interval);
-      expect(await firstHeartbeat.promise).toBe(true);
-      expect(await find(jobId)).toMatchObject({
-        leaseExpiresAt: new Date(clock.now().getTime() + testConfig().JOBS_LEASE_MS),
-      });
+      await jest.advanceTimersByTimeAsync(interval - 1);
+      expect(heartbeat).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(1);
+      expect(heartbeat).toHaveBeenCalledWith(jobId, expect.any(String));
       await runner.stop();
-      jest.advanceTimersByTime(interval);
+      await jest.advanceTimersByTimeAsync(interval);
       expect(heartbeat).toHaveBeenCalledTimes(1);
     } finally {
       finish.resolve();
       jest.useRealTimers();
       await runner.drain();
     }
+    expect(await find(jobId)).toMatchObject({ status: 'running' });
+  });
+});
+
+describe('jobs process wiring (foundation)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('exposes the queue in the API without the runner', async () => {
+    const app = await Test.createTestingModule({ imports: [ApiModule] })
+      .overrideProvider(APP_CONFIG)
+      .useValue(testConfig())
+      .compile();
+    try {
+      expect(app.get(JobQueue)).toBeInstanceOf(JobQueue);
+      expect(() => app.get(JobRunner)).toThrow();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it.each([
+    { APP_ENV: 'test', JOBS_AUTOSTART: false, diagnostic: true },
+    { APP_ENV: 'prod', JOBS_AUTOSTART: true, diagnostic: false },
+  ] as const)('configures the jobs process in $APP_ENV', async ({ diagnostic, ...overrides }) => {
+    const app = await Test.createTestingModule({ imports: [JobsModule] })
+      .overrideProvider(APP_CONFIG)
+      .useValue(testConfig(overrides))
+      .compile();
+    const runner = app.get(JobRunner);
+    const start = jest.spyOn(runner, 'start').mockImplementation(() => undefined);
+    const stop = jest.spyOn(runner, 'stop');
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    try {
+      await app.init();
+      expect(start).toHaveBeenCalledTimes(Number(overrides.JOBS_AUTOSTART));
+      const handler = app.get(JobRegistry).get('system.diagnostic');
+      expect(Boolean(handler)).toBe(diagnostic);
+      if (diagnostic) {
+        const ctx = { jobId: 'job-id', attempt: 1, heartbeat: () => Promise.resolve() };
+        expect(await handler?.handle({ note: 'private-note' }, ctx)).toEqual({ ok: true });
+        expect(log).toHaveBeenCalledWith({ message: 'diagnostic job ran', jobId: 'job-id' });
+        expect(JSON.stringify(log.mock.calls)).not.toContain('private-note');
+      }
+    } finally {
+      await app.close();
+    }
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });

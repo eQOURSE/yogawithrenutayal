@@ -11,6 +11,13 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     ADMIN_ORIGINS: ['https://admin.test.example'],
     TRUST_PROXY_HOPS: 0,
     MONGODB_SERVER_SELECTION_TIMEOUT_MS: 2000,
+    JOBS_CONCURRENCY: 4,
+    JOBS_POLL_INTERVAL_MS: 1000,
+    JOBS_LEASE_MS: 60_000,
+    JOBS_BACKOFF_BASE_MS: 30_000,
+    JOBS_BACKOFF_MAX_MS: 3_600_000,
+    JOBS_SHUTDOWN_GRACE_MS: 25_000,
+    JOBS_AUTOSTART: false,
     ...overrides,
   };
 }

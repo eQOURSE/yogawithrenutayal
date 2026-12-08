@@ -32,8 +32,25 @@ export const configSchema = z
     MONGODB_SERVER_SELECTION_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5000),
     /** Number of trusted reverse-proxy hops in front of the API (for client IPs). */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+    JOBS_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(4),
+    JOBS_POLL_INTERVAL_MS: z.coerce.number().int().min(100).max(60_000).default(1000),
+    JOBS_LEASE_MS: z.coerce.number().int().min(5000).max(3_600_000).default(60_000),
+    JOBS_BACKOFF_BASE_MS: z.coerce.number().int().min(1000).max(3_600_000).default(30_000),
+    JOBS_BACKOFF_MAX_MS: z.coerce.number().int().default(3_600_000),
+    JOBS_SHUTDOWN_GRACE_MS: z.coerce.number().int().min(0).max(120_000).default(25_000),
+    JOBS_AUTOSTART: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
   })
   .superRefine((config, ctx) => {
+    if (config.JOBS_BACKOFF_MAX_MS < config.JOBS_BACKOFF_BASE_MS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JOBS_BACKOFF_MAX_MS'],
+        message: 'must be at least JOBS_BACKOFF_BASE_MS',
+      });
+    }
     if (config.APP_ENV === 'staging' || config.APP_ENV === 'prod') {
       const origins = config.ADMIN_ORIGINS;
       if (origins.length === 0 || origins.some((origin) => !origin.startsWith('https://'))) {

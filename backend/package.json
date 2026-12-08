@@ -25,7 +25,8 @@
     "migrate:up": "ts-node --transpile-only src/cli/migrate.ts up",
     "migrate:down": "ts-node --transpile-only src/cli/migrate.ts down",
     "migrate:status": "ts-node --transpile-only src/cli/migrate.ts status",
-    "migrate:prod": "node dist/cli/migrate.js"
+    "migrate:prod": "node dist/cli/migrate.js",
+    "jobs:enqueue-diagnostic": "ts-node --transpile-only src/cli/enqueue-diagnostic.ts"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",

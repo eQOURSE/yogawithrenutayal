@@ -3,7 +3,18 @@ import { ClockModule } from './core/clock/clock.module';
 import { ConfigModule } from './core/config/config.module';
 import { MongoModule } from './core/database/mongo.module';
 import { LoggingModule } from './core/logging/logging.module';
+import { JobRunnerModule } from './jobs/job-runner.module';
+import { JobsCoreModule } from './jobs/jobs-core.module';
 
 /** Root module for the background job process (main.jobs.ts). No HTTP listener. */
-@Module({ imports: [ConfigModule, ClockModule, LoggingModule, MongoModule.forProcess('yoga-jobs')] })
+@Module({
+  imports: [
+    ConfigModule,
+    ClockModule,
+    LoggingModule,
+    MongoModule.forProcess('yoga-jobs'),
+    JobsCoreModule,
+    JobRunnerModule,
+  ],
+})
 export class JobsModule {}
