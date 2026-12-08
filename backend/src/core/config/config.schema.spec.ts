@@ -47,6 +47,30 @@ describe('config (foundation)', () => {
     expect(() => loadConfig({ ...validDev, APP_ENV: 'qa' })).toThrow(/APP_ENV/);
   });
 
+  it('applies the job defaults', () => {
+    expect(loadConfig(validDev)).toMatchObject({
+      JOBS_CONCURRENCY: 4,
+      JOBS_POLL_INTERVAL_MS: 1000,
+      JOBS_LEASE_MS: 60_000,
+      JOBS_BACKOFF_BASE_MS: 30_000,
+      JOBS_BACKOFF_MAX_MS: 3_600_000,
+      JOBS_SHUTDOWN_GRACE_MS: 25_000,
+      JOBS_AUTOSTART: true,
+    });
+  });
+
+  it('parses JOBS_AUTOSTART from only the two boolean strings', () => {
+    expect(loadConfig({ ...validDev, JOBS_AUTOSTART: 'true' })).toMatchObject({ JOBS_AUTOSTART: true });
+    expect(loadConfig({ ...validDev, JOBS_AUTOSTART: 'false' })).toMatchObject({ JOBS_AUTOSTART: false });
+    expect(() => loadConfig({ ...validDev, JOBS_AUTOSTART: 'yes' })).toThrow(/JOBS_AUTOSTART/);
+  });
+
+  it('requires the backoff max to be at least the base', () => {
+    const env = { ...validDev, JOBS_BACKOFF_BASE_MS: '1000' };
+    expect(() => loadConfig({ ...env, JOBS_BACKOFF_MAX_MS: '999' })).toThrow(/JOBS_BACKOFF_MAX_MS/);
+    expect(loadConfig({ ...env, JOBS_BACKOFF_MAX_MS: '1000' })).toMatchObject({ JOBS_BACKOFF_MAX_MS: 1000 });
+  });
+
   it.each(['staging', 'prod'])('requires https admin origins in %s', (appEnv) => {
     expect(() => loadConfig({ ...validDev, APP_ENV: appEnv })).toThrow(/ADMIN_ORIGINS/);
     expect(() => loadConfig({ ...validDev, APP_ENV: appEnv, ADMIN_ORIGINS: 'http://admin.example' })).toThrow(
