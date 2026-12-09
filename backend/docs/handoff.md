@@ -1,4 +1,4 @@
-# Backend handoff: state as of Task 5
+# Backend handoff: state as of Task 6
 
 All backend sources are listed in [README.md](README.md). Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
 
@@ -9,27 +9,29 @@ All backend sources are listed in [README.md](README.md). Read this file, then [
 
 ## What exists
 
-Tasks 1–5 of the plan are done. Each task is on its own branch, and each branch builds on the previous one. None are merged into `develop` yet.
+Tasks 1–5 landed in `develop` through foundation PR #2. Task 6 is on its own branch from that merge.
 
-| Task                                            | Branch                      | Commits (oldest first)                                                                                      |
-| ----------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 1. Scaffold                                     | `chore/backend-01-scaffold` | `63e9b1c` tooling, `70bae2a` tests (red), `0f9a8ba` implementation                                          |
-| 2. Config, errors, logging, HTTP hardening      | `chore/backend-02-config`   | `12140a9` deps, `be49143` tests (red), `9dbfa94` implementation                                             |
-| 3. Clock and IST calendar                       | `chore/backend-03-clock`    | `a0997c0` tests (red), `7819195` implementation                                                             |
-| 4. MongoDB, transactions, migrations, readiness | `chore/backend-04-mongo`    | `5da4bd6` deps, `dde9bef` tests (red), `24af8a7` implementation                                             |
-| 5. Job queue, runner, IST scheduler             | `chore/backend-05-jobs`     | `de99464` tests (red), `50971a0` implementation, `ae7f22c` follow-up tests (red), `e1c0909` follow-up fixes |
+| Task                                            | Branch                      | Commits (oldest first)                                                                                                             |
+| ----------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Scaffold                                     | `chore/backend-01-scaffold` | `63e9b1c` tooling, `70bae2a` tests (red), `0f9a8ba` implementation                                                                 |
+| 2. Config, errors, logging, HTTP hardening      | `chore/backend-02-config`   | `12140a9` deps, `be49143` tests (red), `9dbfa94` implementation                                                                    |
+| 3. Clock and IST calendar                       | `chore/backend-03-clock`    | `a0997c0` tests (red), `7819195` implementation                                                                                    |
+| 4. MongoDB, transactions, migrations, readiness | `chore/backend-04-mongo`    | `5da4bd6` deps, `dde9bef` tests (red), `24af8a7` implementation                                                                    |
+| 5. Job queue, runner, IST scheduler             | `chore/backend-05-jobs`     | `de99464` tests (red), `50971a0` implementation, `ae7f22c` follow-up tests (red), `e1c0909` follow-up fixes                        |
+| 6. OpenAPI, Docker and CI                       | `chore/backend-06-ci`       | `144aaf1` tests (red), `999a9ee` OpenAPI export, `3496d89` Docker, `8b31256` coverage, `0c44d98` test dependency fix, `d4b93c7` CI |
 
-Check results on `chore/backend-05-jobs`: 117 unit tests and 16 API tests pass. Lint, typecheck and the Prettier format check are clean.
+Checks on `chore/backend-06-ci` pass with 118 unit tests and 21 API tests. Combined coverage is 95.03% statements, 80.48% branches, 96.06% functions and 97.6% lines. Lint, typecheck, format and the high-severity dependency audit pass locally.
 
 ### Stack (exact pinned versions in `package.json`)
 
 - Node 22.13, npm, TypeScript 5.9.3 (strict, `noUncheckedIndexedAccess`), CommonJS output.
 - NestJS 11.2 on Express. Don't move to Nest 12: `nestjs-zod` 5.6 supports Nest 10–11 only.
-- zod 4.6, `nestjs-zod` 5.6, `@nestjs/swagger` 11.4 (installed; OpenAPI export comes in Task 6).
+- zod 4.6, `nestjs-zod` 5.6 and `@nestjs/swagger` 11.4 for validation and OpenAPI export.
 - `mongodb` 7.10, the official driver. There is no Mongoose and there must not be.
 - `nestjs-pino` 4.6 with pino 10, plus helmet 8 and cookie-parser.
-- Jest 30 with ts-jest, Supertest, and `mongodb-memory-server` 11, which runs mongod 8.2 as a single-node replica set.
+- Jest 30 with ts-jest, Supertest, and `mongodb-memory-server` 12, which runs mongod 8.3.16 as a single-node replica set.
 - ESLint 9 with typescript-eslint (type-checked rules) and Prettier 3.
+- GitHub Actions and Docker with the `node:22.13.0-bookworm-slim` base image.
 
 ### Processes
 
@@ -65,13 +67,21 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 - Both Jest configs use `globalSetup`/`globalTeardown` to start and stop one replica set and expose it as `MONGO_TEST_URI`. The default test timeout is 20 seconds.
 - Naming: unit tests are `*.spec.ts`, run by `npm test` from `src/` and `test/`. API tests are `*.e2e-spec.ts`, run by `npm run test:e2e` from `test/` with `--runInBand`.
 
+### CI
+
+- Backend CI runs format, lint, typecheck, both test suites with the 80% global coverage gate, `npm audit --audit-level=high`, and the OpenAPI drift check. It uploads the API contract and coverage report.
+- The Docker job builds the shared image, checks the runtime user, and calls `/v1/health/live` with the image's default command.
+- The secret-scan workflow runs on every PR. It checksum-verifies the pinned Gitleaks binary and scans Git history with redaction.
+
 ## Rules already in force
 
 - **Wall clock:** `Date.now()` and argument-less `new Date()` are lint errors outside `src/core/clock/`. Inject `Clock`. `new Date(value)` is allowed.
 - **Logging:** `no-console` is an error. Use the Nest/pino logger, or `process.stdout.write` in CLIs.
-- **Test-first:** each task gets three commits. `test(...)`: failing tests, run and shown red. `feat(...)` or `chore(...)`: the implementation. Dependency additions go in their own `chore(...)` commit before the tests. Commit scope is `backend` for foundation work. From Phase 1 on, use FR ids, e.g. `feat(FR-003): ...`.
-- **One task per branch,** named `chore/backend-NN-topic`, branched from the previous task's branch until the stack is merged.
-- **Before every commit:** run `npx prettier --write` on the files you changed, then `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:e2e`.
+- **Test-first:** follow the task brief's commit sequence. Run and report the red tests before implementation. Foundation work uses the `backend` scope. From Phase 1 on, use FR ids, e.g. `feat(FR-003): ...`.
+- **One task per branch,** named `chore/backend-NN-topic` and branched from `develop`.
+- **Before every backend commit:** format changed files, then run lint, typecheck, unit tests, API tests and `npm run test:cov`.
+- **OpenAPI:** use `@ZodResponse` on every new route. Run `npm run openapi:export` whenever a route or DTO changes and commit the resulting contract.
+- **Coverage:** when a Phase 1+ task creates an identity, access, billing or attendance folder, add its 90% threshold to the combined Jest config. Jest rejects threshold patterns that match no files.
 
 ## Known gotchas
 
@@ -81,7 +91,7 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 4. **Windows PowerShell 5.1** wraps and garbles npm/Jest output. Redirect to a file and search it, e.g. `cmd /c "npm test > %TEMP%\out.txt 2>&1"`. `Set-Content -Encoding utf8NoBOM` doesn't exist in PS 5.1. Edit `package.json` with Node or the editor so you don't write a BOM.
 5. **Line endings:** `.gitattributes` enforces LF and Prettier enforces `endOfLine: lf`.
 6. **`npm audit`** reports 19 moderate issues, all in Jest and Nest CLI dev tooling. None are high or critical. Don't run `npm audit fix --force`: it installs Nest CLI 12, which conflicts with Nest 11.
-7. **No Docker locally,** so Docker image builds and `docker-compose.yml` are unverified here.
+7. **No Docker locally.** CI builds and smoke-tests the image. `docker-compose.yml` remains unverified locally.
 8. **The first test run downloads a mongod binary** (about a minute). Later runs use the cache.
 
 ## Gates (from the approved plan)
@@ -94,7 +104,6 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 
 ## Not in this repo's backend yet
 
-- OpenAPI export, Dockerfile and CI (Task 6).
 - Deploy pipeline (Task 7).
 - Every FR feature.
 

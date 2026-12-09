@@ -1,0 +1,17 @@
+node_modules
+dist
+coverage
+.env
+.env.*
+test
+scripts
+docs
+infra
+*.md
+.git
+.github
+docker-compose.yml
+jest*.js
+eslint.config.mjs
+.prettier*
+.editorconfig

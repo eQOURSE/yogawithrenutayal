@@ -39,4 +39,4 @@ Start here. This folder holds every backend-specific document. Project-wide sour
 - **Task briefs and as-built records:** `backend/docs/tasks/task-NN-topic.md`.
 - **Runbooks** (deploy, rollback, disaster recovery): `docs/runbooks/` at the repository root, as `AGENTS.md` requires. Add a link to each one here.
 - **Decision records:** `docs/decisions/`, as `AGENTS.md` requires, even when the decision is backend-only.
-- **API contract:** the generated OpenAPI file (Task 6).
+- **API contract:** [generated OpenAPI JSON](../../docs/api/openapi.json).
