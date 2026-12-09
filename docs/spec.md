@@ -1,7 +1,7 @@
 # Yoga With Renu Tayal implementation plan
 
 **Status** — Draft for development planning and client approval  
-**Source** — [Yoga Classes App SRS v1.2, 3 December 2026](<Yoga Classes App — Software Requirements Specification (SRS) (1).md>)
+**Source** — [Yoga Classes App SRS v1.3, 5 December 2026](<Yoga Classes App — Software Requirements Specification (SRS) (1).md>)
 
 This plan sequences the SRS into delivery phases for the Android and iOS student apps, the web admin panel, and the shared backend. It covers all 136 functional requirements. The SRS remains the source for product behaviour and acceptance. The phase order is proposed, and dates and staffing can be estimated after Phase 0.
 
