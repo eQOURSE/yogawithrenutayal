@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { ClockModule } from './core/clock/clock.module';
+import { ConfigModule } from './core/config/config.module';
+import { MongoModule } from './core/database/mongo.module';
+import { HttpCoreModule } from './core/http/http-core.module';
+import { LoggingModule } from './core/logging/logging.module';
+import { JobsCoreModule } from './jobs/jobs-core.module';
+import { HealthModule } from './modules/health/health.module';
+
+/** Root module for the REST API process (main.api.ts). */
+@Module({
+  imports: [
+    ConfigModule,
+    ClockModule,
+    LoggingModule,
+    MongoModule.forProcess('yoga-api'),
+    HttpCoreModule,
+    HealthModule,
+    JobsCoreModule,
+  ],
+})
+export class ApiModule {}

@@ -1,0 +1,103 @@
+# Backend handoff: state as of Task 5
+
+All backend sources are listed in [README.md](README.md). Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
+
+## Roles
+
+- **Planner and reviewer:** writes one detailed brief per task in `backend/docs/tasks/`, then reviews the finished branch against that brief.
+- **Implementation agent:** implements exactly one brief at a time. Don't start a task that has no brief. If a brief is unclear or conflicts with the code, stop and ask instead of guessing.
+
+## What exists
+
+Tasks 1–5 of the plan are done. Each task is on its own branch, and each branch builds on the previous one. None are merged into `develop` yet.
+
+| Task                                            | Branch                      | Commits (oldest first)                                                                                      |
+| ----------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 1. Scaffold                                     | `chore/backend-01-scaffold` | `63e9b1c` tooling, `70bae2a` tests (red), `0f9a8ba` implementation                                          |
+| 2. Config, errors, logging, HTTP hardening      | `chore/backend-02-config`   | `12140a9` deps, `be49143` tests (red), `9dbfa94` implementation                                             |
+| 3. Clock and IST calendar                       | `chore/backend-03-clock`    | `a0997c0` tests (red), `7819195` implementation                                                             |
+| 4. MongoDB, transactions, migrations, readiness | `chore/backend-04-mongo`    | `5da4bd6` deps, `dde9bef` tests (red), `24af8a7` implementation                                             |
+| 5. Job queue, runner, IST scheduler             | `chore/backend-05-jobs`     | `de99464` tests (red), `50971a0` implementation, `ae7f22c` follow-up tests (red), `e1c0909` follow-up fixes |
+
+Check results on `chore/backend-05-jobs`: 117 unit tests and 16 API tests pass. Lint, typecheck and the Prettier format check are clean.
+
+### Stack (exact pinned versions in `package.json`)
+
+- Node 22.13, npm, TypeScript 5.9.3 (strict, `noUncheckedIndexedAccess`), CommonJS output.
+- NestJS 11.2 on Express. Don't move to Nest 12: `nestjs-zod` 5.6 supports Nest 10–11 only.
+- zod 4.6, `nestjs-zod` 5.6, `@nestjs/swagger` 11.4 (installed; OpenAPI export comes in Task 6).
+- `mongodb` 7.10, the official driver. There is no Mongoose and there must not be.
+- `nestjs-pino` 4.6 with pino 10, plus helmet 8 and cookie-parser.
+- Jest 30 with ts-jest, Supertest, and `mongodb-memory-server` 11, which runs mongod 8.2 as a single-node replica set.
+- ESLint 9 with typescript-eslint (type-checked rules) and Prettier 3.
+
+### Processes
+
+| Entry point                     | Purpose                                                                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.api.ts`               | REST API. `ApiModule` = Config, Clock, Logging, Mongo (`appName` `yoga-api`), HttpCore and Health.                                                                              |
+| `src/main.jobs.ts`              | Job process with no HTTP listener. `JobsModule` = Config, Clock, Logging, Mongo (`yoga-jobs`), JobsCore and JobRunner. The runner starts on boot unless `JOBS_AUTOSTART=false`. |
+| `src/cli/migrate.ts`            | `npm run migrate:up`, `migrate:down [steps]`, `migrate:status`. Built version: `node dist/cli/migrate.js`.                                                                      |
+| `src/cli/enqueue-diagnostic.ts` | `npm run jobs:enqueue-diagnostic -- [key]`. Dev and test only.                                                                                                                  |
+
+Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if the file exists. Copy `.env.example` to create it.
+
+### Modules and files
+
+| Area           | Files                               | What it gives you                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP setup     | `src/app/configure-api-app.ts`      | Shared by `main.api.ts` and the e2e harness. Applies helmet, the admin-origin CORS allowlist (credentials on), a 256 KB JSON/urlencoded body limit, a body-parser error mapper, cookie-parser, URI versioning (default `v1`, so every controller route is `/v1/...`), `trust proxy` hops and shutdown hooks.                                                                                                                                                        |
+| Config         | `src/core/config/*`                 | `configSchema` (zod) and `loadConfig(env)`. Inject the result with `@Inject(APP_CONFIG)`; its type is `AppConfig`. A bad environment throws `ConfigValidationError`, which lists keys only and never values. Staging and prod require https `ADMIN_ORIGINS`. Keys: `APP_ENV` (dev/staging/prod/test), `PORT`, `LOG_LEVEL`, `MONGODB_URI`, `MONGODB_DB`, `MONGODB_SERVER_SELECTION_TIMEOUT_MS`, `ADMIN_ORIGINS` (comma list), `TRUST_PROXY_HOPS`.                    |
+| Errors         | `src/core/errors/*`                 | Throw `new AppError(code, message, status, details?)`. `GlobalExceptionFilter` and `toErrorResponse()` give every failure the shape `{ error: { code, message, details? } }`. zod failures become `VALIDATION_FAILED` with `details: [{path, code, message}]` and never include the input. Malformed JSON becomes `MALFORMED_REQUEST`, an oversized body `PAYLOAD_TOO_LARGE`, an unknown route `NOT_FOUND`. Any 5xx becomes `INTERNAL_ERROR` with internals hidden. |
+| Validation     | `src/core/http/http-core.module.ts` | Global `ZodValidationPipe`, `ZodSerializerInterceptor` and the exception filter. DTOs use `class X extends createZodDto(schema)`. Responses use `@ZodResponse({ type: Dto })`.                                                                                                                                                                                                                                                                                      |
+| Logging        | `src/core/logging/*`                | pino JSON logs. `REDACT_PATHS` covers phone, email, OTP, tokens, cookies, chat `text`/`body`, Paytm checksum fields and signed cookies, up to three levels deep. The request serializer keeps only id, method, path (no query string) and the redacted auth/cookie headers. Request ids come from a safe inbound `X-Request-Id` or a new UUID, echoed in the response. Tests swap the output stream through the `LOG_DESTINATION` token.                            |
+| Clock          | `src/core/clock/*`                  | `Clock` is an abstract class and also the DI token. `SystemClock` is used in production. `FixedClock` (`set`, `advance`) is for tests. `IstCalendar` provides `parseIstDay`, `istDayOf`, `startOfIstDay`, `nextIstMidnight`, `atIstTime(day, h, m)` and `addIstDays`, using a fixed +05:30 offset. `IstDay` is a branded `YYYY-MM-DD` string.                                                                                                                       |
+| Database       | `src/core/database/*`               | `createMongoClient(config, appName)` uses majority read and write concern and connects lazily. `MONGO_CLIENT` and `MONGO_DB` are the tokens. `TransactionRunner.run(fn(session))` uses snapshot reads and majority writes, and the driver retries the callback. `BaseRepository<T>` has a protected `collection` and `opts(session)`. `parseObjectId()` accepts strict 24-hex strings only.                                                                         |
+| Migrations     | `src/core/database/migrations/*`    | `Migration {version '0001', name, up(db), down(db)}`. `MigrationRunner` keeps applied versions in `_migrations` and holds a 10-minute lock in `_migrations_lock`. `MIGRATIONS` in `index.ts` is the ordered registry. It holds `0001-jobs`. A registry test runs every registered migration up and then fully down, so a new migration is covered just by registering it.                                                                                           |
+| Jobs           | `src/jobs/*`                        | Durable job queue (`JobQueue.enqueue` with dedupe keys and optional session, lease-based `claim`, owner-guarded `heartbeat`/`complete`/`fail`, lease reaping, backoff), `JobRunner`, `RecurringScheduler` (daily IST and interval), `defineJob`, `JobRegistry`. `ApiModule` gets only `JobsCoreModule` (enqueue). Full details: [tasks/task-05-job-queue.md](tasks/task-05-job-queue.md).                                                                           |
+| Health         | `src/modules/health/*`              | `GET /v1/health/live` returns `{status:'ok', serverTime}` from `Clock`. `GET /v1/health/ready` pings Mongo with a 3-second cap and returns 503 `NOT_READY` with `details:{mongo:'down'}` when it can't reach it.                                                                                                                                                                                                                                                    |
+| Local services | `docker-compose.yml`                | mongo 8.2 as single-node replica set `rs0` (its healthcheck initiates the set) and MinIO. This file is for local development only and hasn't been run, because Docker isn't installed on this machine.                                                                                                                                                                                                                                                              |
+
+### Test support (`test/support/`)
+
+- `createTestApp({ config?, controllers?, override? })` boots `ApiModule` exactly as production does. It returns `{ app, logs }`, where `logs` is a `MemoryLogStream` with `.text()` and `.entries()`. Config comes from `testConfig()`, with your overrides on top.
+- `openTestDatabase(prefix)` connects to the shared in-memory replica set with a unique database. Call `t.drop()` in `afterAll` or `afterEach`. `mongoTestUri()` and `uniqueDbName()` are available too.
+- Both Jest configs use `globalSetup`/`globalTeardown` to start and stop one replica set and expose it as `MONGO_TEST_URI`. The default test timeout is 20 seconds.
+- Naming: unit tests are `*.spec.ts`, run by `npm test` from `src/` and `test/`. API tests are `*.e2e-spec.ts`, run by `npm run test:e2e` from `test/` with `--runInBand`.
+
+## Rules already in force
+
+- **Wall clock:** `Date.now()` and argument-less `new Date()` are lint errors outside `src/core/clock/`. Inject `Clock`. `new Date(value)` is allowed.
+- **Logging:** `no-console` is an error. Use the Nest/pino logger, or `process.stdout.write` in CLIs.
+- **Test-first:** each task gets three commits. `test(...)`: failing tests, run and shown red. `feat(...)` or `chore(...)`: the implementation. Dependency additions go in their own `chore(...)` commit before the tests. Commit scope is `backend` for foundation work. From Phase 1 on, use FR ids, e.g. `feat(FR-003): ...`.
+- **One task per branch,** named `chore/backend-NN-topic`, branched from the previous task's branch until the stack is merged.
+- **Before every commit:** run `npx prettier --write` on the files you changed, then `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:e2e`.
+
+## Known gotchas
+
+1. **The MongoDB driver handshake fails under Jest.** Driver 7.10 loads `os` with a dynamic `import()`, which Jest's CommonJS sandbox rejects. The driver hides the error and sends an empty handshake, the server rejects it ("Missing required sub-document 'driver'"), and tests time out in `beforeAll`. Every `new MongoClient(...)` must spread `RUNTIME_ADAPTERS` from `src/core/database/mongo-client.ts`. `createMongoClient()` and `openTestDatabase()` already do.
+2. **Index builds can't run inside multi-document transactions.** Migrations run without a transaction and must be safe to re-run after a partial failure.
+3. **`TransactionRunner.run` callbacks can run more than once.** Do database work only, through the given session. External effects (Paytm, FCM, S3, EC2) go into jobs enqueued inside the transaction.
+4. **Windows PowerShell 5.1** wraps and garbles npm/Jest output. Redirect to a file and search it, e.g. `cmd /c "npm test > %TEMP%\out.txt 2>&1"`. `Set-Content -Encoding utf8NoBOM` doesn't exist in PS 5.1. Edit `package.json` with Node or the editor so you don't write a BOM.
+5. **Line endings:** `.gitattributes` enforces LF and Prettier enforces `endOfLine: lf`.
+6. **`npm audit`** reports 19 moderate issues, all in Jest and Nest CLI dev tooling. None are high or critical. Don't run `npm audit fix --force`: it installs Nest CLI 12, which conflicts with Nest 11.
+7. **No Docker locally,** so Docker image builds and `docker-compose.yml` are unverified here.
+8. **The first test run downloads a mongod binary** (about a minute). Later runs use the cache.
+
+## Gates (from the approved plan)
+
+- **Foundation tasks (1–7)** can proceed now.
+- **Task 7** deploys to dev and staging. It needs the user's go-ahead, AWS access and the Lightsail details first.
+- **Task 8 onward (FR work)** needs the user to confirm written SRS approval and the relevant Phase 0 decisions.
+- **Task 26 onward (payments):** the provider is final: Paytm Payment Gateway with the client's Paytm Business account (`docs/decisions/payments-paytm.md`). `AGENTS.md` §5 and `docs/spec.md` must still be updated to match before payment code starts.
+- **Undecided business rules** are never guessed. Put them behind an interface with `// TODO(Phase0): <decision>`, stop that part, and report it.
+
+## Not in this repo's backend yet
+
+- OpenAPI export, Dockerfile and CI (Task 6).
+- Deploy pipeline (Task 7).
+- Every FR feature.
+
+`src/platform/` holds only a `.gitkeep` file.
+
+The user's uncommitted edits under `docs/` (the SRS, `phase-0.md` and `srs-signoff-plan.md`) belong to the user. Don't commit, revert or reformat them. The backend architecture document now lives in `backend/docs/backend-architecture.md`.

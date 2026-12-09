@@ -1,0 +1,122 @@
+# Backend implementation plan
+
+Approved with the user on 7 December 2026. Sources: `backend/docs/backend-architecture.md`, `docs/spec.md`, `docs/srs-signoff-plan.md`, `docs/decisions/phase-0.md`, SRS v1.3 and `AGENTS.md`.
+
+The planner gives each task a detailed brief in `backend/docs/tasks/task-NN-*.md` before work starts. This file is the map. The brief is the contract.
+
+Full per-phase detail (what, where, how and when for every task) is in the spec `.kiro/specs/backend-delivery-plan/requirements.md`.
+
+## Agreed decisions
+
+| Topic                  | Decision                                                                                                                                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scope                  | Full backend. Phases 1–5 broken into tasks, plus Phase 6 backend readiness.                                                                                                                                                       |
+| Gate                   | Foundation (Tasks 1–7) can start now. FR tasks need written SRS approval and the relevant Phase 0 decision. Undecided rules become `TODO(Phase0)` stubs behind interfaces.                                                        |
+| Data layer             | Official MongoDB driver with hand-written repositories. Tests use Jest, `mongodb-memory-server` as a replica set, and Supertest.                                                                                                  |
+| Payments               | **Final:** Paytm Payment Gateway with the client's Paytm Business account. Decision record: `docs/decisions/payments-paytm.md`. `AGENTS.md` §5 and `docs/spec.md` still need updating to match before Phase 3 code starts.        |
+| CI and packaging       | GitHub Actions. One Docker image runs `api` or `jobs`. A separate FFmpeg encoder image runs on EC2.                                                                                                                               |
+| Encoder launch         | EC2 `RunInstances` from a launch template. The worker claims a leased attempt and shuts itself down.                                                                                                                              |
+| Sessions               | Opaque sessions stored as SHA-256 hashes. Students send `Authorization: Bearer` plus `X-Firebase-Token`. Staff get a `__Host-staff_sid` HttpOnly, Secure, SameSite=Strict cookie and a synchronizer CSRF token in `X-CSRF-Token`. |
+| Validation             | zod with `nestjs-zod`. OpenAPI through `@nestjs/swagger` and `cleanupOpenApiDoc`.                                                                                                                                                 |
+| Infrastructure as code | AWS CDK in TypeScript under `backend/infra`.                                                                                                                                                                                      |
+
+## Conventions
+
+- **Routes:** `/v1/...` for students, `/v1/admin/...` for staff and `/v1/webhooks/paytm/...` for Paytm.
+- **Errors and paging:** errors use `{ error: { code, message, details? } }`. Pagination is cursor-based.
+- **Values:** ids are strings outside the database. Money is integer paise. Times are UTC instants. IST days are `YYYY-MM-DD` strings from `IstCalendar`.
+- **Repositories:** one repository per collection. Indexes are declared in migrations. Writes accept an optional session. Writes that must commit together use `TransactionRunner.run()`, and that includes job enqueues (the outbox pattern).
+- **Database users:** the API, jobs process and encoder each have their own user. The encoder can write only to `encoding_attempts`. `audit_events` is insert-only with a `prevHash` chain.
+- **Logs:** never contain phone numbers, tokens, chat text, payment payloads or signed cookies.
+
+## Open decisions (implement as `TODO(Phase0)` stubs)
+
+- **Accounts:** minor consent (FR-006). What purge keeps (FR-011). Staff permission matrix and owner role. OTP freshness window. Retried sign-in behaviour. Staff session lifetimes.
+- **Premiere and playback:** premiere fallback (FR-023). Backgrounding and restart. Revocation transport and credential lifetime.
+- **Billing:** plan period length. GST inclusive or exclusive. Checkout channel per platform. Payment after promo reservation expiry. IST basis for the three-day refund window. Google Play UCB reporting.
+- **Attendance and operations:** failed playback opens. Streak grace window. Partial days. Qualifying outages and who they cover. Notification groups. Metric definitions.
+
+## Tasks
+
+Status: ✅ done · 📝 brief ready · ⏳ not started · 🔒 gated
+
+### Foundation
+
+| #   | Task                                                                                                                                                                                                                                              | Status                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 1   | Scaffold NestJS with API and jobs entry points, `/v1/health/live`, clock lint rule                                                                                                                                                                | ✅                                             |
+| 2   | zod config, error format, redacted pino logs, helmet, CORS, body limits                                                                                                                                                                           | ✅                                             |
+| 3   | `Clock`, `FixedClock`, `IstCalendar`                                                                                                                                                                                                              | ✅                                             |
+| 4   | Mongo module, `TransactionRunner`, migrations and CLI, `/v1/health/ready`, compose file                                                                                                                                                           | ✅                                             |
+| 5   | Durable job queue, leases, retries, runner, IST recurring scheduler, diagnostic job ([as built](tasks/task-05-job-queue.md))                                                                                                                      | ✅                                             |
+| 6   | OpenAPI export with drift check, Dockerfile (non-root, `api` or `jobs`), GitHub Actions (lint, typecheck, tests, coverage gate 80% overall and 90% on identity/access/billing/attendance, gitleaks, `npm audit --audit-level=high`, Docker build) | 📝 [brief](tasks/task-06-openapi-docker-ci.md) |
+| 7   | ECR push, Lightsail compose deploy, Secrets Manager, migrations before cutover, automatic rollback, `docs/runbooks/rollback.md`                                                                                                                   | 🔒 needs user go-ahead and AWS access          |
+
+### Phase 1: accounts (🔒 SRS approval)
+
+| #   | Task                                                                                            | FRs               |
+| --- | ----------------------------------------------------------------------------------------------- | ----------------- |
+| 8   | `IdentityVerifier` port and Firebase adapter, `FreshAuthPolicy`, token replay store             | 001, 110          |
+| 9   | Staff accounts, bootstrap CLI, cookie sessions with CSRF, rate limits                           | 110, 111, 114     |
+| 10  | Custom roles, permission catalogue, deny-by-default guard, startup check for undecorated routes | 109, 114          |
+| 11  | Immutable audit log with hash chain, written inside transactions                                | 115–118           |
+| 12  | FAQs and versioned policy documents                                                             | 128–130           |
+| 13  | Student registration and atomic single-session sign-in                                          | 001–004, 006, 131 |
+| 14  | Student guard (session, Firebase uid, account state), profile, phone change                     | 003, 005          |
+| 15  | Suspension and blocking with reasons                                                            | 112, 113          |
+| 16  | OTP-confirmed deletion, 30-day recovery, idempotent purge                                       | 007–011           |
+
+### Phase 2: video and premieres (🔒 Phase 1)
+
+| #   | Task                                                                                                | FRs                              |
+| --- | --------------------------------------------------------------------------------------------------- | -------------------------------- |
+| 17  | CDK staging infrastructure: S3 prefixes, CloudFront OAC, launch template, IAM                       | —                                |
+| 18  | Categories, difficulty levels, media metadata, thumbnails                                           | 093–095, 098                     |
+| 19  | Resumable S3 multipart upload up to 8 GB with MP4 signature check                                   | 100, 101, 103                    |
+| 20  | FFmpeg encoder worker and image. Review the parked `feature/FR-102-hls-packaging` branch.           | 102, 107                         |
+| 21  | Encoding orchestration through `EncoderLauncher`, heartbeat sweeper, retries, 30-day source cleanup | 102–104                          |
+| 22  | Premiere days: schedule, bulk, replace, cancel, guarded deletion, `FallbackSelector` stub           | 013, 022, 023, 096–098, 105, 106 |
+| 23  | Playback sessions, server offset, CloudFront signed cookies, renew, progress                        | 012, 014–021, 025                |
+| 24  | Revoke playback on device transfer, notifier job                                                    | 003, 015                         |
+| 25  | Free YouTube catalogue                                                                              | 026–033, 099                     |
+
+### Phase 3: payments (🔒 Phases 1–2, plus `AGENTS.md` §5 and `docs/spec.md` updated to match the Paytm decision)
+
+| #   | Task                                                               | FRs                |
+| --- | ------------------------------------------------------------------ | ------------------ |
+| 26  | Plans and owner-managed price versions                             | 034, 039, 040      |
+| 27  | Pure pricing engine: promos and GST split                          | 044, 048–050       |
+| 28  | Subscription periods as the entitlement source, manual adjustments | 010, 046, 047, 113 |
+| 29  | Checkout orders, promo reservation, Paytm initiation               | 041, 051           |
+| 30  | Verified webhooks, exactly-once activation, renewal stacking       | 035–038, 042, 051  |
+| 31  | Reconciliation polling, unresolved payments view                   | 041, 042           |
+| 32  | Gapless GST invoices (PDF)                                         | 045                |
+| 33  | Refunds, status tracking, credit notes, access effects             | 053–060            |
+
+### Phase 4: attendance, notifications, maintenance (🔒 Phases 2–3)
+
+| #   | Task                                                 | FRs               |
+| --- | ---------------------------------------------------- | ----------------- |
+| 34  | Attendance once per IST day, watch time              | 061, 062, 068     |
+| 35  | Pure streak and statistics engine, history views     | 063–067, 069, 070 |
+| 36  | Push devices, notification centre, delivery pipeline | 090, 091          |
+| 37  | 6 AM, 6 PM and expiry reminders                      | 085–087           |
+| 38  | Admin announcements                                  | 088, 089          |
+| 39  | App update and maintenance controls                  | 132–134           |
+| 40  | Downtime extensions                                  | 135, 136, 092     |
+
+### Phase 5: chat and reports (🔒 Phases 1 and 4)
+
+| #   | Task                                             | FRs                         |
+| --- | ------------------------------------------------ | --------------------------- |
+| 41  | Conversations, messages, 15-minute edit window   | 071–074, 077, 078, 080, 084 |
+| 42  | Attachments validated by magic bytes, 5 MB limit | 074–076                     |
+| 43  | Chat push, retention purge, PDF/CSV export       | 079, 081–083                |
+| 44  | Dashboard analytics                              | 119–126, 052                |
+| 45  | Excel, CSV and PDF report exports                | 127                         |
+
+### Phase 6: readiness
+
+| #   | Task                                                                                                                                          |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 46  | k6 load tests at 300, 450 and 500 viewers; CloudWatch alarms with SNS email; timed restore rehearsal; runbooks; final OpenAPI and schema docs |

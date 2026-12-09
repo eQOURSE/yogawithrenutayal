@@ -1,0 +1,86 @@
+import { z } from 'zod';
+
+export const APP_ENVS = ['dev', 'staging', 'prod', 'test'] as const;
+export type AppEnv = (typeof APP_ENVS)[number];
+
+const commaList = z
+  .string()
+  .optional()
+  .transform((value) =>
+    (value ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0),
+  );
+
+const originList = commaList.pipe(z.array(z.url({ protocol: /^https?$/ })));
+
+export const configSchema = z
+  .object({
+    APP_ENV: z.enum(APP_ENVS),
+    PORT: z.coerce.number().int().min(0).max(65535).default(3000),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+    /** Secret. Atlas connection string; must target a replica set (transactions). */
+    MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
+    MONGODB_DB: z
+      .string()
+      .min(1)
+      .regex(/^[A-Za-z0-9_-]+$/),
+    /** Admin web panel origins allowed by CORS. Mobile apps do not use CORS. */
+    ADMIN_ORIGINS: originList,
+    /** How long the driver waits for a usable server before failing an operation. */
+    MONGODB_SERVER_SELECTION_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5000),
+    /** Number of trusted reverse-proxy hops in front of the API (for client IPs). */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+    JOBS_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(4),
+    JOBS_POLL_INTERVAL_MS: z.coerce.number().int().min(100).max(60_000).default(1000),
+    JOBS_LEASE_MS: z.coerce.number().int().min(5000).max(3_600_000).default(60_000),
+    JOBS_BACKOFF_BASE_MS: z.coerce.number().int().min(1000).max(3_600_000).default(30_000),
+    JOBS_BACKOFF_MAX_MS: z.coerce.number().int().default(3_600_000),
+    JOBS_SHUTDOWN_GRACE_MS: z.coerce.number().int().min(0).max(120_000).default(25_000),
+    JOBS_AUTOSTART: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
+  })
+  .superRefine((config, ctx) => {
+    if (config.JOBS_BACKOFF_MAX_MS < config.JOBS_BACKOFF_BASE_MS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JOBS_BACKOFF_MAX_MS'],
+        message: 'must be at least JOBS_BACKOFF_BASE_MS',
+      });
+    }
+    if (config.APP_ENV === 'staging' || config.APP_ENV === 'prod') {
+      const origins = config.ADMIN_ORIGINS;
+      if (origins.length === 0 || origins.some((origin) => !origin.startsWith('https://'))) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ADMIN_ORIGINS'],
+          message: 'must list at least one https origin in staging and prod',
+        });
+      }
+    }
+  });
+
+export type AppConfig = z.output<typeof configSchema>;
+
+/** Raised when the environment is invalid. Lists keys and reasons, never values. */
+export class ConfigValidationError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`Invalid configuration: ${problems.join('; ')}`);
+    this.name = 'ConfigValidationError';
+  }
+}
+
+export function loadConfig(env: Record<string, string | undefined>): AppConfig {
+  const result = configSchema.safeParse(env);
+  if (result.success) return result.data;
+  const problems = result.error.issues.map((issue) => {
+    const key = issue.path.join('.') || '(root)';
+    const missing = typeof issue.path[0] === 'string' && env[issue.path[0]] === undefined;
+    // zod messages describe the expectation, not the input (reportInput is off).
+    return `${key}: ${missing ? 'is required' : issue.message}`;
+  });
+  throw new ConfigValidationError(problems);
+}
