@@ -27,10 +27,18 @@ export class RecurringScheduler {
   ) {}
 
   register(schedule: RecurringSchedule): void {
-    if (this.schedules.has(schedule.name)) throw new Error(`Schedule already registered: ${schedule.name}`);
+    if (schedule.kind === 'daily-ist') {
+      if (!Number.isInteger(schedule.hour) || schedule.hour < 0 || schedule.hour > 23) {
+        throw new RangeError('Daily schedule hour must be an integer from 0 to 23');
+      }
+      if (!Number.isInteger(schedule.minute) || schedule.minute < 0 || schedule.minute > 59) {
+        throw new RangeError('Daily schedule minute must be an integer from 0 to 59');
+      }
+    }
     if (schedule.kind === 'interval' && (!Number.isFinite(schedule.everyMs) || schedule.everyMs < 60_000)) {
       throw new RangeError('Schedule interval must be at least 60000 ms');
     }
+    if (this.schedules.has(schedule.name)) throw new Error(`Schedule already registered: ${schedule.name}`);
     this.schedules.set(schedule.name, schedule);
   }
 

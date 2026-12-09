@@ -86,7 +86,12 @@ export class JobRunner {
   private schedulePoll(): void {
     this.pollTimer = setTimeout(() => {
       void this.tick()
-        .catch(() => this.logger.error('Job runner tick failed'))
+        .catch((error: unknown) =>
+          this.logger.error({
+            message: 'Job runner tick failed',
+            errorName: error instanceof Error ? error.name.slice(0, 50) : 'UnknownError',
+          }),
+        )
         .finally(() => {
           if (this.polling) this.schedulePoll();
         });
