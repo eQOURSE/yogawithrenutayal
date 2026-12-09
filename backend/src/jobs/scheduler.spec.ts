@@ -109,6 +109,26 @@ describe('recurring scheduler (foundation)', () => {
     expect(() => scheduler.register({ ...interval, everyMs: 59_999 })).toThrow();
   });
 
+  it.each([
+    { hour: 24, minute: 0 },
+    { hour: -1, minute: 0 },
+    { hour: 6.5, minute: 0 },
+    { hour: 6, minute: 60 },
+    { hour: 6, minute: -1 },
+    { hour: 6, minute: 0.5 },
+  ])('rejects daily schedules with an invalid hour or minute and stores nothing', async (time) => {
+    expect(() => scheduler.register({ ...daily, ...time })).toThrow(RangeError);
+    expect(() => scheduler.register(daily)).not.toThrow();
+    clock.advance(1000);
+    await scheduler.tick();
+    expect(await jobs().countDocuments()).toBe(1);
+  });
+
+  it('accepts the first and last minute of the IST day', () => {
+    expect(() => scheduler.register({ ...daily, name: 'midnight', hour: 0, minute: 0 })).not.toThrow();
+    expect(() => scheduler.register({ ...daily, name: 'end-of-day', hour: 23, minute: 59 })).not.toThrow();
+  });
+
   it('continues after an enqueue fails, and leaves missed days unscheduled', async () => {
     const warning = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     jest.spyOn(queue, 'enqueue').mockRejectedValueOnce(new Error('private-scheduler-error'));

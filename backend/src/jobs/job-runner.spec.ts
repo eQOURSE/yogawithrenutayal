@@ -168,6 +168,31 @@ describe('job runner (foundation)', () => {
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/private-/);
   });
 
+  it('logs the error name, not the message, when a tick fails, and keeps polling', async () => {
+    const runner = makeRunner(() => Promise.resolve(), { JOBS_POLL_INTERVAL_MS: 100 });
+    const error = new Error('private-connection-detail');
+    error.name = 'MongoNetworkError';
+    const reap = jest.spyOn(queue, 'reapExpiredLeases').mockRejectedValue(error);
+    const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    try {
+      runner.start();
+      await jest.advanceTimersByTimeAsync(100);
+      expect(log).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'Job runner tick failed', errorName: 'MongoNetworkError' }),
+      );
+      for (const args of log.mock.calls) {
+        expect(JSON.stringify(args)).not.toContain('private-connection-detail');
+      }
+      await jest.advanceTimersByTimeAsync(100);
+      expect(reap).toHaveBeenCalledTimes(2);
+    } finally {
+      await runner.stop();
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    }
+  });
+
   it('waits for an in-flight job on stop, bounded by the grace period', async () => {
     const finish = deferred<void>();
     const runner = makeRunner(() => finish.promise);
