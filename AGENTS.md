@@ -68,7 +68,7 @@ Test requirements:
 - Time-dependent logic (IST day, midnight cutoff, 6 AM / 6 PM reminders, expiry windows, 30-day deletion window, 15-minute chat edit window) must use an injectable clock. Never call `DateTime.now()` / `Date.now()` directly in business logic.
 - Jobs (attendance, reminders, extensions, notifications) must be idempotent; tests must prove retries create no duplicates.
 - Routine PR tests are deterministic, with a controlled clock and no live network or shared state. Mock Firebase, payment providers, and storage at their boundaries.
-- Run a separate payment integration suite in the Apple and Google Play test environments. Use test accounts and transactions without real charges.
+- Run a separate payment integration suite in the Paytm staging environment. Use test credentials and transactions without real charges.
 - Run staging acceptance checks on the agreed Android and iOS devices before production promotion. Use the staging services and provider sandbox transactions for any payment steps.
 
 Test pyramid:
@@ -103,11 +103,11 @@ Follow OWASP MASVS (mobile) and OWASP ASVS / Top 10 (backend, admin).
 - Deny ordinary student API access to suspended, blocked, pending-deletion, and permanently purged accounts. A pending-deletion account can use the dedicated OTP-confirmed recovery flow during its recovery window.
 
 **Payments**
-- Use Apple In-App Purchase on iOS and Google Play Billing on Android for launch subscription purchases and renewals. Cashfree is deferred to a later release.
-- Restrict admin price and coupon changes to the owner. Audit each change and report its publication status per store. Treat the effective store configuration as authoritative for checkout.
+- Use Paytm Payment Gateway with the client's Paytm Business account for launch subscription purchases, manual renewals and refunds ([decision record](docs/decisions/payments-paytm.md)). Apple In-App Purchase, Google Play Billing and Cashfree are not used for launch, except where a store's distribution policy makes a native flow mandatory.
+- Restrict admin price and promo-code changes to the owner and audit each change. The backend is authoritative for prices, promos and GST: it calculates the net payable amount and creates the Paytm order for exactly that amount.
 - Verify every purchase server-side with the provider. Never trust the client's "payment success".
-- Webhooks: verify signature, handle duplicate, delayed, and out-of-order events idempotently.
-- Store no card data. Display native store pricing at checkout and record amounts from verified store transactions.
+- Webhooks: verify the Paytm checksum, check the order, merchant and amount against the stored order, confirm with the Transaction Status API, and handle duplicate, delayed, missing and out-of-order events idempotently.
+- Store no card data. Represent INR amounts in integer paise and record amounts from verified Paytm transactions.
 
 **Data protection**
 - TLS everywhere. No cleartext HTTP (Android `usesCleartextTraffic=false`, iOS ATS on).
