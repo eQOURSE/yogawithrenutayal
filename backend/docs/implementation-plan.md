@@ -1,6 +1,6 @@
 # Backend implementation plan
 
-Approved with the user on 7 December 2026. Sources: `docs/backend-architecture.md`, `docs/spec.md`, `docs/srs-signoff-plan.md`, `docs/decisions/phase-0.md`, SRS v1.3 and `AGENTS.md`.
+Approved with the user on 7 December 2026. Sources: `backend/docs/backend-architecture.md`, `docs/spec.md`, `docs/srs-signoff-plan.md`, `docs/decisions/phase-0.md`, SRS v1.3 and `AGENTS.md`.
 
 The planner gives each task a detailed brief in `backend/docs/tasks/task-NN-*.md` before work starts. This file is the map. The brief is the contract.
 

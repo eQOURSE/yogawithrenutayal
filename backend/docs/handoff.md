@@ -1,6 +1,6 @@
 # Backend handoff: state as of Task 5
 
-Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
+All backend sources are listed in [README.md](README.md). Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
 
 ## Roles
 
@@ -100,4 +100,4 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 
 `src/platform/` holds only a `.gitkeep` file.
 
-The user's uncommitted edits under `docs/` (the SRS, `phase-0.md`, `backend-architecture.md` and `srs-signoff-plan.md`) belong to the user. Don't commit, revert or reformat them.
+The user's uncommitted edits under `docs/` (the SRS, `phase-0.md` and `srs-signoff-plan.md`) belong to the user. Don't commit, revert or reformat them. The backend architecture document now lives in `backend/docs/backend-architecture.md`.

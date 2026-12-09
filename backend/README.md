@@ -1,6 +1,6 @@
 # Yoga With Renu Tayal backend
 
-NestJS + TypeScript backend shared by the Flutter student app and the admin web panel. Architecture: [docs/backend-architecture.md](../docs/backend-architecture.md). Engineering rules: [AGENTS.md](../AGENTS.md).
+NestJS + TypeScript backend shared by the Flutter student app and the admin web panel. All backend documentation is indexed in [docs/README.md](docs/README.md). Architecture: [docs/backend-architecture.md](docs/backend-architecture.md). Engineering rules: [AGENTS.md](../AGENTS.md).
 
 ## Processes
 
