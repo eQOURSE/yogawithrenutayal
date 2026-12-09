@@ -29,14 +29,14 @@ export class HealthController {
 
   /** Liveness: the process is up and serving HTTP. No dependency checks. */
   @Get('live')
-  @ZodResponse({ type: LiveResponseDto })
+  @ZodResponse({ status: HttpStatus.OK, type: LiveResponseDto })
   live() {
     return { status: 'ok' as const, serverTime: this.clock.now().toISOString() };
   }
 
   /** Readiness: dependencies needed to serve traffic answer. Used by deploy health checks. */
   @Get('ready')
-  @ZodResponse({ type: ReadyResponseDto })
+  @ZodResponse({ status: HttpStatus.OK, type: ReadyResponseDto })
   async ready() {
     if (!(await this.pingMongo())) {
       throw new AppError('NOT_READY', 'Service not ready', HttpStatus.SERVICE_UNAVAILABLE, { mongo: 'down' });
