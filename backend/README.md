@@ -26,6 +26,21 @@ npm run lint
 npm run typecheck
 npm test          # unit tests (*.spec.ts)
 npm run test:e2e  # API tests (*.e2e-spec.ts)
+npm run test:cov  # combined unit and API coverage with the 80% gate
 ```
 
 `Date.now()` and `new Date()` are lint errors outside `src/core/clock`. Inject `Clock` instead.
+
+## OpenAPI
+
+Run `npm run openapi:export` from `backend/` after changing a route or DTO. It writes the [OpenAPI contract](../docs/api/openapi.json) without a MongoDB connection. CI regenerates the file and checks for drift.
+
+## Docker
+
+Build the image from `backend/` with `docker build -t yoga-backend .`. Supply the required [environment variables](.env.example) at runtime using `--env-file` or `-e`. Add `-p 3000:3000` to publish the API port.
+
+| Process       | Command                                          |
+| ------------- | ------------------------------------------------ |
+| API (default) | `docker run yoga-backend`                        |
+| Jobs          | `docker run yoga-backend dist/main.jobs.js`      |
+| Migrations    | `docker run yoga-backend dist/cli/migrate.js up` |
