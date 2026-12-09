@@ -21,7 +21,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest --config jest.config.js",
     "test:e2e": "jest --config jest.e2e.config.js --runInBand",
-    "test:cov": "jest --config jest.config.js --coverage",
+    "test:cov": "jest --config jest.cov.config.js --coverage --runInBand",
     "openapi:export": "ts-node --transpile-only scripts/export-openapi.ts",
     "migrate:up": "ts-node --transpile-only src/cli/migrate.ts up",
     "migrate:down": "ts-node --transpile-only src/cli/migrate.ts down",
