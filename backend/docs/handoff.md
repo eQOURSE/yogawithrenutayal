@@ -11,15 +11,15 @@ All backend sources are listed in [README.md](README.md). Read this file, then [
 
 Tasks 1–5 of the plan are done. Each task is on its own branch, and each branch builds on the previous one. None are merged into `develop` yet.
 
-| Task                                            | Branch                      | Commits (oldest first)                                             |
-| ----------------------------------------------- | --------------------------- | ------------------------------------------------------------------ |
-| 1. Scaffold                                     | `chore/backend-01-scaffold` | `63e9b1c` tooling, `70bae2a` tests (red), `0f9a8ba` implementation |
-| 2. Config, errors, logging, HTTP hardening      | `chore/backend-02-config`   | `12140a9` deps, `be49143` tests (red), `9dbfa94` implementation    |
-| 3. Clock and IST calendar                       | `chore/backend-03-clock`    | `a0997c0` tests (red), `7819195` implementation                    |
-| 4. MongoDB, transactions, migrations, readiness | `chore/backend-04-mongo`    | `5da4bd6` deps, `dde9bef` tests (red), `24af8a7` implementation    |
-| 5. Job queue, runner, IST scheduler             | `chore/backend-05-jobs`     | `de99464` tests (red), `50971a0` implementation                    |
+| Task                                            | Branch                      | Commits (oldest first)                                                                                      |
+| ----------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 1. Scaffold                                     | `chore/backend-01-scaffold` | `63e9b1c` tooling, `70bae2a` tests (red), `0f9a8ba` implementation                                          |
+| 2. Config, errors, logging, HTTP hardening      | `chore/backend-02-config`   | `12140a9` deps, `be49143` tests (red), `9dbfa94` implementation                                             |
+| 3. Clock and IST calendar                       | `chore/backend-03-clock`    | `a0997c0` tests (red), `7819195` implementation                                                             |
+| 4. MongoDB, transactions, migrations, readiness | `chore/backend-04-mongo`    | `5da4bd6` deps, `dde9bef` tests (red), `24af8a7` implementation                                             |
+| 5. Job queue, runner, IST scheduler             | `chore/backend-05-jobs`     | `de99464` tests (red), `50971a0` implementation, `ae7f22c` follow-up tests (red), `e1c0909` follow-up fixes |
 
-Check results on `chore/backend-05-jobs`: 109 unit tests and 16 API tests pass. Lint, typecheck and the Prettier format check are clean.
+Check results on `chore/backend-05-jobs`: 117 unit tests and 16 API tests pass. Lint, typecheck and the Prettier format check are clean.
 
 ### Stack (exact pinned versions in `package.json`)
 

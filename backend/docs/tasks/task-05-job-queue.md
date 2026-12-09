@@ -1,6 +1,6 @@
 # Task 5 (as built): durable job queue, runner and IST scheduler
 
-**Status:** done and reviewed on 9 December 2026. Two small follow-ups are open (see the end).
+**Status:** done and reviewed; follow-ups closed.
 **Branch:** `chore/backend-05-jobs`, built on `chore/backend-04-mongo`. Not merged into `develop` yet.
 **Commits:** `de99464` `test(backend): job queue, runner and scheduler (red)`, then `50971a0` `feat(backend): durable job queue with leases, retries, runner and IST scheduler`. No new dependencies.
 **Checks on the branch:** 109 unit tests and 16 API tests pass. Lint and typecheck are clean.
@@ -149,6 +149,6 @@ All 26 tests the brief required exist, plus config tests and a few extras:
 
 ## Open follow-ups (small; one `fix(backend)` commit with a test each)
 
-1. `job-runner.ts`: when a whole tick fails, the log says only `Job runner tick failed`. Also log the error's `name`.
-2. `scheduler.ts`: `register()` does not validate `hour` (0–23) and `minute` (0–59) on `daily-ist` schedules. A bad value is accepted and then fails on every tick. Throw at registration instead.
-3. The manual demo (enqueue twice giving `created` then `exists`, then `start:jobs` logging `diagnostic job ran` once) has not been run yet.
+1. Done in `e1c0909`. The runner logs `errorName` when a whole tick fails and continues polling.
+2. Done in `e1c0909`. Registration rejects daily IST schedules with an invalid hour or minute.
+3. Done on 9 December 2026. The manual demo returned `created` and then `exists` for the same job ID, and the runner logged one successful diagnostic run.
