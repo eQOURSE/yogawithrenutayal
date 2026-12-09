@@ -1,0 +1,99 @@
+name: Backend CI
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'docs/api/**'
+      - '.github/workflows/backend.yml'
+  push:
+    branches: [develop, staging, production]
+    paths:
+      - 'backend/**'
+      - 'docs/api/**'
+      - '.github/workflows/backend.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-${{ runner.os }}-${{ hashFiles('backend/package-lock.json') }}
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:cov
+      - run: npm audit --audit-level=high
+      - name: Check OpenAPI drift
+        run: |
+          npm run openapi:export
+          git diff --exit-code -- ../docs/api/openapi.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: openapi
+          path: docs/api/openapi.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: backend-coverage
+          path: backend/coverage/all/lcov.info
+
+  docker:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: docker build -t yoga-backend:ci backend
+      - name: Check non-root runtime
+        run: |
+          uid="$(docker run --rm --entrypoint id yoga-backend:ci -u)"
+          test "$uid" -gt 0
+      - name: Smoke-test API liveness
+        shell: bash
+        run: |
+          container="$(docker run -d -e APP_ENV=dev -e MONGODB_URI=mongodb://127.0.0.1:1/ci -e MONGODB_DB=ci -e PORT=3000 -p 3000:3000 yoga-backend:ci)"
+          cleanup() {
+            if [ "$?" -ne 0 ]; then
+              docker logs "$container" || true
+            fi
+            docker rm -f "$container" >/dev/null
+          }
+          trap cleanup EXIT
+
+          deadline=$((SECONDS + 30))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            if body="$(curl -fsS --max-time 1 http://localhost:3000/v1/health/live 2>/dev/null)" &&
+                grep -Fq '"status":"ok"' <<< "$body"; then
+              echo "$body"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API did not return a healthy liveness response within 30 seconds" >&2
+          exit 1

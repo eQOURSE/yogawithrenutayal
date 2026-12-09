@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+# Only the two synthetic token literals in the logging redaction test.
+[[allowlists]]
+description = "Dummy session and ID token fixtures"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^backend/src/core/logging/redaction\.spec\.ts$''']
+regexes = [
+  '''^sess_9876543210abcdef$''',
+  '''^eyJhbGciOiJSUzI1NiJ9\.9876543210$''',
+]
