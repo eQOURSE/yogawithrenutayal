@@ -75,10 +75,14 @@ jobs:
           node-version: 22.13.0
           cache: npm
           cache-dependency-path: backend/package-lock.json
+      - name: Read MongoDB memory-server version
+        id: mongo-version
+        shell: bash
+        run: echo "version=$(node -p \"require('./package.json').config.mongodbMemoryServer.version\")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/mongodb-binaries
-          key: mongodb-${{ runner.os }}-${{ hashFiles('backend/package-lock.json') }}
+          key: mongodb-${{ runner.os }}-${{ steps.mongo-version.outputs.version }}-${{ hashFiles('backend/package-lock.json') }}
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint

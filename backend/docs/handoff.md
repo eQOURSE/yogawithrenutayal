@@ -9,7 +9,7 @@ All backend sources are listed in [README.md](README.md). Read this file, then [
 
 ## What exists
 
-Tasks 1–5 landed in `develop` through foundation PR #2. Task 6 is on its own branch from that merge.
+Tasks 1–5 landed in `develop` through foundation PR #2. Task 6 is on its own branch from that merge. Task 6a follows Task 6.
 
 | Task                                            | Branch                      | Commits (oldest first)                                                                                                             |
 | ----------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -29,7 +29,7 @@ Checks on `chore/backend-06-ci` pass with 118 unit tests and 21 API tests. Combi
 - zod 4.6, `nestjs-zod` 5.6 and `@nestjs/swagger` 11.4 for validation and OpenAPI export.
 - `mongodb` 7.10, the official driver. There is no Mongoose and there must not be.
 - `nestjs-pino` 4.6 with pino 10, plus helmet 8 and cookie-parser.
-- Jest 30 with ts-jest, Supertest, and `mongodb-memory-server` 12, which runs mongod 8.3.16 as a single-node replica set.
+- Jest 30 with ts-jest, Supertest, and `mongodb-memory-server` 12, which runs MongoDB 8.0.40 as a single-node replica set to match the Atlas `yoga-local` cluster.
 - ESLint 9 with typescript-eslint (type-checked rules) and Prettier 3.
 - GitHub Actions and Docker with the `node:22.13.0-bookworm-slim` base image.
 
@@ -58,7 +58,7 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 | Migrations     | `src/core/database/migrations/*`    | `Migration {version '0001', name, up(db), down(db)}`. `MigrationRunner` keeps applied versions in `_migrations` and holds a 10-minute lock in `_migrations_lock`. `MIGRATIONS` in `index.ts` is the ordered registry. It holds `0001-jobs`. A registry test runs every registered migration up and then fully down, so a new migration is covered just by registering it.                                                                                           |
 | Jobs           | `src/jobs/*`                        | Durable job queue (`JobQueue.enqueue` with dedupe keys and optional session, lease-based `claim`, owner-guarded `heartbeat`/`complete`/`fail`, lease reaping, backoff), `JobRunner`, `RecurringScheduler` (daily IST and interval), `defineJob`, `JobRegistry`. `ApiModule` gets only `JobsCoreModule` (enqueue). Full details: [tasks/task-05-job-queue.md](tasks/task-05-job-queue.md).                                                                           |
 | Health         | `src/modules/health/*`              | `GET /v1/health/live` returns `{status:'ok', serverTime}` from `Clock`. `GET /v1/health/ready` pings Mongo with a 3-second cap and returns 503 `NOT_READY` with `details:{mongo:'down'}` when it can't reach it.                                                                                                                                                                                                                                                    |
-| Local services | `docker-compose.yml`                | mongo 8.2 as single-node replica set `rs0` (its healthcheck initiates the set) and MinIO. This file is for local development only and hasn't been run, because Docker isn't installed on this machine.                                                                                                                                                                                                                                                              |
+| Local services | `docs/local-development.md`         | Local API, jobs and migrations use the shared Atlas `yoga-local` project. Automated tests use the in-memory replica set.                                                                                                                                                                                                                                                                                                                                            |
 
 ### Test support (`test/support/`)
 
@@ -81,6 +81,8 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 - **One task per branch,** named `chore/backend-NN-topic` and branched from `develop`.
 - **Before every backend commit:** format changed files, then run lint, typecheck, unit tests, API tests and `npm run test:cov`.
 - **OpenAPI:** use `@ZodResponse` on every new route. Run `npm run openapi:export` whenever a route or DTO changes and commit the resulting contract.
+- **Error responses:** every new route uses `@ZodResponse` for its success response and `@ApiErrorResponses(...)` for every error status it can return. The shared `ErrorResponse` contract is documented in OpenAPI.
+- **Backend CI:** the `backend-ci` aggregate check always reports. It passes when backend jobs succeed or are skipped and fails on failure or cancellation.
 - **Coverage:** when a Phase 1+ task creates an identity, access, billing or attendance folder, add its 90% threshold to the combined Jest config. Jest rejects threshold patterns that match no files.
 
 ## Known gotchas
@@ -91,14 +93,16 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 4. **Windows PowerShell 5.1** wraps and garbles npm/Jest output. Redirect to a file and search it, e.g. `cmd /c "npm test > %TEMP%\out.txt 2>&1"`. `Set-Content -Encoding utf8NoBOM` doesn't exist in PS 5.1. Edit `package.json` with Node or the editor so you don't write a BOM.
 5. **Line endings:** `.gitattributes` enforces LF and Prettier enforces `endOfLine: lf`.
 6. **`npm audit`** reports 19 moderate issues, all in Jest and Nest CLI dev tooling. None are high or critical. Don't run `npm audit fix --force`: it installs Nest CLI 12, which conflicts with Nest 11.
-7. **No Docker locally.** CI builds and smoke-tests the image. `docker-compose.yml` remains unverified locally.
-8. **The first test run downloads a mongod binary** (about a minute). Later runs use the cache.
+7. **No Docker locally.** CI builds and smoke-tests the image. Follow [local-development.md](local-development.md) for Atlas-backed local services.
+8. **MongoDB version:** use MongoDB 8.0.x for tests and Atlas. The `mongodb-memory-server` pin follows the Atlas `yoga-local` cluster version. The current pin is 8.0.40.
+9. **The first test run downloads a mongod binary** (about a minute). Later runs use the versioned cache.
 
 ## Gates (from the approved plan)
 
 - **Foundation tasks (1–7)** can proceed now.
 - **Task 7** deploys to dev and staging. It needs the user's go-ahead, AWS access and the Lightsail details first.
 - **Phase 1 (Tasks 8–16)** may start. The owner approved SRS v1.3 and the Phase 1 decisions in chat on 9 December 2026: [phase-0-client-decisions.md](../../docs/decisions/phase-0-client-decisions.md) and [CR-001](../../docs/decisions/cr-001-admin-email-password-login.md). Later phases still need their own Phase 0 decisions.
+- **Task 6a:** shared error response contract, MongoDB 8.0.40 pin, always-reporting `backend-ci`, branch coverage headroom and Atlas local-development guide are implemented.
 - **Task 26 onward (payments):** the provider is final: Paytm Payment Gateway with the client's Paytm Business account (`docs/decisions/payments-paytm.md`). `AGENTS.md` and `docs/spec.md` are aligned.
 - **Undecided business rules** are never guessed. Put them behind an interface with `// TODO(Phase0): <decision>`, stop that part, and report it.
 

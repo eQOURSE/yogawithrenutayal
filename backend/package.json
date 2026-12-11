@@ -7,6 +7,11 @@
   "engines": {
     "node": "\u003e=22.13.0"
   },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "8.0.40"
+    }
+  },
   "scripts": {
     "build": "nest build",
     "start:api": "nest start --entryFile main.api",
