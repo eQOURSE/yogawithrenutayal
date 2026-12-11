@@ -2,7 +2,7 @@
 
 **Scope** — SRS v1.3, FR-001–136 and Sections 1–12.
 
-**Status** — Planning first. Feature implementation is on hold until the requirements baseline is complete and formally approved. The 7 December 2026 approval covers the Phase 0 architecture and validation plan. Formal approval of the full SRS remains pending. [SRS v1.3](<Yoga Classes App — Software Requirements Specification (SRS) (1).md>) · [Phase 0 decision record](decisions/phase-0.md)
+**Status** — SRS v1.3 and the Phase 1 decisions were approved by the owner on 9 December 2026. Phase 1 implementation may begin. Later-phase decisions, validation evidence and release UAT remain open. [SRS v1.3](<Yoga Classes App — Software Requirements Specification (SRS) (1).md>) · [Phase 0 decision record](decisions/phase-0.md)
 
 ## Review order
 
