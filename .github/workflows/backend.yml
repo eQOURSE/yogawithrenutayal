@@ -42,10 +42,14 @@ jobs:
           matched=''
           if [ -n "$base" ] && [[ "$base" != 0000000000000000000000000000000000000000 ]]; then
             changed=false
-            files="$(git diff --name-only "$base" "$HEAD_SHA")"
-            matched="$(printf '%s\n' "$files" | awk '/^backend\// || /^docs\/api\// || /^\.github\/workflows\/backend\.yml$/')"
-            if [ -n "$matched" ]; then
+            if ! files="$(git diff --name-only "$base" "$HEAD_SHA")"; then
+              echo "Base not reachable; running backend jobs"
               changed=true
+            else
+              matched="$(printf '%s\n' "$files" | awk '/^backend\// || /^docs\/api\// || /^\.github\/workflows\/backend\.yml$/')"
+              if [ -n "$matched" ]; then
+                changed=true
+              fi
             fi
           fi
 
@@ -78,7 +82,13 @@ jobs:
       - name: Read MongoDB memory-server version
         id: mongo-version
         shell: bash
-        run: echo "version=$(node -p \"require('./package.json').config.mongodbMemoryServer.version\")" >> "$GITHUB_OUTPUT"
+        run: |
+          version="$(node -p "require('./package.json').config.mongodbMemoryServer.version")"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid mongod version in package.json: $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/mongodb-binaries
