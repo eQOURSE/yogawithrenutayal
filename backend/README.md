@@ -31,6 +31,10 @@ npm run test:cov  # combined unit and API coverage with the 80% gate
 
 `Date.now()` and `new Date()` are lint errors outside `src/core/clock`. Inject `Clock` instead.
 
+## Local development
+
+Local API, jobs and migration commands use MongoDB Atlas. Automated tests use the in-memory replica set and need no Atlas setup. See [docs/local-development.md](docs/local-development.md) for setup and commands.
+
 ## OpenAPI
 
 Run `npm run openapi:export` from `backend/` after changing a route or DTO. It writes the [OpenAPI contract](../docs/api/openapi.json) without a MongoDB connection. CI regenerates the file and checks for drift.
