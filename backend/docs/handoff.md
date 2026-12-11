@@ -98,8 +98,8 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 
 - **Foundation tasks (1–7)** can proceed now.
 - **Task 7** deploys to dev and staging. It needs the user's go-ahead, AWS access and the Lightsail details first.
-- **Task 8 onward (FR work)** needs the user to confirm written SRS approval and the relevant Phase 0 decisions.
-- **Task 26 onward (payments):** the provider is final: Paytm Payment Gateway with the client's Paytm Business account (`docs/decisions/payments-paytm.md`). `AGENTS.md` §5 and `docs/spec.md` must still be updated to match before payment code starts.
+- **Phase 1 (Tasks 8–16)** may start. The owner approved SRS v1.3 and the Phase 1 decisions in chat on 9 December 2026: [phase-0-client-decisions.md](../../docs/decisions/phase-0-client-decisions.md) and [CR-001](../../docs/decisions/cr-001-admin-email-password-login.md). Later phases still need their own Phase 0 decisions.
+- **Task 26 onward (payments):** the provider is final: Paytm Payment Gateway with the client's Paytm Business account (`docs/decisions/payments-paytm.md`). `AGENTS.md` and `docs/spec.md` are aligned.
 - **Undecided business rules** are never guessed. Put them behind an interface with `// TODO(Phase0): <decision>`, stop that part, and report it.
 
 ## Not in this repo's backend yet

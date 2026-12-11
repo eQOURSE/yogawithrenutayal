@@ -16,15 +16,17 @@ Start here. This folder holds every backend-specific document. Project-wide sour
 
 ## Project-wide sources (outside this folder)
 
-| File                                                                                         | What it is                                                                                                                                                          |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [AGENTS.md](../../AGENTS.md)                                                                 | Binding engineering rules: test-first, security, branching, coverage, definition of done                                                                            |
-| [docs/spec.md](../../docs/spec.md)                                                           | Delivery phases 0–6 and their exit criteria. The source of truth for scope.                                                                                         |
-| [SRS v1.3](<../../docs/Yoga Classes App — Software Requirements Specification (SRS) (1).md>) | Product behaviour for FR-001–136 and the non-functional requirements                                                                                                |
-| [docs/srs-signoff-plan.md](../../docs/srs-signoff-plan.md)                                   | Acceptance evidence per FR range, decisions to close, implementation entry gate                                                                                     |
-| [docs/decisions/phase-0.md](../../docs/decisions/phase-0.md)                                 | Phase 0 confirmed decisions, validation results and open decisions                                                                                                  |
-| [docs/decisions/payments-paytm.md](../../docs/decisions/payments-paytm.md)                   | Final payment decision: Paytm Payment Gateway with the client's Paytm Business account. On branch `chore/paytm-billing-decision` until it is merged into `develop`. |
-| [Backend delivery spec](../../.kiro/specs/backend-delivery-plan/requirements.md)             | Full per-phase detail: what, where, how and when for every task, with acceptance criteria                                                                           |
+| File                                                                                                             | What it is                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [AGENTS.md](../../AGENTS.md)                                                                                     | Binding engineering rules: test-first, security, branching, coverage, definition of done                   |
+| [docs/spec.md](../../docs/spec.md)                                                                               | Delivery phases 0–6 and their exit criteria. The source of truth for scope.                                |
+| [SRS v1.3](<../../docs/Yoga Classes App — Software Requirements Specification (SRS) (1).md>)                     | Product behaviour for FR-001–136 and the non-functional requirements                                       |
+| [docs/srs-signoff-plan.md](../../docs/srs-signoff-plan.md)                                                       | Acceptance evidence per FR range, decisions to close, implementation entry gate                            |
+| [docs/decisions/phase-0.md](../../docs/decisions/phase-0.md)                                                     | Phase 0 confirmed decisions, validation results and open decisions                                         |
+| [docs/decisions/payments-paytm.md](../../docs/decisions/payments-paytm.md)                                       | Final payment decision: Paytm Payment Gateway with the client's Paytm Business account                     |
+| [docs/decisions/phase-0-client-decisions.md](../../docs/decisions/phase-0-client-decisions.md)                   | Owner-approved SRS v1.3 and Phase 1 rules (consent, retention, roles, sessions, OTP freshness, suspension) |
+| [docs/decisions/cr-001-admin-email-password-login.md](../../docs/decisions/cr-001-admin-email-password-login.md) | CR-001: admin email and password sign-in alongside OTP                                                     |
+| [Backend delivery spec](../../.kiro/specs/backend-delivery-plan/requirements.md)                                 | Full per-phase detail: what, where, how and when for every task, with acceptance criteria                  |
 
 ## Reading order for the implementation agent
 

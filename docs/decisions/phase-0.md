@@ -1,24 +1,32 @@
 # Phase 0 validation and decision record
 
-**Started** — 3 December 2026  
-**Status** — In progress. The local video check passed. Mobile playback, native store transactions, and client sign-off are pending.  
-**Scope** — [Phase 0 implementation plan](../spec.md#phase-0--validation-and-planning) and [SRS v1.2](<../Yoga Classes App — Software Requirements Specification (SRS) (1).md>)
+**Started** — 3 December 2026
+
+**Status** — Phase 0 plans approved on 7 December 2026. The owner approved SRS v1.3 and the Phase 1 decisions in chat on 9 December 2026 ([approved decisions](phase-0-client-decisions.md)). The local video check passed. The Phase 0 exit evidence is still pending: device playback on Android and iOS, and payment evidence in the Paytm staging environment. Operating estimates are also pending.
+
+**Scope** — [Phase 0 implementation plan](../spec.md#phase-0--validation-and-planning), [SRS v1.3](<../Yoga Classes App — Software Requirements Specification (SRS) (1).md>) and the [backend architecture plan](../../backend/docs/backend-architecture.md).
+
+**Implementation status** — Phase 1 is unblocked by the owner's SRS v1.3 approval and the recorded Phase 1 decisions. Later phases remain gated by their applicable decisions and evidence. [SRS planning and sign-off](../srs-signoff-plan.md)
 
 ## Confirmed decisions
 
 | Requirement | Decision |
 | --- | --- |
 | FR-003, FR-015 | A successful sign-in on a new device immediately revokes the old session's playback authorization. A connected old device stops the premiere when it receives or detects revocation. Measure the cutoff with buffering and interrupted connectivity. |
-| FR-034–041 | Launch uses Apple In-App Purchase on iOS and Google Play Billing on Android. Monthly, quarterly, and yearly plans renew manually. Cashfree is deferred to a later release. |
-| FR-039–040, FR-048–052 | The owner sets plan prices and manages coupons from the web admin panel without releasing a new app build. The respective store controls the effective checkout price. The admin panel shows publication status per store. |
+| FR-034–060 | Final: Paytm Payment Gateway with the client's Paytm Business account (see [payments-paytm.md](payments-paytm.md)). |
+| FR-001–011, FR-109–118, FR-131 | Owner-approved Phase 1 rules (minor consent checkbox, FR-011 retention, single Super Admin as owner, session lifetimes, 5-minute OTP freshness, suspension handling) and admin email and password login. See [phase-0-client-decisions.md](phase-0-client-decisions.md) and [CR-001](cr-001-admin-email-password-login.md). |
+| FR-003, FR-012–033, FR-093–108 and SRS §§5–6 | Proceed with the hybrid architecture plan. Use NestJS and TypeScript for the shared backend, Atlas M10 as the database candidate, and an 8 GB Lightsail pilot in Mumbai. Validate recorded premieres with standard HLS, FFmpeg on an on-demand EC2 worker and private S3 delivery through CloudFront. Firebase covers phone OTP and push notifications, with a Google Cloud spend target below ₹1,000 per month. |
+| SRS §5 | Use 300 viewers for pilot sizing and 450 for the proposed stress test. Use 500 concurrent viewers for formal acceptance. Collect API, playback and availability evidence before committing to the production sizing and topology. |
 
-## Validation completed
+The Phase 0 plan approval covers architecture direction and validation. Final deployment sizing, payout and tax treatment, platform checkout eligibility, playback tolerances and formal client acceptance require their own evidence and sign-off.
+
+## Validation completed and prior research
 
 | Check | Result | Remaining verification |
 | --- | --- | --- |
 | Local adaptive video packaging (FR-102, FR-107) | FFmpeg generated an eight-second synthetic HLS sample. FFprobe found 640 × 360 and 1280 × 720 renditions in the master playlist, and both decoded successfully from that playlist. | Test a representative class clip through the proposed cloud pipeline and measure playback on Android and iOS. |
-| Proposed cloud video services (FR-015, FR-021, FR-093, FR-102, FR-107–108) | Google Cloud documents HLS packaging and signed delivery. The documented dual-token flow issues a playback token that can outlive the original app session, so it cannot by itself prove compliance with device transfer and midnight cutoff. [Transcoder API overview](https://docs.cloud.google.com/transcoder/docs/concepts/overview) · [Media CDN token behaviour](https://docs.cloud.google.com/media-cdn/docs/prevent-unauthorized-distribution-overview) | Compare how candidate delivery configurations stop already-playing sessions under normal and interrupted connectivity. Record how they affect startup latency. |
-| Native products and promotions (FR-034–041, FR-048–052) | Apple documents non-renewing purchases and offer codes. In-app offer-code redemption for non-renewing subscriptions requires iOS 16.3 or later, while the SRS supports iOS 15. Google documents prepaid products and promotional pricing through separate prepaid base plans. [Apple purchase types](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-types/) · [Apple offer code support](https://developer.apple.com/documentation/storekit/supporting-offer-codes-in-your-app) · [Google Play catalogue guidance](https://support.google.com/googleplay/android-developer/answer/14590082?hl=en) | Verify the store product setup, admin price publication, coupon redemption and limits on each platform, and the iOS 15 customer experience. |
+| Prior Google Cloud video research (FR-015, FR-021, FR-093, FR-102, FR-107–108) | The documented Google Media CDN dual-token flow issues a playback token that can outlive the original app session. [Media CDN token behaviour](https://docs.cloud.google.com/media-cdn/docs/prevent-unauthorized-distribution-overview) | Test the approved CloudFront design for visible playback cutoff under normal and interrupted connectivity, and measure startup time. |
+| Prior SRS v1.2 native billing research (FR-034–041, FR-048–052) | The original review considered Apple non-renewing products and Google Play prepaid plans and identified an iOS 15 offer-code compatibility question. [Apple purchase types](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-types/) · [Apple offer code support](https://developer.apple.com/documentation/storekit/supporting-offer-codes-in-your-app) · [Google Play catalogue guidance](https://support.google.com/googleplay/android-developer/answer/14590082?hl=en) | Validate the checkout flows permitted for the SRS v1.3 payment design and document any native billing steps the applicable store policy requires. |
 | Local tooling | Flutter, Dart, ADB, and FFmpeg are available on this Windows machine. No local Android virtual device definition was found. Xcode and the Google Cloud CLI were unavailable on PATH. | Confirm Android and iOS test devices, a Mac build environment, and the team's development project and store account access. |
 
 ## Prototype checks to run
@@ -35,18 +43,20 @@ Use a short representative clip on Android and iOS. Exercise the app's proposed 
 | Keep the premiere open across midnight IST | Stop the old premiere. The next day's premiere becomes available. |
 | Sign in on a second device while the old device is playing | Revoke the old session's playback authorization immediately. Measure when the old player's visible playback stops, including when it is buffered or briefly offline. Verify that the revoked session cannot resume. |
 
-### Store billing (FR-034–060)
+### Payments and store policy (FR-034–060)
 
-Use an Apple Sandbox account and a Google Play license tester. Check the available duration and price of each product, a verified first purchase, early renewal and changing the plan duration, restoration, one price publication and promotion from an admin test flow, a refund, and a repeated or delayed provider event. Capture what the student sees and what the backend records for each test. Confirm invoice, GST, and payout responsibilities with the client finance representative. A Google Play test purchase does not calculate tax. [Apple sandbox](https://developer.apple.com/help/app-store-connect/test-in-app-purchases/overview-of-testing-in-sandbox) · [Google Play license testing](https://developer.android.com/google/play/billing/test)
+Use Paytm's test environment to validate server-calculated checkout amounts, manual renewal, verification of payment events, repeated and delayed events, promo reservations, refunds, invoices and credit notes. Capture the student experience and backend records. Confirm the permitted iOS and Android checkout flows and validate any mandatory native billing steps in the applicable store test environment. Confirm GST, invoicing and settlement treatment with the client finance representative. Align the implementation plan and engineering rules with the agreed launch flow before implementing payments.
 
 ## Open decisions and inputs
 
 | Area | Decision needed | Decision owner |
 | --- | --- | --- |
-| Launch age and consent (FR-006) | Confirm whether to follow the SRS's no-minimum-age rule with a validated parental consent flow, or approve an adults-only launch as a change to FR-006. | Product owner and compliance reviewer |
-| Deletion and retention (FR-007–011, FR-117–118) | Agree on deletion entry points, consent and recovery checks, retained records, and how backups and exports handle completed deletions. | Compliance reviewer and development team |
+| Launch age and consent (FR-006) | **Decided 9 December 2026:** no minimum age, mandatory parent or guardian consent checkbox under 18. See [phase-0-client-decisions.md](phase-0-client-decisions.md). Compliance should confirm the checkbox meets DPDP verifiable-consent requirements. | Product owner and compliance reviewer |
+| Deletion and retention (FR-007–011, FR-117–118) | **Decided 9 December 2026:** FR-011 as written; financial records and audit events are kept with an anonymised account id. See [phase-0-client-decisions.md](phase-0-client-decisions.md). | Compliance reviewer and development team |
 | Premiere exceptions (FR-016–023) | Classify backgrounding, app restart, replacement, cancellation, and fallback behaviour when a playable video is unavailable. | Product owner and development team |
 | Attendance and downtime (FR-061–070, FR-135–136) | Clarify failed playback opens, the seven-day streak window, partial days, the watch-time rule, and which outages excuse attendance or extend access. | Product owner and development team |
-| Infrastructure and performance (SRS §§5–6) | Confirm the mobile, backend and admin frameworks, database, delivery architecture, environments, 500-viewer test profile, latency percentiles, uptime window, and operating cost estimate. | Development team |
+| Playback authorisation (FR-003, FR-015, FR-021, FR-108) | Confirm the delivery and refresh of playback credentials, session transfer cutoff tolerance, and platform capture controls from device tests. | Development team |
+| Billing eligibility and tax (FR-034–060) | Confirm checkout by platform, applicable GST classification, and behaviour when a webhook is missing or payment arrives after promo reservation expiry. | Product owner, finance and development team |
+| Production topology and performance (SRS §§5–6) | Confirm the admin framework, Atlas placement, production scaling and failover, the 500-viewer test profile, latency percentiles, uptime window and operating cost. Validate OTP usage against the GCP target. | Development team |
 
-Phase 0 exit requires evidence of playback on both platforms and a purchase in both store test environments, along with agreed acceptance criteria and the decisions needed for formal SRS approval.
+Phase 0 exit requires playback evidence on both platforms, payment test evidence for the agreed checkout channels, and agreed acceptance criteria. Record the remaining decisions before requesting formal SRS approval.

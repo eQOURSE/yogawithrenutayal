@@ -42,9 +42,9 @@ Resolve the decisions that determine how the most expensive and interconnected f
 ## Phase 1 — Platform and accounts
 
 - Establish development, staging, and production environments, deployment approvals, monitoring, configuration, and initial data models. Set up the Android, iOS, admin web, and backend projects.
-- Build Firebase phone OTP sign-in and registration, profile editing and mobile-number verification, and a single active student session with unlimited device changes. Allow simultaneous sessions for staff.
-- Build OTP-confirmed deletion and recovery, including the 30-day window, data purge, and the approved consent flow. Verify the effect on active subscriptions with provider sandbox billing in Phase 3.
-- Implement staff roles and permissions, student suspension and blocking with reasons, and immutable audit records with restricted access. Connect subscription handling during suspension to Phase 3.
+- Build Firebase phone OTP sign-in and registration, profile editing and mobile-number verification, and a single active student session with unlimited device changes. Allow simultaneous sessions for staff. Staff can sign in to the admin panel with mobile OTP or with email and password ([CR-001](decisions/cr-001-admin-email-password-login.md)).
+- Build OTP-confirmed deletion and recovery, including the 30-day window, data purge, and the approved consent flow: a mandatory parent or guardian consent checkbox for students under 18 ([approved decisions](decisions/phase-0-client-decisions.md)). Verify the effect on active subscriptions with provider sandbox billing in Phase 3.
+- Implement staff roles and permissions, student suspension and blocking with reasons, and immutable audit records with restricted access. Suspension does not change subscriptions automatically. Admins use the audited FR-047 adjustment flow when a subscription must change.
 - Publish admin-managed FAQs and policies. Record the policy version accepted during student registration.
 
 **Exit criteria** — On staging, a student can register, accept policies, switch devices, request deletion, and recover within the 30-day window using OTP and restoration confirmation. The old device's next protected API request fails after switching. A pending-deletion account has access to the recovery flow while ordinary student access is blocked. Verify continued subscription validity in Phase 3. Authorised staff can manage student accounts, and restricted staff cannot access or modify protected records.
