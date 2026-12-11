@@ -1,11 +1,11 @@
 # **Yoga Classes App — Software Requirements Specification (SRS)**
 
 Requirements discussion complete  
-Version 1.2 · 3 December 2026
+Version 1.3 · 5 December 2026
 
-Launch billing decision — Use Apple In-App Purchase on iOS and Google Play Billing on Android. Cashfree is deferred to a later release. Formal approval of the full SRS remains pending.
+**Launch billing decision** — Use **Paytm Payment Gateway** (Initiate Transaction / Payment Link API and verified server-to-server webhooks) to accept subscription payments. Apple In-App Purchase, Google Play Billing (except where mandated by store distribution policy), and Cashfree are excluded from the launch payment gateway integration. Formal approval of the full SRS remains pending.
 
-Pricing and coupon decision — The owner sets initial prices and manages subsequent price changes and coupon campaigns from the web admin panel without releasing a new app build. Native stores control when prices and discounts take effect at checkout.
+**Pricing and coupon decision** — The owner sets initial plan prices and manages all subsequent price changes and self-owned promo code campaigns directly from the web admin panel without releasing a new app build. When a student applies a valid promo code, the backend validates eligibility, deducts the discount on our server, and generates a Paytm payment link / transaction order strictly for the updated net payable amount.
 
 ## **1\. Project overview**
 
@@ -21,7 +21,7 @@ Pricing and coupon decision — The owner sets initial prices and manages subseq
 | Business model | Subscription-based |
 | Hosting | Google Cloud-oriented infrastructure |
 | Authentication | Firebase mobile OTP |
-| Payments | Apple In-App Purchase on iOS and Google Play Billing on Android |
+| Payments | Paytm Payment Gateway (backend-calculated pricing, promo deductions, and payment links) |
 | Project status | Requirements consolidated; formal approval pending |
 
 ## **2\. Student application modules**
@@ -118,40 +118,40 @@ Pricing and coupon decision — The owner sets initial prices and manages subseq
 | FR-036 | First subscription activates immediately after successful payment. |
 | FR-037 | Early renewal adds the new subscription period after the existing expiry date. |
 | FR-038 | Students can change plans during renewal. |
-| FR-039 | The owner can create, edit and deactivate plans in the admin catalogue, map them to native store products and set or change monthly, quarterly and yearly prices from the web admin panel. Publish changes through the approved store integration and show the requested and effective price and publication status per store. |
+| FR-039 | The owner can create, edit and deactivate subscription plans and set or change monthly, quarterly and yearly prices directly from the web admin panel. Price changes take effect immediately for new checkouts without requiring a mobile app update or external store SKU approval. |
 | FR-040 | Pricing changes do not affect existing subscriptions. |
-| FR-041 | Launch purchases and renewals use Apple In-App Purchase on iOS and Google Play Billing on Android. |
-| FR-042 | Centralised subscription management across payment providers. |
-| FR-043 | Subscription revenue settles to the client's bank account through the respective store's payout process. |
-| FR-044 | Apply the native store's checkout tax treatment for applicable GST. Confirm collection, remittance and display responsibilities with client finance. |
-| FR-045 | Make downloadable invoices available after successful payment through the approved store-specific flow. Confirm the issuer and customer access with client finance before implementation. |
+| FR-041 | Launch purchases and manual renewals are processed through **Paytm Payment Gateway** using backend-generated payment links / transaction tokens for the exact net payable INR amount. Platform checkout flows must adhere to Indian Google Play and Apple App Store distribution policies (e.g., Google Play User Choice Billing reporting on Android and compliant external/reader web checkout on iOS without prohibited in-app external payment links). |
+| FR-042 | Centralised subscription, order and payment ledger maintained on the backend across all client platforms, with idempotent activation triggered only upon checksum-verified Paytm `TXN_SUCCESS` webhooks. |
+| FR-043 | Subscription revenue settles directly to the client's designated bank account through Paytm's merchant settlement cycle. |
+| FR-044 | Backend calculates applicable Indian GST (18% under SAC 999319, split into CGST/SGST or IGST based on student billing state) on the net post-discount amount, and the client's business manages GST collection and remittance. |
+| FR-045 | Backend automatically generates downloadable, sequential GST-compliant PDF tax invoices immediately after successful Paytm payment confirmation, accessible in the student app and admin panel. |
 | FR-046 | Expired subscribers retain access to free videos, profile, progress history, chat and renewal functionality. |
 | FR-047 | Admin can grant, extend, shorten or revoke subscriptions with a mandatory reason and audit log. |
 
 ### **4.5 Discount coupons**
 
-The owner manages coupon creation, publication and deactivation from the web admin panel. Discount changes apply at checkout through supported native store products or offers. Show publication status per store and validate the requested discount and eligibility rules against each store before making the campaign available to students.
+All promo codes are self-owned and managed entirely by the owner in the web admin panel and backend database. When a student enters a promo code during checkout, the backend validates all rules, deducts the discount on our server, and creates a Paytm payment link / transaction order solely for the updated net payable amount.
 
 | ID | Requirement |
 | ----- | ----- |
-| FR-048 | Percentage-based and fixed-amount discounts. |
-| FR-049 | Configurable validity periods and usage limits. |
-| FR-050 | Configurable eligibility for new subscribers, existing subscribers or both. |
-| FR-051 | Maximum one coupon per transaction. |
-| FR-052 | Coupon usage analytics in the admin panel. |
+| FR-048 | Support percentage-based (with optional maximum INR discount cap) and fixed INR amount discounts, plus optional minimum order value thresholds. |
+| FR-049 | Configurable campaign validity start/end timestamps (IST), total global redemption caps, and per-student redemption limits. |
+| FR-050 | Configurable eligibility targeting new subscribers (never subscribed), existing/expired subscribers, or all users, as well as optional restriction to specific subscription plans. |
+| FR-051 | Maximum one promo code per transaction. Applying a code reserves a pending checkout lock until payment succeeds, fails, or expires; the promo code's redemption count increments permanently only after verified Paytm `TXN_SUCCESS` webhook confirmation. |
+| FR-052 | Real-time promo code usage analytics in the admin panel, displaying total redemptions, gross discount amount deducted, and net revenue collected per campaign. |
 
 ### **4.6 Refund management**
 
 | ID | Requirement |
 | ----- | ----- |
-| FR-053 | The proposed app support policy allows eligible refund requests within three days of payment. Store refund policies govern native purchases. |
-| FR-054 | Students can initiate the approved store-specific refund request or support flow from the app. |
-| FR-055 | Admin reviews refund requests and approves or rejects them where the store permits. Store-controlled requests follow the store's decision. |
-| FR-056 | The 5–7 working-day processing target applies where the approved workflow permits it. For store-controlled processing, communicate the store's policy and status. |
-| FR-057 | Process or reconcile refunds through the store-approved workflow and reflect confirmed refund status in the admin panel. |
-| FR-058 | Successful full refunds immediately revoke the refunded subscription, unless another valid subscription exists. |
-| FR-059 | Partial refunds are permitted only where supported by the store and in exceptional circumstances with admin approval. |
-| FR-060 | Following a supported partial refund, admin can retain, reduce or revoke subscription access under the approved store-specific workflow. |
+| FR-053 | Students may submit a refund request within three calendar days of a successful Paytm payment, subject to the published Refund Policy. |
+| FR-054 | Students can initiate a refund request directly from the app against an eligible paid order ID, providing a reason. |
+| FR-055 | Admin reviews refund requests in the web admin panel and approves or rejects them with a mandatory internal note and audit log entry. |
+| FR-056 | Approved refunds are initiated directly via the **Paytm Refund API** with a 5–7 working-day bank settlement target communicated to the student. |
+| FR-057 | Backend tracks and reconciles refund statuses (`Initiated`, `Processed`, `Failed`) via Paytm Refund Status API / webhooks, updates the admin panel and student status view, and generates a corresponding GST Credit Note upon completion. |
+| FR-058 | A confirmed full refund immediately revokes the refunded subscription period, unless another independent active subscription period exists. |
+| FR-059 | Partial refunds (up to the net paid INR amount) are permitted in exceptional circumstances with explicit admin approval via the Paytm Refund API. |
+| FR-060 | Following a partial refund, admin can retain, shorten (reduce expiry date), or revoke subscription access with a mandatory reason recorded in the immutable audit log. |
 
 ### **4.7 Attendance, streaks and performance**
 
@@ -226,7 +226,7 @@ The owner manages coupon creation, publication and deactivation from the web adm
 | ID | Requirement |
 | ----- | ----- |
 | FR-109 | Super Admin can create custom roles and assign specific permissions. |
-| FR-110 | Admin authentication through Firebase mobile OTP. |
+| FR-110 | Admin authentication through Firebase mobile OTP, or Firebase email and password (CR-001). |
 | FR-111 | Multiple simultaneous devices permitted for admin users. |
 | FR-112 | Admin can temporarily suspend or permanently block student accounts with a mandatory reason. |
 | FR-113 | Subscription validity during suspension is determined by admin on a case-by-case basis. |
@@ -297,13 +297,13 @@ The following represents the high-level architecture, not a final selection of e
 
 ![][image1]
 
-Proposed logical architecture. The payments box includes the previously considered Cashfree option. Launch uses the app stores.
+Proposed logical architecture. Note: Update the payment module in the diagram from Cashfree to **Paytm Payment Gateway (Order / Payment Link API, Checksum-Verified Webhooks & Refund API)**.
 
 | Component | Technology / Status |
 | ----- | ----- |
 | Cloud infrastructure | Google Cloud |
 | OTP authentication | Firebase Authentication |
-| Native billing | Google Play Billing on Android and Apple In-App Purchase on iOS |
+| Payment gateway | Paytm Payment Gateway (Initiate Transaction / Payment Link API, Webhooks & Refund API) |
 | Push notifications | Firebase Cloud Messaging — proposed |
 | Video storage | Google Cloud Storage — proposed |
 | Video transcoding | Google Cloud Transcoder API — proposed |
@@ -379,7 +379,7 @@ SRS, API documentation, database schema, system architecture, deployment guide, 
 * Multilingual interface  
 * Manual attendance modification  
 * Display of upcoming premieres
-* Cashfree and other external payment checkout flows
+* Apple In-App Purchase, Google Play Billing (except where required for Android User Choice Billing compliance), Cashfree, and automated recurring billing mandates
 
 ## **11\. Technical and compliance validation before implementation**
 
@@ -387,7 +387,8 @@ These are not additional questionnaire items. They are matters for the developme
 
 | Area | Validation required |
 | ----- | ----- |
-| App-store billing | Validate monthly, quarterly and yearly manually renewed products, admin-panel publication of price changes and coupons, early renewal, plan changes, purchase restoration, refunds, GST, settlement and invoicing in each store. Confirm the supported coupon rules, effective times and device requirements. Record any differences and obtain approval for the launch behaviour. |
+| Paytm Payment Gateway & webhooks | Validate Paytm Initiate Transaction / Payment Link API, server-side promo discount deduction, SHA/AES checksum generation and verification, idempotent webhook processing (`TXN_SUCCESS` / `TXN_FAILURE`), expired/abandoned payment link handling, and Paytm Refund API reconciliation in staging before production go-live. |
+| App Store & Play Store payment policy compliance | Validate compliant distribution flow for Paytm payments in India: Google Play User Choice Billing registration and 24-hour transaction reporting on Android, and Apple App Store Reader / external web checkout compliance on iOS (ensuring no prohibited external payment links appear inside the iOS binary). |
 | Content protection | Android and iOS capabilities for restricting screen capture and recording. |
 | Child privacy | Compliant parental consent and age-verification workflow. |
 | Security | Encryption, access-token management, API security, payment webhook verification and rate limiting. |
