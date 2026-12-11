@@ -78,7 +78,16 @@ describe('config (foundation)', () => {
       /ADMIN_ORIGINS/,
     );
     expect(
-      loadConfig({ ...validDev, APP_ENV: appEnv, ADMIN_ORIGINS: 'https://admin.example' }).ADMIN_ORIGINS,
+      loadConfig({
+        ...validDev,
+        APP_ENV: appEnv,
+        ADMIN_ORIGINS: 'https://admin.example',
+        FIREBASE_CREDENTIALS_JSON: JSON.stringify({
+          project_id: 'yoga-test',
+          client_email: 'firebase@example.test',
+          private_key: 'key',
+        }),
+      }).ADMIN_ORIGINS,
     ).toEqual(['https://admin.example']);
   });
 

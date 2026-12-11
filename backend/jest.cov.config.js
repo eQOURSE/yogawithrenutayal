@@ -10,5 +10,9 @@ module.exports = {
   ],
   coverageDirectory: 'coverage/all',
   coverageReporters: ['text-summary', 'lcov'],
-  coverageThreshold: { global: { statements: 80, branches: 80, functions: 80, lines: 80 } },
+  coverageThreshold: {
+    global: { statements: 80, branches: 80, functions: 80, lines: 80 },
+    './src/modules/identity/': { statements: 90, branches: 90, functions: 90, lines: 90 },
+    './src/platform/firebase/': { statements: 90, branches: 90, functions: 90, lines: 90 },
+  },
 };

@@ -16,6 +16,7 @@ describe('migration 0002 token exchanges (FR-001, FR-110)', () => {
         expect.objectContaining({ name: 'expires_ttl', key: { expiresAt: 1 }, expireAfterSeconds: 0 }),
       ]),
     );
+    await tokenExchangesMigration.up(t.db);
     await tokenExchangesMigration.down(t.db);
     expect(await t.db.listCollections({ name: 'token_exchanges' }).hasNext()).toBe(false);
   });

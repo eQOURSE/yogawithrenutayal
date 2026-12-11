@@ -1,9 +1,13 @@
 import { AppError } from '../../core/errors/app-error';
+import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { FirebaseAuthClient } from './firebase-auth-client';
 import { FirebaseIdentityVerifier } from './firebase-identity-verifier';
 
-const decoded = (overrides: Record<string, unknown> = {}) => ({
+const decoded = (overrides: Partial<DecodedIdToken> = {}): DecodedIdToken => ({
   uid: 'firebase-uid',
+  aud: 'yoga-test',
+  iss: 'https://securetoken.google.com/yoga-test',
+  sub: 'firebase-uid',
   auth_time: 1_700_000_000,
   iat: 1_700_000_001,
   exp: 1_700_003_600,
@@ -62,12 +66,17 @@ describe('FirebaseIdentityVerifier (FR-001, FR-110)', () => {
     client.verifyIdToken.mockRejectedValue(
       Object.assign(new Error('raw-token +919876543210 staff@example.test'), { code: 'unknown' }),
     );
-    const error = await new FirebaseIdentityVerifier(client, true)
-      .verify('raw-token')
-      .catch((value) => value as AppError);
-    expect(error.message).not.toContain('raw-token');
-    expect(error.message).not.toContain('+919876543210');
-    expect(error.message).not.toContain('staff@example.test');
+    let error: unknown;
+    try {
+      await new FirebaseIdentityVerifier(client, true).verify('raw-token');
+    } catch (value) {
+      error = value;
+    }
+    expect(error).toBeInstanceOf(AppError);
+    const appError = error as AppError;
+    expect(appError.message).not.toContain('raw-token');
+    expect(appError.message).not.toContain('+919876543210');
+    expect(appError.message).not.toContain('staff@example.test');
   });
 
   it.each(['', '   ', 'x'.repeat(4097)])(

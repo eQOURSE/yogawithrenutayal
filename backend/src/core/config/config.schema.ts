@@ -26,6 +26,19 @@ export const configSchema = z
       .string()
       .min(1)
       .regex(/^[A-Za-z0-9_-]+$/),
+    FIREBASE_PROJECT_ID: z.string().min(1),
+    FIREBASE_CREDENTIALS_JSON: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().min(1).optional(),
+    ),
+    FIREBASE_AUTH_EMULATOR_HOST: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z
+        .string()
+        .regex(/^[^:\s]+:\d+$/)
+        .optional(),
+    ),
+    AUTH_FRESHNESS_SECONDS: z.coerce.number().int().min(60).max(600).default(300),
     /** Admin web panel origins allowed by CORS. Mobile apps do not use CORS. */
     ADMIN_ORIGINS: originList,
     /** How long the driver waits for a usable server before failing an operation. */
@@ -59,6 +72,44 @@ export const configSchema = z
           path: ['ADMIN_ORIGINS'],
           message: 'must list at least one https origin in staging and prod',
         });
+      }
+      if (!config.FIREBASE_CREDENTIALS_JSON) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['FIREBASE_CREDENTIALS_JSON'],
+          message: 'is required in staging and prod',
+        });
+      }
+      if (config.FIREBASE_AUTH_EMULATOR_HOST) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['FIREBASE_AUTH_EMULATOR_HOST'],
+          message: 'is not allowed in staging and prod',
+        });
+      }
+    }
+    if (config.FIREBASE_CREDENTIALS_JSON) {
+      try {
+        const credentials = JSON.parse(config.FIREBASE_CREDENTIALS_JSON) as Record<string, unknown>;
+        if (
+          typeof credentials.project_id !== 'string' ||
+          typeof credentials.client_email !== 'string' ||
+          typeof credentials.private_key !== 'string'
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['FIREBASE_CREDENTIALS_JSON'],
+            message: 'must contain project_id, client_email and private_key',
+          });
+        } else if (credentials.project_id !== config.FIREBASE_PROJECT_ID) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['FIREBASE_CREDENTIALS_JSON'],
+            message: 'project_id must match FIREBASE_PROJECT_ID',
+          });
+        }
+      } catch {
+        ctx.addIssue({ code: 'custom', path: ['FIREBASE_CREDENTIALS_JSON'], message: 'must be valid JSON' });
       }
     }
   });

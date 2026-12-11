@@ -64,4 +64,11 @@ describe('TokenReplayGuard (FR-001, FR-110)', () => {
     }
     expect(await t.db.collection('token_exchanges').countDocuments({})).toBe(0);
   });
+
+  it('propagates non-duplicate storage errors (FR-110)', async () => {
+    const failing = new TokenReplayGuard({
+      collection: () => ({ insertOne: async () => Promise.reject(new Error('storage down')) }),
+    } as never);
+    await expect(failing.consume('token', identity, 'staff-sensitive')).rejects.toThrow('storage down');
+  });
 });

@@ -27,6 +27,9 @@ const SENSITIVE_KEYS = [
   'cookies',
   'signedCookies',
   'privateKey',
+  'private_key',
+  'client_email',
+  'FIREBASE_CREDENTIALS_JSON',
   // chat content
   'text',
   'body',

@@ -15,20 +15,25 @@ const identity: VerifiedIdentity = {
 
 describe('IdentityService (FR-001, FR-110)', () => {
   it('verifies, enforces freshness, consumes, and returns in order', async () => {
-    const verifier = { verify: jest.fn().mockResolvedValue(identity) } as unknown as IdentityVerifier;
-    const policy = { assertFresh: jest.fn() };
-    const guard = { consume: jest.fn().mockResolvedValue(undefined) } as unknown as TokenReplayGuard;
+    const order: string[] = [];
+    const verifier = {
+      verify: jest.fn().mockImplementation(() => {
+        order.push('verify');
+        return identity;
+      }),
+    } as unknown as IdentityVerifier;
+    const policy = { assertFresh: jest.fn().mockImplementation(() => order.push('fresh')) };
+    const guard = {
+      consume: jest.fn().mockImplementation(() => {
+        order.push('consume');
+      }),
+    } as unknown as TokenReplayGuard;
     const service = new IdentityService(verifier, policy as never, guard, new FixedClock(identity.authTime));
     await expect(service.verifyForExchange('token', 'staff-session')).resolves.toBe(identity);
     expect(verifier.verify).toHaveBeenCalledWith('token', { checkRevoked: true });
     expect(policy.assertFresh).toHaveBeenCalled();
     expect(guard.consume).toHaveBeenCalledWith('token', identity, 'staff-session', undefined);
-    expect((verifier.verify as jest.Mock).invocationCallOrder[0]).toBeLessThan(
-      policy.assertFresh.mock.invocationCallOrder[0],
-    );
-    expect(policy.assertFresh.mock.invocationCallOrder[0]).toBeLessThan(
-      (guard.consume as jest.Mock).invocationCallOrder[0],
-    );
+    expect(order).toEqual(['verify', 'fresh', 'consume']);
   });
 
   it('stops before replay consumption when freshness fails (FR-001, FR-110)', async () => {

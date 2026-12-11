@@ -13,10 +13,10 @@ export class FakeIdentityVerifier extends IdentityVerifier {
     this.failure = error;
   }
 
-  async verify(idToken: string): Promise<VerifiedIdentity> {
+  verify(idToken: string): Promise<VerifiedIdentity> {
     if (this.failure) throw this.failure;
     const identity = this.tokens.get(idToken);
     if (!identity) throw new Error('Unknown fake token');
-    return identity;
+    return Promise.resolve(identity);
   }
 }
