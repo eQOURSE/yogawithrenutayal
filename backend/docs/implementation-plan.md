@@ -8,17 +8,17 @@ Full per-phase detail (what, where, how and when for every task) is in the spec 
 
 ## Agreed decisions
 
-| Topic                  | Decision                                                                                                                                                                                                                          |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scope                  | Full backend. Phases 1–5 broken into tasks, plus Phase 6 backend readiness.                                                                                                                                                       |
-| Gate                   | Foundation (Tasks 1–7) can start now. FR tasks need written SRS approval and the relevant Phase 0 decision. Undecided rules become `TODO(Phase0)` stubs behind interfaces.                                                        |
-| Data layer             | Official MongoDB driver with hand-written repositories. Tests use Jest, `mongodb-memory-server` as a replica set, and Supertest.                                                                                                  |
-| Payments               | **Final:** Paytm Payment Gateway with the client's Paytm Business account. Decision record: `docs/decisions/payments-paytm.md`. `AGENTS.md` §5 and `docs/spec.md` still need updating to match before Phase 3 code starts.        |
-| CI and packaging       | GitHub Actions. One Docker image runs `api` or `jobs`. A separate FFmpeg encoder image runs on EC2.                                                                                                                               |
-| Encoder launch         | EC2 `RunInstances` from a launch template. The worker claims a leased attempt and shuts itself down.                                                                                                                              |
-| Sessions               | Opaque sessions stored as SHA-256 hashes. Students send `Authorization: Bearer` plus `X-Firebase-Token`. Staff get a `__Host-staff_sid` HttpOnly, Secure, SameSite=Strict cookie and a synchronizer CSRF token in `X-CSRF-Token`. |
-| Validation             | zod with `nestjs-zod`. OpenAPI through `@nestjs/swagger` and `cleanupOpenApiDoc`.                                                                                                                                                 |
-| Infrastructure as code | AWS CDK in TypeScript under `backend/infra`.                                                                                                                                                                                      |
+| Topic                  | Decision                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scope                  | Full backend. Phases 1–5 broken into tasks, plus Phase 6 backend readiness.                                                                                                                                                                                                                                    |
+| Gate                   | Foundation (Tasks 1–7) can proceed. Phase 1 is unblocked: the owner approved SRS v1.3 and the Phase 1 decisions in chat on 9 December 2026 (`docs/decisions/phase-0-client-decisions.md`). Later FR tasks also need their own Phase 0 decision. Undecided rules become `TODO(Phase0)` stubs behind interfaces. |
+| Data layer             | Official MongoDB driver with hand-written repositories. Tests use Jest, `mongodb-memory-server` as a replica set, and Supertest.                                                                                                                                                                               |
+| Payments               | **Final:** Paytm Payment Gateway with the client's Paytm Business account (`docs/decisions/payments-paytm.md`). `AGENTS.md` and `docs/spec.md` are aligned (PR #1).                                                                                                                                            |
+| CI and packaging       | GitHub Actions. One Docker image runs `api` or `jobs`. A separate FFmpeg encoder image runs on EC2.                                                                                                                                                                                                            |
+| Encoder launch         | EC2 `RunInstances` from a launch template. The worker claims a leased attempt and shuts itself down.                                                                                                                                                                                                           |
+| Sessions               | Opaque sessions stored as SHA-256 hashes. Students send `Authorization: Bearer` plus `X-Firebase-Token`. Staff get a `__Host-staff_sid` HttpOnly, Secure, SameSite=Strict cookie and a synchronizer CSRF token in `X-CSRF-Token`.                                                                              |
+| Validation             | zod with `nestjs-zod`. OpenAPI through `@nestjs/swagger` and `cleanupOpenApiDoc`.                                                                                                                                                                                                                              |
+| Infrastructure as code | AWS CDK in TypeScript under `backend/infra`.                                                                                                                                                                                                                                                                   |
 
 ## Conventions
 
@@ -29,9 +29,22 @@ Full per-phase detail (what, where, how and when for every task) is in the spec 
 - **Database users:** the API, jobs process and encoder each have their own user. The encoder can write only to `encoding_attempts`. `audit_events` is insert-only with a `prevHash` chain.
 - **Logs:** never contain phone numbers, tokens, chat text, payment payloads or signed cookies.
 
+## Decided for Phase 1 (owner approval, 9 December 2026)
+
+See `docs/decisions/phase-0-client-decisions.md` and `docs/decisions/cr-001-admin-email-password-login.md`.
+
+- **Minor consent (FR-006):** no minimum age; mandatory parent or guardian consent checkbox under 18, with the consent version and time stored.
+- **Deletion and retention (FR-007–011):** FR-011 as written. After 30 days, purge personal, chat and progress data and the Firebase user; keep financial records and audit events with an anonymised account id.
+- **Staff roles (FR-109, FR-114):** one Super Admin at launch, who is the owner (`isOwner = true`). The full custom role system is still built.
+- **Student session (FR-003, FR-004):** no expiry; ends on logout, sign-in on another device, suspension, blocking or deletion.
+- **OTP freshness:** Firebase `auth_time` within 5 minutes for session exchange and sensitive actions.
+- **Admin session (FR-110, FR-111):** sliding, 7 days idle, 30 days absolute; sensitive actions need fresh authentication within 5 minutes.
+- **Suspension (FR-113):** no automatic subscription change; the admin uses FR-047 adjustments.
+- **Admin login (CR-001, FR-110):** mobile OTP or Firebase email and password, admin panel only.
+
 ## Open decisions (implement as `TODO(Phase0)` stubs)
 
-- **Accounts:** minor consent (FR-006). What purge keeps (FR-011). Staff permission matrix and owner role. OTP freshness window. Retried sign-in behaviour. Staff session lifetimes.
+- **Accounts:** retried sign-in behaviour.
 - **Premiere and playback:** premiere fallback (FR-023). Backgrounding and restart. Revocation transport and credential lifetime.
 - **Billing:** plan period length. GST inclusive or exclusive. Checkout channel per platform. Payment after promo reservation expiry. IST basis for the three-day refund window. Google Play UCB reporting.
 - **Attendance and operations:** failed playback opens. Streak grace window. Partial days. Qualifying outages and who they cover. Notification groups. Metric definitions.
@@ -42,29 +55,30 @@ Status: ✅ done · 📝 brief ready · ⏳ not started · 🔒 gated
 
 ### Foundation
 
-| #   | Task                                                                                                                                                                                                                                              | Status                                |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| 1   | Scaffold NestJS with API and jobs entry points, `/v1/health/live`, clock lint rule                                                                                                                                                                | ✅                                    |
-| 2   | zod config, error format, redacted pino logs, helmet, CORS, body limits                                                                                                                                                                           | ✅                                    |
-| 3   | `Clock`, `FixedClock`, `IstCalendar`                                                                                                                                                                                                              | ✅                                    |
-| 4   | Mongo module, `TransactionRunner`, migrations and CLI, `/v1/health/ready`, compose file                                                                                                                                                           | ✅                                    |
-| 5   | Durable job queue, leases, retries, runner, IST recurring scheduler, diagnostic job ([as built](tasks/task-05-job-queue.md))                                                                                                                      | ✅                                    |
-| 6   | OpenAPI export with drift check, Dockerfile (non-root, `api` or `jobs`), GitHub Actions (lint, typecheck, tests, coverage gate 80% overall and 90% on identity/access/billing/attendance, gitleaks, `npm audit --audit-level=high`, Docker build) | ✅                                    |
-| 7   | ECR push, Lightsail compose deploy, Secrets Manager, migrations before cutover, automatic rollback, `docs/runbooks/rollback.md`                                                                                                                   | 🔒 needs user go-ahead and AWS access |
+| #   | Task                                                                                                                                                                                                                                              | Status                                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1   | Scaffold NestJS with API and jobs entry points, `/v1/health/live`, clock lint rule                                                                                                                                                                | ✅                                                                                 |
+| 2   | zod config, error format, redacted pino logs, helmet, CORS, body limits                                                                                                                                                                           | ✅                                                                                 |
+| 3   | `Clock`, `FixedClock`, `IstCalendar`                                                                                                                                                                                                              | ✅                                                                                 |
+| 4   | Mongo module, `TransactionRunner`, migrations and CLI, `/v1/health/ready`                                                                                                                                                                         | ✅                                                                                 |
+| 5   | Durable job queue, leases, retries, runner, IST recurring scheduler, diagnostic job ([as built](tasks/task-05-job-queue.md))                                                                                                                      | ✅                                                                                 |
+| 6   | OpenAPI export with drift check, Dockerfile (non-root, `api` or `jobs`), GitHub Actions (lint, typecheck, tests, coverage gate 80% overall and 90% on identity/access/billing/attendance, gitleaks, `npm audit --audit-level=high`, Docker build) | ✅                                                                                 |
+| 6a  | Shared error contract and `/ready` 503, one pinned MongoDB version, always-reporting `backend-ci` check, branch coverage ≥ 82%, local development on Atlas                                                                                        | 📝 [brief](tasks/task-06a-foundation-followups.md)                                 |
+| 7   | Lightsail dev and staging deploy (ECR, Secrets Manager, Atlas per environment, HTTPS proxy, migrations before cutover, automatic rollback, runbooks)                                                                                              | 🔒 needs the Lightsail instances, Atlas projects, IAM, DNS and GitHub environments |
 
-### Phase 1: accounts (🔒 SRS approval)
+### Phase 1: accounts (unblocked: owner approval, 9 December 2026)
 
-| #   | Task                                                                                            | FRs               |
-| --- | ----------------------------------------------------------------------------------------------- | ----------------- |
-| 8   | `IdentityVerifier` port and Firebase adapter, `FreshAuthPolicy`, token replay store             | 001, 110          |
-| 9   | Staff accounts, bootstrap CLI, cookie sessions with CSRF, rate limits                           | 110, 111, 114     |
-| 10  | Custom roles, permission catalogue, deny-by-default guard, startup check for undecorated routes | 109, 114          |
-| 11  | Immutable audit log with hash chain, written inside transactions                                | 115–118           |
-| 12  | FAQs and versioned policy documents                                                             | 128–130           |
-| 13  | Student registration and atomic single-session sign-in                                          | 001–004, 006, 131 |
-| 14  | Student guard (session, Firebase uid, account state), profile, phone change                     | 003, 005          |
-| 15  | Suspension and blocking with reasons                                                            | 112, 113          |
-| 16  | OTP-confirmed deletion, 30-day recovery, idempotent purge                                       | 007–011           |
+| #   | Task                                                                                                                     | FRs               |
+| --- | ------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| 8   | `IdentityVerifier` port and Firebase adapter, `FreshAuthPolicy`, token replay store                                      | 001, 110          |
+| 9   | Staff accounts, bootstrap CLI, cookie sessions with CSRF, rate limits, email and password sign-in alongside OTP (CR-001) | 110, 111, 114     |
+| 10  | Custom roles, permission catalogue, deny-by-default guard, startup check for undecorated routes                          | 109, 114          |
+| 11  | Immutable audit log with hash chain, written inside transactions                                                         | 115–118           |
+| 12  | FAQs and versioned policy documents                                                                                      | 128–130           |
+| 13  | Student registration and atomic single-session sign-in                                                                   | 001–004, 006, 131 |
+| 14  | Student guard (session, Firebase uid, account state), profile, phone change                                              | 003, 005          |
+| 15  | Suspension and blocking with reasons                                                                                     | 112, 113          |
+| 16  | OTP-confirmed deletion, 30-day recovery, idempotent purge                                                                | 007–011           |
 
 ### Phase 2: video and premieres (🔒 Phase 1)
 
@@ -80,7 +94,7 @@ Status: ✅ done · 📝 brief ready · ⏳ not started · 🔒 gated
 | 24  | Revoke playback on device transfer, notifier job                                                    | 003, 015                         |
 | 25  | Free YouTube catalogue                                                                              | 026–033, 099                     |
 
-### Phase 3: payments (🔒 Phases 1–2, plus `AGENTS.md` §5 and `docs/spec.md` updated to match the Paytm decision)
+### Phase 3: payments (🔒 Phases 1–2)
 
 | #   | Task                                                               | FRs                |
 | --- | ------------------------------------------------------------------ | ------------------ |
