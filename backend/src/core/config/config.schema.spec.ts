@@ -6,6 +6,7 @@ const validDev = {
   APP_ENV: 'dev',
   MONGODB_URI: 'mongodb://localhost:27017/?replicaSet=rs0',
   MONGODB_DB: 'yoga_dev',
+  FIREBASE_PROJECT_ID: 'yoga-test',
 };
 
 describe('config (foundation)', () => {
@@ -79,6 +80,48 @@ describe('config (foundation)', () => {
     expect(
       loadConfig({ ...validDev, APP_ENV: appEnv, ADMIN_ORIGINS: 'https://admin.example' }).ADMIN_ORIGINS,
     ).toEqual(['https://admin.example']);
+  });
+
+  it('requires Firebase credentials in staging and prod, with a matching project id (FR-001, FR-110)', () => {
+    const credentials = JSON.stringify({
+      project_id: 'yoga-test',
+      client_email: 'firebase@example.test',
+      private_key: '-----BEGIN PRIVATE KEY-----\nsecret\n-----END PRIVATE KEY-----',
+    });
+    expect(() =>
+      loadConfig({ ...validDev, APP_ENV: 'staging', ADMIN_ORIGINS: 'https://admin.example' }),
+    ).toThrow(/FIREBASE_CREDENTIALS_JSON/);
+    expect(() =>
+      loadConfig({
+        ...validDev,
+        APP_ENV: 'prod',
+        ADMIN_ORIGINS: 'https://admin.example',
+        FIREBASE_CREDENTIALS_JSON: credentials,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      loadConfig({
+        ...validDev,
+        APP_ENV: 'prod',
+        ADMIN_ORIGINS: 'https://admin.example',
+        FIREBASE_CREDENTIALS_JSON: credentials.replace('yoga-test', 'other-project'),
+      }),
+    ).toThrow(/FIREBASE_CREDENTIALS_JSON/);
+  });
+
+  it('rejects the Firebase emulator in staging and prod and enforces freshness range (FR-001, FR-110)', () => {
+    for (const APP_ENV of ['staging', 'prod'] as const) {
+      expect(() =>
+        loadConfig({
+          ...validDev,
+          APP_ENV,
+          ADMIN_ORIGINS: 'https://admin.example',
+          FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+        }),
+      ).toThrow(/FIREBASE_AUTH_EMULATOR_HOST/);
+    }
+    expect(() => loadConfig({ ...validDev, AUTH_FRESHNESS_SECONDS: '59' })).toThrow(/AUTH_FRESHNESS_SECONDS/);
+    expect(loadConfig({ ...validDev, AUTH_FRESHNESS_SECONDS: '600' }).AUTH_FRESHNESS_SECONDS).toBe(600);
   });
 
   describe('ConfigModule', () => {
