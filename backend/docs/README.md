@@ -11,6 +11,7 @@ Start here. This folder holds every backend-specific document. Project-wide sour
 | [backend-architecture.md](backend-architecture.md)         | Approved Phase 0 architecture: system layout, modules, login and playback, video pipeline, checkout, deployment, capacity | When designing a module           |
 | [tasks/](tasks/)                                           | One file per task: a brief before work starts, an as-built record after review                                            | The task you are working on       |
 | [tasks/task-05-job-queue.md](tasks/task-05-job-queue.md)   | Task 5 as built: job queue, runner, IST scheduler, and how to use them                                                    | Before writing any background job |
+| [local-development.md](local-development.md)               | MongoDB Atlas setup and local API, jobs and migration commands                                                            | Before running local services     |
 | [../README.md](../README.md)                               | How to run the API, jobs process and checks                                                                               | Local setup                       |
 | [../src/core/clock/README.md](../src/core/clock/README.md) | Clock rule: no wall-clock reads outside `src/core/clock`                                                                  | Before writing time-based logic   |
 

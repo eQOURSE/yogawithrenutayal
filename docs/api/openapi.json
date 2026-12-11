@@ -36,6 +36,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A dependency is down (code NOT_READY)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -127,6 +137,34 @@
           "checks"
         ],
         "additionalProperties": false
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Stable, machine-readable error code, e.g. NOT_READY"
+              },
+              "message": {
+                "type": "string",
+                "description": "Human-readable message. Never contains request input or secrets."
+              },
+              "details": {
+                "description": "Optional structured details"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
       }
     }
   }

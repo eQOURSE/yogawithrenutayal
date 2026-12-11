@@ -53,6 +53,21 @@ describe('OpenAPI contract (foundation)', () => {
     });
   });
 
+  it('documents the shared error response schema and readiness 503 response', () => {
+    const document = build();
+    const errorSchema = document.components?.schemas?.ErrorResponse as {
+      properties?: { error?: { properties?: Record<string, { type?: string }> } };
+    };
+    const ready503 = document.paths['/v1/health/ready']?.get?.responses['503'] as ResponseObject;
+    const responseSchema = ready503?.content?.['application/json']?.schema;
+
+    expect(errorSchema?.properties?.error?.properties).toMatchObject({
+      code: { type: 'string' },
+      message: { type: 'string' },
+    });
+    expect(responseSchema).toEqual({ $ref: '#/components/schemas/ErrorResponse' });
+  });
+
   it('includes only versioned routes and excludes test probes', () => {
     const paths = Object.keys(build().paths);
     expect(paths.length).toBeGreaterThan(0);

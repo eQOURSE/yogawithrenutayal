@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { ErrorResponseSchema } from '../../src/core/errors/error-response';
 import { createTestApp } from '../support/create-test-app';
 import { mongoTestUri, uniqueDbName } from '../support/mongo';
 
@@ -24,6 +25,7 @@ describe('GET /v1/health/ready (foundation)', () => {
     });
     try {
       const res = await request(app.getHttpServer()).get('/v1/health/ready').expect(503);
+      expect(() => ErrorResponseSchema.parse(res.body)).not.toThrow();
       expect(res.body).toEqual({
         error: { code: 'NOT_READY', message: 'Service not ready', details: { mongo: 'down' } },
       });
