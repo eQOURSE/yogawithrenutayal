@@ -1,6 +1,7 @@
 import { Controller, Get, HttpStatus, Inject } from '@nestjs/common';
 import { Db } from 'mongodb';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
+import { ApiErrorResponses } from '../../core/errors/error-response';
 import { z } from 'zod';
 import { Clock } from '../../core/clock/clock';
 import { MONGO_DB } from '../../core/database/mongo.tokens';
@@ -37,6 +38,10 @@ export class HealthController {
   /** Readiness: dependencies needed to serve traffic answer. Used by deploy health checks. */
   @Get('ready')
   @ZodResponse({ status: HttpStatus.OK, type: ReadyResponseDto })
+  @ApiErrorResponses({
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    description: 'A dependency is down (code NOT_READY)',
+  })
   async ready() {
     if (!(await this.pingMongo())) {
       throw new AppError('NOT_READY', 'Service not ready', HttpStatus.SERVICE_UNAVAILABLE, { mongo: 'down' });
