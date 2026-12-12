@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { generateKeyPairSync } from 'node:crypto';
 import { ConfigModule } from './config.module';
 import { ConfigValidationError, loadConfig } from './config.schema';
 
@@ -6,7 +7,21 @@ const validDev = {
   APP_ENV: 'dev',
   MONGODB_URI: 'mongodb://localhost:27017/?replicaSet=rs0',
   MONGODB_DB: 'yoga_dev',
+  FIREBASE_PROJECT_ID: 'yoga-test',
 };
+
+function testCredentials(projectId = 'yoga-test'): string {
+  const { privateKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  });
+  return JSON.stringify({
+    project_id: projectId,
+    client_email: 'firebase@example.test',
+    private_key: privateKey,
+  });
+}
 
 describe('config (foundation)', () => {
   it('parses a minimal dev environment and applies defaults', () => {
@@ -77,8 +92,51 @@ describe('config (foundation)', () => {
       /ADMIN_ORIGINS/,
     );
     expect(
-      loadConfig({ ...validDev, APP_ENV: appEnv, ADMIN_ORIGINS: 'https://admin.example' }).ADMIN_ORIGINS,
+      loadConfig({
+        ...validDev,
+        APP_ENV: appEnv,
+        ADMIN_ORIGINS: 'https://admin.example',
+        FIREBASE_CREDENTIALS_JSON: testCredentials(),
+      }).ADMIN_ORIGINS,
     ).toEqual(['https://admin.example']);
+  });
+
+  it('requires Firebase credentials in staging and prod, with a matching project id (FR-001, FR-110)', () => {
+    const credentials = testCredentials();
+    expect(() =>
+      loadConfig({ ...validDev, APP_ENV: 'staging', ADMIN_ORIGINS: 'https://admin.example' }),
+    ).toThrow(/FIREBASE_CREDENTIALS_JSON/);
+    expect(() =>
+      loadConfig({
+        ...validDev,
+        APP_ENV: 'prod',
+        ADMIN_ORIGINS: 'https://admin.example',
+        FIREBASE_CREDENTIALS_JSON: credentials,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      loadConfig({
+        ...validDev,
+        APP_ENV: 'prod',
+        ADMIN_ORIGINS: 'https://admin.example',
+        FIREBASE_CREDENTIALS_JSON: credentials.replace('yoga-test', 'other-project'),
+      }),
+    ).toThrow(/FIREBASE_CREDENTIALS_JSON/);
+  });
+
+  it('rejects the Firebase emulator in staging and prod and enforces freshness range (FR-001, FR-110)', () => {
+    for (const APP_ENV of ['staging', 'prod'] as const) {
+      expect(() =>
+        loadConfig({
+          ...validDev,
+          APP_ENV,
+          ADMIN_ORIGINS: 'https://admin.example',
+          FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+        }),
+      ).toThrow(/FIREBASE_AUTH_EMULATOR_HOST/);
+    }
+    expect(() => loadConfig({ ...validDev, AUTH_FRESHNESS_SECONDS: '59' })).toThrow(/AUTH_FRESHNESS_SECONDS/);
+    expect(loadConfig({ ...validDev, AUTH_FRESHNESS_SECONDS: '600' }).AUTH_FRESHNESS_SECONDS).toBe(600);
   });
 
   describe('ConfigModule', () => {

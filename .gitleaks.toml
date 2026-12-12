@@ -11,3 +11,9 @@ regexes = [
   '''^sess_9876543210abcdef$''',
   '''^eyJhbGciOiJSUzI1NiJ9\.9876543210$''',
 ]
+
+# Test-only fake email token in the same historical red test commit.
+[[allowlists]]
+description = "Historical test-only fake email token"
+targetRules = ["generic-api-key"]
+commits = ["4247c1bb1f368b2d09fa56b23399ba14acbe654b"]

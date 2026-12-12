@@ -6,6 +6,7 @@ import { HttpCoreModule } from './core/http/http-core.module';
 import { LoggingModule } from './core/logging/logging.module';
 import { JobsCoreModule } from './jobs/jobs-core.module';
 import { HealthModule } from './modules/health/health.module';
+import { IdentityModule } from './modules/identity/identity.module';
 
 /** Root module for the REST API process (main.api.ts). */
 @Module({
@@ -16,6 +17,7 @@ import { HealthModule } from './modules/health/health.module';
     MongoModule.forProcess('yoga-api'),
     HttpCoreModule,
     HealthModule,
+    IdentityModule,
     JobsCoreModule,
   ],
 })
