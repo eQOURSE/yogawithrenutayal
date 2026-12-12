@@ -1,5 +1,11 @@
 # Local development with MongoDB Atlas
 
+## Windows PowerShell
+
+When an npm script takes `--flags`, quote the npm separator as `'--'` so PowerShell
+passes it through: `npm run <script> '--' --flag value`. Alternatively, run the
+command through `cmd /c "npm run <script> -- --flag value"`.
+
 ## What runs where
 
 Local `start:api`, `start:jobs`, `migrate:*` and the diagnostic demo use MongoDB Atlas. `npm test`, `npm run test:e2e`, `npm run test:cov` and CI use the in-memory replica set and need no Atlas connection.
@@ -52,18 +58,20 @@ Object storage for local runs is needed from Task 19. It remains an open decisio
 
 ## Staff sign-in (Task 9)
 
-Use a Firebase dev project and keep `FIREBASE_WEB_API_KEY` and `DEV_STAFF_PASSWORD` in the shell only. The API port is the value of `PORT`.
+Use a Firebase dev project and keep `FIREBASE_WEB_API_KEY` and `DEV_STAFF_PASSWORD` in the shell only. The bootstrap email must be a real inbox the owner controls because password-reset and verification links are sent there. The API port is the value of `PORT`.
 
 ```powershell
 npm run migrate:up
-npm run staff:bootstrap -- --phone +91XXXXXXXXXX --email owner@example.test --name "Owner"
-npm run dev:staff-token -- --email owner@example.test --send-reset
+npm run staff:bootstrap '--' --phone +91XXXXXXXXXX --email owner@example.test --name "Owner"
+npm run dev:staff-token '--' --email owner@example.test --send-reset
 $env:DEV_STAFF_PASSWORD = 'a-local-password-that-is-never-committed'
-$token = npm run dev:staff-token -- --email owner@example.test
+$token = npm run dev:staff-token '--' --email owner@example.test
 $jar = Join-Path $env:TEMP 'yoga-staff-cookies.txt'
 Invoke-WebRequest -Method Post -Uri "http://localhost:$env:PORT/v1/admin/auth/sessions" -ContentType 'application/json' -Body (@{ idToken = $token } | ConvertTo-Json) -SessionVariable session
 Invoke-WebRequest -Uri "http://localhost:$env:PORT/v1/admin/me" -WebSession $session
 Invoke-WebRequest -Method Delete -Uri "http://localhost:$env:PORT/v1/admin/auth/sessions/current" -WebSession $session
+$env:DEV_STAFF_PASSWORD = 'a-local-password-that-is-never-committed'
+Remove-Item Env:DEV_STAFF_PASSWORD
 ```
 
 The delete request must include the `X-CSRF-Token` returned by sign-in or `/v1/admin/me`; without it the API returns `CSRF_INVALID`. Sign in from two terminals, sign out one session, and confirm the other remains valid (FR-111). Password guessing is handled and rate-limited by Firebase; this API only applies its fixed-window request limiter.
