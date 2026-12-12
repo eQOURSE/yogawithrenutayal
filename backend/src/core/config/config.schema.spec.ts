@@ -8,6 +8,7 @@ const validDev = {
   MONGODB_URI: 'mongodb://localhost:27017/?replicaSet=rs0',
   MONGODB_DB: 'yoga_dev',
   FIREBASE_PROJECT_ID: 'yoga-test',
+  STAFF_CSRF_SECRET: 'test-only-staff-csrf-secret-0123456789012345',
 };
 
 function testCredentials(projectId = 'yoga-test'): string {

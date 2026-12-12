@@ -46,6 +46,7 @@ const config = (overrides: Partial<AppConfig> = {}): AppConfig => ({
   JOBS_AUTOSTART: false,
   FIREBASE_PROJECT_ID: 'yoga-test',
   AUTH_FRESHNESS_SECONDS: 300,
+  STAFF_CSRF_SECRET: 'test-only-staff-csrf-secret-0123456789012345',
   ...overrides,
 });
 
