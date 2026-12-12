@@ -49,3 +49,21 @@ Object storage for local runs is needed from Task 19. It remains an open decisio
 - If the IP is not on the access list, the connection times out.
 - If the database user has the wrong role, the operation is not authorized.
 - If the network changes, update the IP access entry.
+
+## Staff sign-in (Task 9)
+
+Use a Firebase dev project and keep `FIREBASE_WEB_API_KEY` and `DEV_STAFF_PASSWORD` in the shell only. The API port is the value of `PORT`.
+
+```powershell
+npm run migrate:up
+npm run staff:bootstrap -- --phone +91XXXXXXXXXX --email owner@example.test --name "Owner"
+npm run dev:staff-token -- --email owner@example.test --send-reset
+$env:DEV_STAFF_PASSWORD = 'a-local-password-that-is-never-committed'
+$token = npm run dev:staff-token -- --email owner@example.test
+$jar = Join-Path $env:TEMP 'yoga-staff-cookies.txt'
+Invoke-WebRequest -Method Post -Uri "http://localhost:$env:PORT/v1/admin/auth/sessions" -ContentType 'application/json' -Body (@{ idToken = $token } | ConvertTo-Json) -SessionVariable session
+Invoke-WebRequest -Uri "http://localhost:$env:PORT/v1/admin/me" -WebSession $session
+Invoke-WebRequest -Method Delete -Uri "http://localhost:$env:PORT/v1/admin/auth/sessions/current" -WebSession $session
+```
+
+The delete request must include the `X-CSRF-Token` returned by sign-in or `/v1/admin/me`; without it the API returns `CSRF_INVALID`. Sign in from two terminals, sign out one session, and confirm the other remains valid (FR-111). Password guessing is handled and rate-limited by Firebase; this API only applies its fixed-window request limiter.

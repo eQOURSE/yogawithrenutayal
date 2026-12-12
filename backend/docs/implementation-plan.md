@@ -71,7 +71,7 @@ Status: ✅ done · 📝 brief ready · ⏳ not started · 🔒 gated
 | #   | Task                                                                                                                     | FRs               | Status |
 | --- | ------------------------------------------------------------------------------------------------------------------------ | ----------------- | ------ |
 | 8   | `IdentityVerifier` port and Firebase adapter, `FreshAuthPolicy`, token replay store                                      | 001, 110          | ✅     |
-| 9   | Staff accounts, bootstrap CLI, cookie sessions with CSRF, rate limits, email and password sign-in alongside OTP (CR-001) | 110, 111, 114     |
+| 9   | Staff accounts, bootstrap CLI, cookie sessions with CSRF, rate limits, email and password sign-in alongside OTP (CR-001) | 110, 111, 114     | ✅     |
 | 10  | Custom roles, permission catalogue, deny-by-default guard, startup check for undecorated routes                          | 109, 114          |
 | 11  | Immutable audit log with hash chain, written inside transactions                                                         | 115–118           |
 | 12  | FAQs and versioned policy documents                                                                                      | 128–130           |

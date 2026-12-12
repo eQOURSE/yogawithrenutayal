@@ -1,4 +1,4 @@
-# Backend handoff: state as of Task 8
+# Backend handoff: state as of Task 9
 
 All backend sources are listed in [README.md](README.md). Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
 
@@ -106,6 +106,10 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 - **Phase 1 (Tasks 8–16)** may start. The owner approved SRS v1.3 and the Phase 1 decisions in chat on 9 December 2026: [phase-0-client-decisions.md](../../docs/decisions/phase-0-client-decisions.md) and [CR-001](../../docs/decisions/cr-001-admin-email-password-login.md). Later phases still need their own Phase 0 decisions.
 - **Task 6a:** shared error response contract, MongoDB 8.0.40 pin, always-reporting `backend-ci`, branch coverage headroom and Atlas local-development guide are implemented.
 - **Task 8:** Firebase identity verification, fresh-auth policy, token replay guard, config validation and 90% identity/Firebase coverage thresholds are implemented. Firebase emulator use is permitted only in dev/test; staging and prod require matching service-account credentials.
+- **Task 9:** staff accounts use `POST /v1/admin/auth/sessions`, `GET /v1/admin/me` and `DELETE /v1/admin/auth/sessions/current`. Sessions store only SHA-256 token hashes, use a secure `__Host-staff_sid` cookie, slide for seven idle days up to a 30-day absolute expiry, and allow simultaneous devices. CSRF is a session-bound HMAC (`STAFF_CSRF_SECRET`) returned by sign-in and `/me`; state-changing admin requests also enforce the configured Origin. This intentionally differs from the original synchronizer-token plan because a stored hash cannot be reproduced after reload.
+- **Task 9 rate limiting:** the Mongo fixed-window limiter stores `name:sha256(ip)` keys with a TTL and limits staff sign-in to 10 requests per 15 minutes. Password guessing remains Firebase's responsibility; this API limiter is reusable for later OTP and chat endpoints.
+- **Task 9 bootstrap/dev helper:** `npm run staff:bootstrap` creates only the first owner and `npm run dev:staff-token` uses Firebase Identity Toolkit only in dev/test. Neither prints secrets or tokens except the explicitly requested dev-only ID token.
+- **Required-config rule:** every required configuration key must be included in `testConfig()`, OpenAPI export defaults, the Docker smoke test and `.env.example`; `STAFF_CSRF_SECRET` follows this rule and is redacted from logs.
 - **Task 26 onward (payments):** the provider is final: Paytm Payment Gateway with the client's Paytm Business account (`docs/decisions/payments-paytm.md`). `AGENTS.md` and `docs/spec.md` are aligned.
 - **Undecided business rules** are never guessed. Put them behind an interface with `// TODO(Phase0): <decision>`, stop that part, and report it.
 
