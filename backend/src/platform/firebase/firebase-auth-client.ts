@@ -22,6 +22,9 @@ export class FirebaseAuthClientImpl extends FirebaseAuthClient {
       FirebaseAuthClientImpl.warnedMissingCredentials = true;
       this.logger.warn('Firebase credentials are absent; ID-token revocation checks are disabled');
     }
+    if (config.FIREBASE_AUTH_EMULATOR_HOST) {
+      this.logger.warn('Firebase Auth emulator is enabled; tokens are not signature-checked');
+    }
   }
 
   async verifyIdToken(idToken: string, checkRevoked = false): Promise<DecodedIdToken> {

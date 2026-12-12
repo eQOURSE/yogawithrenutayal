@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ClientSession, Db, MongoServerError } from 'mongodb';
-import { Clock, SystemClock } from '../../core/clock/clock';
+import { Clock } from '../../core/clock/clock';
 import { AppError } from '../../core/errors/app-error';
 import { BaseRepository } from '../../core/database/base-repository';
 import type { VerifiedIdentity } from './verified-identity';
@@ -21,7 +21,7 @@ interface TokenExchange {
 export class TokenReplayGuard extends BaseRepository<TokenExchange> {
   constructor(
     db: Db,
-    private readonly clock: Clock = new SystemClock(),
+    private readonly clock: Clock,
   ) {
     super(db, 'token_exchanges');
   }

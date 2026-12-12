@@ -1,4 +1,7 @@
 import type { AppConfig } from '../../core/config/config.schema';
+import { Logger } from '@nestjs/common';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { FirebaseAuthClientImpl } from './firebase-auth-client';
 
 const mockAuth = { verifyIdToken: jest.fn() };
@@ -96,5 +99,18 @@ describe('FirebaseAuthClientImpl (FR-001, FR-110)', () => {
       privateKey: 'private-key',
     });
     expect(mockInitializeApp).toHaveBeenCalled();
+  });
+
+  it('warns when the Firebase Auth emulator is enabled (FR-001, FR-110)', () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const client = new FirebaseAuthClientImpl(config({ FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099' }));
+    expect(client).toBeDefined();
+    expect(warn).toHaveBeenCalledWith('Firebase Auth emulator is enabled; tokens are not signature-checked');
+    warn.mockRestore();
+  });
+
+  it('keeps the emulator disabled by default in .env.example (FR-001)', () => {
+    const example = readFileSync(path.resolve(__dirname, '../../../.env.example'), 'utf8');
+    expect(example).toMatch(/FIREBASE_AUTH_EMULATOR_HOST=\r?\n/);
   });
 });

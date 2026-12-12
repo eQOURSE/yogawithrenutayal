@@ -1,4 +1,5 @@
 import { AppError } from '../../core/errors/app-error';
+import { FixedClock } from '../../core/clock/clock';
 import { openTestDatabase, TestDatabase } from '../../../test/support/mongo';
 import { TokenReplayGuard } from './token-replay.guard';
 import type { VerifiedIdentity } from './verified-identity';
@@ -18,7 +19,7 @@ describe('TokenReplayGuard (FR-001, FR-110)', () => {
 
   beforeAll(async () => {
     t = await openTestDatabase('token_exchanges');
-    guard = new TokenReplayGuard(t.db);
+    guard = new TokenReplayGuard(t.db, new FixedClock('2026-12-11T10:00:00.000Z'));
   });
 
   afterAll(async () => t.drop());
@@ -66,9 +67,12 @@ describe('TokenReplayGuard (FR-001, FR-110)', () => {
   });
 
   it('propagates non-duplicate storage errors (FR-110)', async () => {
-    const failing = new TokenReplayGuard({
-      collection: () => ({ insertOne: async () => Promise.reject(new Error('storage down')) }),
-    } as never);
+    const failing = new TokenReplayGuard(
+      {
+        collection: () => ({ insertOne: async () => Promise.reject(new Error('storage down')) }),
+      } as never,
+      new FixedClock('2026-12-11T10:00:00.000Z'),
+    );
     await expect(failing.consume('token', identity, 'staff-sensitive')).rejects.toThrow('storage down');
   });
 });
