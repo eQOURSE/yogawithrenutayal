@@ -34,7 +34,8 @@
     "migrate:prod": "node dist/cli/migrate.js",
     "jobs:enqueue-diagnostic": "ts-node --transpile-only src/cli/enqueue-diagnostic.ts",
     "staff:bootstrap": "ts-node --transpile-only src/cli/staff-bootstrap.ts",
-    "dev:staff-token": "ts-node --transpile-only scripts/dev/staff-token.ts"
+    "dev:staff-token": "ts-node --transpile-only scripts/dev/staff-token.ts",
+    "dev:staff-demo": "ts-node --transpile-only scripts/dev/staff-demo.ts"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",

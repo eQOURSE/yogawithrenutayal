@@ -3,6 +3,7 @@ export interface CliArgsOptions {
   required: string[];
   usage: string;
   booleanFlags?: string[];
+  optional?: string[];
   hintFlag?: string;
 }
 
@@ -27,7 +28,10 @@ export function parseCliArgs(argv: string[], options: CliArgsOptions): ParsedCli
     const key = argv[index];
     if (!key?.startsWith('--')) failure('Expected arguments in --flag value form.', options.usage);
     const name = key.slice(2);
-    if (!name || (!options.required.includes(name) && !booleanFlags.has(name)))
+    if (
+      !name ||
+      (!options.required.includes(name) && !options.optional?.includes(name) && !booleanFlags.has(name))
+    )
       failure(`Unknown flag --${name || 'unknown'}.`, options.usage);
     const next = argv[index + 1];
     if (booleanFlags.has(name) && (!next || next.startsWith('--'))) {
