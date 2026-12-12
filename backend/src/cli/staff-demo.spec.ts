@@ -91,7 +91,7 @@ describe('dev staff sign-in demo (FR-110, FR-111)', () => {
 
   it('sets the process exit code from the demo result (FR-110, FR-111)', async () => {
     const previous = process.exitCode;
-    await staffDemo.main([], async () => 1);
+    await staffDemo.main([], () => Promise.resolve(1));
     expect(process.exitCode).toBe(1);
     process.exitCode = previous;
   });

@@ -5,6 +5,7 @@ import { getStaffIdToken } from './staff-token';
 
 interface DemoDeps {
   tokenSource?: (email: string) => Promise<string>;
+  sleep?: (milliseconds: number) => Promise<void>;
   fetchImpl?: typeof fetch;
   emit?: (line: string) => void;
 }
@@ -27,6 +28,20 @@ async function responseJson(response: Response): Promise<{ csrfToken?: string }>
   }
 }
 
+async function distinctToken(
+  email: string,
+  previous: string,
+  tokenSource: (address: string) => Promise<string>,
+  sleep: (milliseconds: number) => Promise<void>,
+): Promise<string> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const token = await tokenSource(email);
+    if (token !== previous) return token;
+    if (attempt < 2) await sleep(1100);
+  }
+  throw new Error('Firebase returned the same ID token repeatedly; wait and retry the demo.');
+}
+
 export async function runStaffDemo(argv: string[], deps: DemoDeps = {}): Promise<number> {
   const parsed = parseCliArgs(argv, {
     script: 'dev:staff-demo',
@@ -47,12 +62,15 @@ export async function runStaffDemo(argv: string[], deps: DemoDeps = {}): Promise
   const emit = deps.emit ?? ((line: string) => process.stdout.write(`${line}\n`));
   const tokenSource =
     deps.tokenSource ?? ((address: string) => getStaffIdToken(address, password, fetchImpl));
+  const sleep =
+    deps.sleep ??
+    ((milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds)));
   const request = (path: string, init?: RequestInit) => fetchImpl(`${baseUrl}${path}`, init);
-  const token = await tokenSource(email);
+  let previousToken = await tokenSource(email);
   const signIn = await request('/v1/admin/auth/sessions', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ idToken: token }),
+    body: JSON.stringify({ idToken: previousToken }),
   });
   if (signIn.status !== 201) {
     emit(resultLine('1. POST /v1/admin/auth/sessions', signIn.status, 201));
@@ -86,7 +104,8 @@ export async function runStaffDemo(argv: string[], deps: DemoDeps = {}): Promise
     401,
   );
 
-  const firstToken = await tokenSource(email);
+  const firstToken = await distinctToken(email, previousToken, tokenSource, sleep);
+  previousToken = firstToken;
   const firstSession = await request('/v1/admin/auth/sessions', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -94,7 +113,7 @@ export async function runStaffDemo(argv: string[], deps: DemoDeps = {}): Promise
   });
   const firstCookie = sessionCookie(firstSession);
   const firstCsrf = (await responseJson(firstSession)).csrfToken ?? '';
-  const secondToken = await tokenSource(email);
+  const secondToken = await distinctToken(email, previousToken, tokenSource, sleep);
   const secondSession = await request('/v1/admin/auth/sessions', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -111,8 +130,19 @@ export async function runStaffDemo(argv: string[], deps: DemoDeps = {}): Promise
   return failed ? 1 : 0;
 }
 
-if (require.main === module)
-  runStaffDemo(process.argv.slice(2)).catch((error: unknown) => {
-    process.stderr.write(`${error instanceof Error ? error.message : 'Staff demo failed'}\n`);
-    process.exitCode = 1;
-  });
+export function main(
+  argv: string[],
+  runner: (args: string[]) => Promise<number> = runStaffDemo,
+): Promise<void> {
+  return runner(argv).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error: unknown) => {
+      process.stderr.write(`${error instanceof Error ? error.message : 'Staff demo failed'}\n`);
+      process.exitCode = 1;
+    },
+  );
+}
+
+if (require.main === module) void main(process.argv.slice(2));
