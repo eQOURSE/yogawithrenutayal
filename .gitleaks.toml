@@ -12,12 +12,6 @@ regexes = [
   '''^eyJhbGciOiJSUzI1NiJ9\.9876543210$''',
 ]
 
-# Test-only fake PEM in the historical red test commit; current tests generate keys at runtime.
-[[allowlists]]
-description = "Historical test-only fake private key"
-targetRules = ["private-key"]
-commits = ["4247c1bb1f368b2d09fa56b23399ba14acbe654b"]
-
 # Test-only fake email token in the same historical red test commit.
 [[allowlists]]
 description = "Historical test-only fake email token"
