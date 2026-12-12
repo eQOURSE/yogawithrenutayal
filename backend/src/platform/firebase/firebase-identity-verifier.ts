@@ -9,6 +9,12 @@ const FIREBASE_ERROR_CODES: Record<string, string> = {
   'auth/id-token-revoked': 'ID_TOKEN_REVOKED',
   'auth/user-disabled': 'ID_TOKEN_REVOKED',
 };
+const FIREBASE_UNAVAILABLE_CODES = new Set([
+  'auth/network-request-failed',
+  'auth/internal-error',
+  'auth/timeout',
+  'auth/app-deleted',
+]);
 
 @Injectable()
 export class FirebaseIdentityVerifier extends IdentityVerifier {
@@ -40,11 +46,17 @@ export class FirebaseIdentityVerifier extends IdentityVerifier {
       };
     } catch (error) {
       const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
-      const mapped = FIREBASE_ERROR_CODES[code] ?? 'ID_TOKEN_INVALID';
+      const mapped = FIREBASE_UNAVAILABLE_CODES.has(code)
+        ? 'IDENTITY_UNAVAILABLE'
+        : (FIREBASE_ERROR_CODES[code] ?? 'ID_TOKEN_INVALID');
       throw new AppError(
         mapped,
-        mapped === 'ID_TOKEN_EXPIRED' ? 'Firebase ID token has expired' : 'Firebase ID token is invalid',
-        HttpStatus.UNAUTHORIZED,
+        mapped === 'ID_TOKEN_EXPIRED'
+          ? 'Firebase ID token has expired'
+          : mapped === 'IDENTITY_UNAVAILABLE'
+            ? 'Identity service is unavailable'
+            : 'Firebase ID token is invalid',
+        mapped === 'IDENTITY_UNAVAILABLE' ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.UNAUTHORIZED,
       );
     }
   }
