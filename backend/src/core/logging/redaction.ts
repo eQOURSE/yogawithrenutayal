@@ -30,6 +30,7 @@ const SENSITIVE_KEYS = [
   'private_key',
   'client_email',
   'FIREBASE_CREDENTIALS_JSON',
+  'STAFF_CSRF_SECRET',
   // chat content
   'text',
   'body',

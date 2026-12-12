@@ -131,7 +131,7 @@ jobs:
       - name: Smoke-test API liveness
         shell: bash
         run: |
-          container="$(docker run -d -e APP_ENV=dev -e FIREBASE_PROJECT_ID=yoga-test -e MONGODB_URI=mongodb://127.0.0.1:1/ci -e MONGODB_DB=ci -e PORT=3000 -p 3000:3000 yoga-backend:ci)"
+          container="$(docker run -d -e APP_ENV=dev -e FIREBASE_PROJECT_ID=yoga-test -e STAFF_CSRF_SECRET=test-only-staff-csrf-secret-0123456789012345 -e MONGODB_URI=mongodb://127.0.0.1:1/ci -e MONGODB_DB=ci -e PORT=3000 -p 3000:3000 yoga-backend:ci)"
           cleanup() {
             if [ "$?" -ne 0 ]; then
               docker logs "$container" || true
