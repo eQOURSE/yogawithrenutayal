@@ -30,7 +30,7 @@ export class StaffService {
   ) {}
 
   async signIn(idToken: string, response: Response) {
-    return this.transaction.run(async (session) => {
+    const result = await this.transaction.run(async (session) => {
       const identity = await this.identity.verifyForExchange(idToken, 'staff-session', session);
       if (identity.signInProvider !== 'phone' && identity.signInProvider !== 'password') {
         throw new AppError(
@@ -59,13 +59,16 @@ export class StaffService {
       };
       await this.repository.insertSession(staffSession, session);
       await this.repository.updateLastSignIn(staff._id, now, session);
-      this.setCookie(response, rawToken, absoluteExpiresAt, false);
       return {
+        rawToken,
+        absoluteExpiresAt,
         staff: this.summary(staff),
         csrfToken: createCsrfToken(this.config.STAFF_CSRF_SECRET, sessionId),
         expiresAt: absoluteExpiresAt.toISOString(),
       };
     });
+    this.setCookie(response, result.rawToken, result.absoluteExpiresAt, false);
+    return { staff: result.staff, csrfToken: result.csrfToken, expiresAt: result.expiresAt };
   }
 
   async me(principal: StaffPrincipal) {

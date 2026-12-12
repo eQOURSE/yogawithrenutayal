@@ -81,7 +81,7 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
     },
   );
 
-  it('rejects disabled staff and invalid CSRF/origin, while allowing the sign-in path', async () => {
+  it('rejects disabled staff and invalid CSRF/origin', async () => {
     const repository = {
       findSession: jest.fn().mockResolvedValue(session),
       findById: jest.fn().mockResolvedValue({ ...staff, status: 'disabled' }),
@@ -104,7 +104,6 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
         }),
       ),
     ).rejects.toMatchObject({ code: 'CSRF_INVALID' });
-    await expect(guard.canActivate(context('POST', {}, '/v1/admin/auth/sessions'))).resolves.toBe(true);
   });
 
   it('does not exempt a guarded write merely because its path ends with /auth/sessions (FR-110)', async () => {

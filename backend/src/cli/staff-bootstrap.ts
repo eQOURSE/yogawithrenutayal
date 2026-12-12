@@ -7,6 +7,28 @@ import { loadLocalEnvFile } from '../core/config/load-local-env';
 import { loadConfig } from '../core/config/config.schema';
 import { createMongoClient } from '../core/database/mongo-client';
 
+export interface BootstrapInput {
+  phone: string;
+  email: string;
+  name: string;
+}
+
+export interface BootstrapAccounts {
+  countDocuments(filter: Record<string, unknown>): Promise<number>;
+  findOne(filter: Record<string, unknown>): Promise<{ _id: ObjectId } | null>;
+  updateOne(
+    filter: Record<string, unknown>,
+    update: Record<string, unknown>,
+    options: { upsert: true },
+  ): Promise<unknown>;
+}
+
+export interface BootstrapDeps {
+  auth: Auth;
+  accounts: BootstrapAccounts;
+  now?: Date;
+}
+
 const PHONE = /^\+[1-9]\d{7,14}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -53,70 +75,75 @@ export async function bootstrapStaff(argv: string[]): Promise<string> {
     client_email: string;
     private_key: string;
   };
-  const app =
-    getApps().find((item) => item.name === 'yoga-staff-bootstrap') ??
-    initializeApp(
-      {
-        projectId: config.FIREBASE_PROJECT_ID,
-        credential: cert({
-          projectId: credentials.project_id,
-          clientEmail: credentials.client_email,
-          privateKey: credentials.private_key,
-        }),
-      },
-      'yoga-staff-bootstrap',
-    );
-  const auth = getAuth(app);
-  const emailUser = await find(auth, 'email', input.email);
-  const phoneUser = await find(auth, 'phone', input.phone);
+  const client = createMongoClient(config, 'yoga-staff-bootstrap');
+  try {
+    const accounts = client.db(config.MONGODB_DB).collection('staff_accounts');
+    if ((await accounts.countDocuments({ isSuperAdmin: true })) > 0)
+      throw new Error('A Super Admin already exists');
+    const app =
+      getApps().find((item) => item.name === 'yoga-staff-bootstrap') ??
+      initializeApp(
+        {
+          projectId: config.FIREBASE_PROJECT_ID,
+          credential: cert({
+            projectId: credentials.project_id,
+            clientEmail: credentials.client_email,
+            privateKey: credentials.private_key,
+          }),
+        },
+        'yoga-staff-bootstrap',
+      );
+    const auth = getAuth(app);
+    return await bootstrapStaffWithDeps(input, { auth, accounts });
+  } finally {
+    await client.close();
+  }
+}
+
+export async function bootstrapStaffWithDeps(input: BootstrapInput, deps: BootstrapDeps): Promise<string> {
+  if ((await deps.accounts.countDocuments({ isSuperAdmin: true })) > 0)
+    throw new Error('A Super Admin already exists');
+  const emailUser = await find(deps.auth, 'email', input.email);
+  const phoneUser = await find(deps.auth, 'phone', input.phone);
   if (emailUser && phoneUser && emailUser.uid !== phoneUser.uid)
     throw new Error('Email and phone belong to different Firebase users');
   const user =
     emailUser ??
     phoneUser ??
-    (await auth.createUser({
+    (await deps.auth.createUser({
       email: input.email,
       phoneNumber: input.phone,
       displayName: input.name,
       emailVerified: false,
     }));
   if (user.email !== input.email || user.phoneNumber !== input.phone)
-    await auth.updateUser(user.uid, {
+    await deps.auth.updateUser(user.uid, {
       email: input.email,
       phoneNumber: input.phone,
       displayName: input.name,
     });
-  const client = createMongoClient(config, 'yoga-staff-bootstrap');
-  try {
-    const db = client.db(config.MONGODB_DB);
-    const accounts = db.collection('staff_accounts');
-    if ((await accounts.countDocuments({ isSuperAdmin: true })) > 0)
-      throw new Error('A Super Admin already exists');
-    const now = new SystemClock().now();
-    const existing = await accounts.findOne({ firebaseUid: user.uid });
-    const id = existing?._id ?? new ObjectId();
-    await accounts.updateOne(
-      { _id: id },
-      {
-        $set: {
-          firebaseUid: user.uid,
-          phoneNumber: input.phone,
-          email: input.email,
-          displayName: input.name,
-          status: 'active',
-          isSuperAdmin: true,
-          isOwner: true,
-          roleIds: [],
-          updatedAt: now,
-        },
-        $setOnInsert: { createdAt: now },
+  const now = deps.now ?? new SystemClock().now();
+  const existing = await deps.accounts.findOne({ firebaseUid: user.uid });
+  const id = existing?._id ?? new ObjectId();
+  await deps.accounts.updateOne(
+    { _id: id },
+    {
+      $set: {
+        firebaseUid: user.uid,
+        phoneNumber: input.phone,
+        email: input.email,
+        displayName: input.name,
+        status: 'active',
+        isSuperAdmin: true,
+        isOwner: true,
+        roleIds: [],
+        updatedAt: now,
       },
-      { upsert: true },
-    );
-    return id.toHexString();
-  } finally {
-    await client.close();
-  }
+      $setOnInsert: { createdAt: now },
+    },
+    { upsert: true },
+  );
+  return id.toHexString();
 }
 
 if (require.main === module)

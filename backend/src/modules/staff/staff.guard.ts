@@ -6,7 +6,7 @@ import { APP_CONFIG } from '../../core/config/config.tokens';
 import type { AppConfig } from '../../core/config/config.schema';
 import { createCsrfToken, hashStaffSessionToken, safeEqualText } from './staff.crypto';
 import { StaffRepository } from './staff.repository';
-import { STAFF_SESSION_COOKIE, STAFF_SLIDE_THROTTLE_MS } from './staff.types';
+import { STAFF_IDLE_MS, STAFF_SESSION_COOKIE, STAFF_SLIDE_THROTTLE_MS } from './staff.types';
 import type { StaffPrincipal } from './staff.types';
 
 export const STAFF_PRINCIPAL = Symbol('staff-principal');
@@ -39,7 +39,7 @@ export class StaffAuthGuard implements CanActivate {
       throw new AppError('STAFF_SESSION_INVALID', 'Staff session is invalid', HttpStatus.UNAUTHORIZED);
     if (now.getTime() - session.lastSeenAt.getTime() > STAFF_SLIDE_THROTTLE_MS) {
       const idleExpiresAt = new Date(
-        Math.min(now.getTime() + 7 * 24 * 60 * 60 * 1000, session.absoluteExpiresAt.getTime()),
+        Math.min(now.getTime() + STAFF_IDLE_MS, session.absoluteExpiresAt.getTime()),
       );
       await this.repository.updateSession(sessionId, { lastSeenAt: now, idleExpiresAt });
       session.lastSeenAt = now;
@@ -51,10 +51,7 @@ export class StaffAuthGuard implements CanActivate {
       isSuperAdmin: staff.isSuperAdmin,
       isOwner: staff.isOwner,
     };
-    if (
-      ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method) &&
-      !request.path.endsWith('/auth/sessions')
-    ) {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) {
       const supplied = request.header('X-CSRF-Token');
       const expected = createCsrfToken(this.config.STAFF_CSRF_SECRET, sessionId);
       const origin = request.header('Origin');

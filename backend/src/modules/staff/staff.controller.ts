@@ -65,6 +65,10 @@ export class StaffAuthController {
   @ApiCookieAuth('staff-session')
   @ApiSecurity('csrf-token')
   @ApiOperation({ summary: 'Revoke the current staff session' })
+  @ApiErrorResponses(
+    { status: HttpStatus.UNAUTHORIZED, description: 'Staff session is invalid' },
+    { status: HttpStatus.FORBIDDEN, description: 'CSRF token is invalid' },
+  )
   async signOut(
     @Req() request: Request & { staff?: StaffPrincipal },
     @Res({ passthrough: true }) response: Response,
@@ -82,7 +86,7 @@ export class StaffController {
   @UseGuards(StaffAuthGuard)
   @ZodResponse({ status: HttpStatus.OK, type: MeResponseDto })
   @ApiCookieAuth('staff-session')
-  @ApiSecurity('staff-session')
+  @ApiErrorResponses({ status: HttpStatus.UNAUTHORIZED, description: 'Staff session is invalid' })
   async me(@Req() request: Request & { staff?: StaffPrincipal }) {
     return this.service.me(request.staff!);
   }

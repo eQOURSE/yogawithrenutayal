@@ -67,6 +67,12 @@ describe('Mongo rate limiter (FR-110, FR-111)', () => {
     const update = calls[0]?.[1] as Array<{
       $set: { expiresAt: unknown };
     }>;
-    expect(update[0]?.$set.expiresAt).toBe('$expiresAt');
+    expect(update[0]?.$set.expiresAt).toEqual({
+      $cond: [
+        expect.objectContaining({ $gt: ['$expiresAt', expect.anything()] }),
+        '$expiresAt',
+        expect.anything(),
+      ],
+    });
   });
 });

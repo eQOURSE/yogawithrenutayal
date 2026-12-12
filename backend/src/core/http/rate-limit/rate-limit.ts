@@ -46,7 +46,7 @@ export class RateLimitGuard implements CanActivate {
           $set: {
             count: { $cond: [{ $gt: ['$expiresAt', now] }, { $add: ['$count', 1] }, 1] },
             windowStartsAt: { $cond: [{ $gt: ['$expiresAt', now] }, '$windowStartsAt', now] },
-            expiresAt,
+            expiresAt: { $cond: [{ $gt: ['$expiresAt', now] }, '$expiresAt', expiresAt] },
           },
         },
       ],

@@ -73,11 +73,19 @@ export class JobRunner {
     this.stopping = true;
     this.polling = false;
     clearTimeout(this.pollTimer);
-    if (this.currentTick)
-      await Promise.race([
-        this.currentTick,
-        new Promise<void>((resolve) => setTimeout(resolve, this.config.JOBS_SHUTDOWN_GRACE_MS)),
-      ]);
+    if (this.currentTick) {
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([
+          this.currentTick.catch(() => undefined),
+          new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, this.config.JOBS_SHUTDOWN_GRACE_MS);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
     if (!this.inFlight.size) return;
 
     if (this.config.JOBS_SHUTDOWN_GRACE_MS > 0) {

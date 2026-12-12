@@ -129,8 +129,25 @@
         "operationId": "StaffAuthController_signOut_v1",
         "parameters": [],
         "responses": {
-          "204": {
-            "description": ""
+          "401": {
+            "description": "Staff session is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF token is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -161,12 +178,19 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Staff session is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
-          {
-            "staff-session": []
-          },
           {
             "staff-session": []
           }
