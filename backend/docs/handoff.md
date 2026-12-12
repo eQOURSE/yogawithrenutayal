@@ -11,17 +11,17 @@ All backend sources are listed in [README.md](README.md). Read this file, then [
 
 Tasks 1–6a landed in `develop` through PR #5. Task 8 and Task 9 remain feature branches pending review.
 
-| Task                                            | Branch / PR                                | Squash or head commit |
-| ----------------------------------------------- | ------------------------------------------ | --------------------- |
-| 1. Scaffold                                     | `chore/backend-01-scaffold`                | `0f9a8ba`             |
-| 2. Config, errors, logging, HTTP hardening      | `chore/backend-02-config`                  | `9dbfa94`             |
-| 3. Clock and IST calendar                       | `chore/backend-03-clock`                   | `7819195`             |
-| 4. MongoDB, transactions, migrations, readiness | `chore/backend-04-mongo`                   | `24af8a7`             |
-| 5. Job queue, runner, IST scheduler             | `chore/backend-05-jobs`                    | `e1c0909`             |
-| 6. OpenAPI, Docker and CI                       | `chore/backend-06-ci` / PR #5              | `d4b93c7`             |
-| 6a. Foundation follow-ups                       | `chore/backend-06a-followups`              | `1ff8b66`             |
-| 8. Firebase identity verifier                   | `feature/FR-001-identity-verifier` / PR #6 | `1ff8b66`             |
-| 9. Staff sessions                               | `feature/FR-110-staff-sessions`            | current branch head   |
+| Task                                            | Branch / PR                                | Squash or head commit                         |
+| ----------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
+| 1. Scaffold                                     | `chore/backend-01-scaffold`                | `0f9a8ba`                                     |
+| 2. Config, errors, logging, HTTP hardening      | `chore/backend-02-config`                  | `9dbfa94`                                     |
+| 3. Clock and IST calendar                       | `chore/backend-03-clock`                   | `7819195`                                     |
+| 4. MongoDB, transactions, migrations, readiness | `chore/backend-04-mongo`                   | `24af8a7`                                     |
+| 5. Job queue, runner, IST scheduler             | `chore/backend-05-jobs`                    | `e1c0909`                                     |
+| 6. OpenAPI, Docker and CI                       | `chore/backend-06-ci` / PR #5              | `d4b93c7`                                     |
+| 6a. Foundation follow-ups                       | `chore/backend-06a-followups`              | `1ff8b66`                                     |
+| 8. Firebase identity verifier                   | `feature/FR-001-identity-verifier` / PR #6 | `1ff8b66`                                     |
+| 9. Staff sessions                               | `feature/FR-110-staff-sessions`            | implementation `f408560`; docs head `95b4153` |
 
 The current Task 9 gate has 172 unit tests, 23 API tests and 195 combined coverage tests. Combined coverage is 96.18% statements, 86.50% branches, 95.72% functions and 97.79% lines. Lint, typecheck, format and OpenAPI drift pass locally. The npm audit endpoint was unavailable during the review run.
 
