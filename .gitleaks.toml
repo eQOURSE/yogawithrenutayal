@@ -1,19 +1,20 @@
 [extend]
 useDefault = true
 
-# Only the two synthetic token literals in the logging redaction test.
-[[allowlists]]
-description = "Dummy session and ID token fixtures"
-targetRules = ["generic-api-key"]
-condition = "AND"
-paths = ['''^backend/src/core/logging/redaction\.spec\.ts$''']
-regexes = [
-  '''^sess_9876543210abcdef$''',
-  '''^eyJhbGciOiJSUzI1NiJ9\.9876543210$''',
-]
-
 # Test-only fake email token in the same historical red test commit.
 [[allowlists]]
 description = "Historical test-only fake email token"
 targetRules = ["generic-api-key"]
 commits = ["4247c1bb1f368b2d09fa56b23399ba14acbe654b"]
+
+# Test-only fake private-key fixture from the Task 8 commit; history is retained.
+[[allowlists]]
+description = "Historical test-only fake private-key fixture"
+targetRules = ["generic-api-key"]
+commits = ["42cd12dbd92dd5ab3cf4f86995951dd7977dc561"]
+
+# Test-only fake session and ID token fixtures from the foundation red-test commit.
+[[allowlists]]
+description = "Historical test-only fake session and ID tokens"
+targetRules = ["generic-api-key"]
+commits = ["be4914364e0171b13c7a661415641cb459e969ab"]

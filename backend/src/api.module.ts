@@ -7,6 +7,8 @@ import { LoggingModule } from './core/logging/logging.module';
 import { JobsCoreModule } from './jobs/jobs-core.module';
 import { HealthModule } from './modules/health/health.module';
 import { IdentityModule } from './modules/identity/identity.module';
+import { RateLimitModule } from './core/http/rate-limit/rate-limit.module';
+import { StaffModule } from './modules/staff/staff.module';
 
 /** Root module for the REST API process (main.api.ts). */
 @Module({
@@ -18,6 +20,8 @@ import { IdentityModule } from './modules/identity/identity.module';
     HttpCoreModule,
     HealthModule,
     IdentityModule,
+    RateLimitModule,
+    StaffModule,
     JobsCoreModule,
   ],
 })

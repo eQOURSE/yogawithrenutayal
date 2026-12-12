@@ -20,6 +20,7 @@ export class JobRunner {
   private polling = false;
   private ticking = false;
   private stopping = false;
+  private currentTick?: Promise<number>;
 
   constructor(
     private readonly queue: JobQueue,
@@ -31,6 +32,15 @@ export class JobRunner {
 
   async tick(): Promise<number> {
     if (this.ticking || this.stopping) return 0;
+    this.currentTick = this.runTick();
+    try {
+      return await this.currentTick;
+    } finally {
+      this.currentTick = undefined;
+    }
+  }
+
+  private async runTick(): Promise<number> {
     this.ticking = true;
     try {
       await this.queue.reapExpiredLeases();
@@ -63,6 +73,19 @@ export class JobRunner {
     this.stopping = true;
     this.polling = false;
     clearTimeout(this.pollTimer);
+    if (this.currentTick) {
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([
+          this.currentTick.catch(() => undefined),
+          new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, this.config.JOBS_SHUTDOWN_GRACE_MS);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
     if (!this.inFlight.size) return;
 
     if (this.config.JOBS_SHUTDOWN_GRACE_MS > 0) {

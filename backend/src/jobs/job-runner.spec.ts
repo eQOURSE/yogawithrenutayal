@@ -224,6 +224,14 @@ describe('job runner (foundation)', () => {
     }
   });
 
+  it('resolves when the current tick rejects during stop', async () => {
+    const runner = makeRunner(() => Promise.resolve());
+    jest.spyOn(queue, 'reapExpiredLeases').mockRejectedValue(new Error('tick failed'));
+    const ticking = runner.tick();
+    await expect(ticking).rejects.toThrow('tick failed');
+    await expect(runner.stop()).resolves.toBeUndefined();
+  });
+
   it('heartbeats in the background and stops renewing an abandoned job', async () => {
     const { jobId } = await enqueue();
     const claimed = await queue.claim('test-fixture', [definition.type]);

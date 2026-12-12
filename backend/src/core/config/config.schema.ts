@@ -39,6 +39,7 @@ export const configSchema = z
         .optional(),
     ),
     AUTH_FRESHNESS_SECONDS: z.coerce.number().int().min(60).max(600).default(300),
+    STAFF_CSRF_SECRET: z.string().min(32),
     /** Admin web panel origins allowed by CORS. Mobile apps do not use CORS. */
     ADMIN_ORIGINS: originList,
     /** How long the driver waits for a usable server before failing an operation. */

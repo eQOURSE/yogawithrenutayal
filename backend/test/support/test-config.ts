@@ -12,6 +12,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     FIREBASE_CREDENTIALS_JSON: undefined,
     FIREBASE_AUTH_EMULATOR_HOST: undefined,
     AUTH_FRESHNESS_SECONDS: 300,
+    STAFF_CSRF_SECRET: 'test-only-staff-csrf-secret-0123456789012345',
     ADMIN_ORIGINS: ['https://admin.test.example'],
     TRUST_PROXY_HOPS: 0,
     MONGODB_SERVER_SELECTION_TIMEOUT_MS: 2000,

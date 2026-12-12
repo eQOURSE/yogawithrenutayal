@@ -12,6 +12,7 @@ async function main(): Promise<void> {
   process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:1/openapi';
   process.env.MONGODB_DB ??= 'openapi';
   process.env.FIREBASE_PROJECT_ID ??= 'yoga-test';
+  process.env.STAFF_CSRF_SECRET ??= 'test-only-staff-csrf-secret-0123456789012345';
   process.env.JOBS_AUTOSTART ??= 'false';
   process.env.MONGODB_SERVER_SELECTION_TIMEOUT_MS ??= '500';
 
@@ -33,7 +34,8 @@ async function main(): Promise<void> {
   process.stdout.write('wrote docs/api/openapi.json\n');
 }
 
-void main().catch(() => {
-  process.stderr.write('OpenAPI export failed\n');
+void main().catch((error: unknown) => {
+  const errorName = error instanceof Error ? error.name : 'UnknownError';
+  process.stderr.write(`OpenAPI export failed (${errorName})\n`);
   process.exitCode = 1;
 });

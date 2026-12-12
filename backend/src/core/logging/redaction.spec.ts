@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import pino from 'pino';
 import { MemoryLogStream } from '../../../test/support/memory-log-stream';
 import { buildPinoOptions, REDACTED } from './redaction';
@@ -20,7 +21,7 @@ describe('log redaction (AGENTS.md §5: no PII in logs)', () => {
     ['paytm checksum', { webhook: { CHECKSUMHASH: 'y5Tn02QKOQ9876543210' } }],
     ['signed cookies', { playback: { cookies: { 'CloudFront-Signature': 'sig9876543210' } } }],
     ['Firebase credentials', { firebase: { FIREBASE_CREDENTIALS_JSON: 'secret-json-9876543210' } }],
-    ['private key', { credentials: { private_key: 'private-key-9876543210' } }],
+    ['private key', { credentials: { private_key: randomBytes(32).toString('base64url') } }],
     ['client email', { credentials: { client_email: 'staff-9876543210@example.test' } }],
   ])('redacts %s', (_label, obj) => {
     const out = logWith(obj);
