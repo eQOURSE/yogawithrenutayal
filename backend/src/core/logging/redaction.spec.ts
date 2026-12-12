@@ -26,7 +26,11 @@ describe('log redaction (AGENTS.md §5: no PII in logs)', () => {
   ])('redacts %s', (_label, obj) => {
     const out = logWith(obj);
     expect(out).toContain(REDACTED);
-    expect(out).not.toContain('9876543210');
+    const sensitiveValue =
+      _label === 'private key'
+        ? (obj as { credentials: { private_key: string } }).credentials.private_key
+        : '9876543210';
+    expect(out).not.toContain(sensitiveValue);
   });
 
   it('redacts credential headers on serialized requests', () => {

@@ -1,5 +1,11 @@
 # Local development with MongoDB Atlas
 
+## Windows PowerShell
+
+When an npm script takes `--flags`, quote the npm separator as `'--'` so PowerShell
+passes it through: `npm run <script> '--' --flag value`. Alternatively, run the
+command through `cmd /c "npm run <script> -- --flag value"`.
+
 ## What runs where
 
 Local `start:api`, `start:jobs`, `migrate:*` and the diagnostic demo use MongoDB Atlas. `npm test`, `npm run test:e2e`, `npm run test:cov` and CI use the in-memory replica set and need no Atlas connection.
@@ -52,18 +58,41 @@ Object storage for local runs is needed from Task 19. It remains an open decisio
 
 ## Staff sign-in (Task 9)
 
-Use a Firebase dev project and keep `FIREBASE_WEB_API_KEY` and `DEV_STAFF_PASSWORD` in the shell only. The API port is the value of `PORT`.
+Use a Firebase dev project. Put `FIREBASE_WEB_API_KEY` in `backend/.env`; the scripts read it from there. Keep `DEV_STAFF_PASSWORD` in the shell only. The bootstrap email must be a real inbox the owner controls because password-reset and verification links are sent there.
+
+From `backend/`, use these PowerShell steps:
 
 ```powershell
 npm run migrate:up
-npm run staff:bootstrap -- --phone +91XXXXXXXXXX --email owner@example.test --name "Owner"
-npm run dev:staff-token -- --email owner@example.test --send-reset
-$env:DEV_STAFF_PASSWORD = 'a-local-password-that-is-never-committed'
-$token = npm run dev:staff-token -- --email owner@example.test
-$jar = Join-Path $env:TEMP 'yoga-staff-cookies.txt'
-Invoke-WebRequest -Method Post -Uri "http://localhost:$env:PORT/v1/admin/auth/sessions" -ContentType 'application/json' -Body (@{ idToken = $token } | ConvertTo-Json) -SessionVariable session
-Invoke-WebRequest -Uri "http://localhost:$env:PORT/v1/admin/me" -WebSession $session
-Invoke-WebRequest -Method Delete -Uri "http://localhost:$env:PORT/v1/admin/auth/sessions/current" -WebSession $session
+npm run staff:bootstrap '--' --phone +91XXXXXXXXXX --email <your inbox> --name "Owner"
+npm run --silent dev:staff-token '--' --email <your inbox> --send-reset
+# Set a password of at least 12 characters from the email link.
+$env:DEV_STAFF_PASSWORD = '<your password>'
+npm run --silent dev:staff-token '--' --email <your inbox> --send-verify
+# Open the verification link in the email.
 ```
 
-The delete request must include the `X-CSRF-Token` returned by sign-in or `/v1/admin/me`; without it the API returns `CSRF_INVALID`. Sign in from two terminals, sign out one session, and confirm the other remains valid (FR-111). Password guessing is handled and rate-limited by Firebase; this API only applies its fixed-window request limiter.
+In another window, start the API, then run the demo. It reads `PORT` from `backend/.env` when `--base-url` is omitted, sends the Secure cookie explicitly, and captures the CSRF token from sign-in:
+
+```powershell
+npm run start:api
+
+# In the first window:
+npm run dev:staff-demo '--' --email <your inbox>
+Remove-Item Env:DEV_STAFF_PASSWORD
+```
+
+Expected output is six `PASS` lines for sign-in, `/me`, CSRF rejection, CSRF-protected sign-out, post-sign-out `/me`, and the FR-111 two-session transfer check. If it fails at step 1 with `403 STAFF_EMAIL_NOT_VERIFIED`, the verification link was not opened yet.
+
+Each demo run signs in three times. The sign-in limit is 10 requests per IP per 15 minutes, so a fourth demo run within 15 minutes fails at step 1 with `429 RATE_LIMITED`. Wait for the rate-limit window to reset before running it again.
+
+For a manual `curl.exe` reference, pass the cookie and CSRF token explicitly; do not rely on a cookie jar because the cookie is `Secure`:
+
+```powershell
+curl.exe -s -D sign-in.headers -H "Content-Type: application/json" -d "{\"idToken\":\"<id token>\"}" http://localhost:<PORT from backend/.env>/v1/admin/auth/sessions
+# Copy __Host-staff_sid from Set-Cookie and csrfToken from the JSON response.
+curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://localhost:<PORT from backend/.env>/v1/admin/me
+curl.exe -i -X DELETE -H "Cookie: __Host-staff_sid=<cookie>" -H "X-CSRF-Token: <csrfToken>" http://localhost:<PORT from backend/.env>/v1/admin/auth/sessions/current
+```
+
+Password guessing is handled and rate-limited by Firebase; this API only applies its fixed-window request limiter.

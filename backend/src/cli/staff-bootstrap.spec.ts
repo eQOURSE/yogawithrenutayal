@@ -8,6 +8,14 @@ jest.mock('firebase-admin/app', () => ({
 jest.mock('firebase-admin/auth', () => ({ getAuth: jest.fn() }));
 
 describe('staff bootstrap ordering (FR-110)', () => {
+  it('reports the PowerShell hint for bare arguments (FR-110)', async () => {
+    const phone = '+911234567890';
+    const email = 'owner@example.test';
+    await expect(bootstrapModule.bootstrapStaff([phone, email, 'Owner'])).rejects.toThrow(
+      /Flags were not received.*npm run staff:bootstrap '--'/,
+    );
+  });
+
   it('checks Mongo for an existing owner before making any Firebase call', async () => {
     const auth = {
       getUserByEmail: jest.fn(),

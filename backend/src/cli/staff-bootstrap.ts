@@ -6,6 +6,7 @@ import { SystemClock } from '../core/clock/clock';
 import { loadLocalEnvFile } from '../core/config/load-local-env';
 import { loadConfig } from '../core/config/config.schema';
 import { createMongoClient } from '../core/database/mongo-client';
+import { parseCliArgs } from './cli-args';
 
 export interface BootstrapInput {
   phone: string;
@@ -32,21 +33,20 @@ export interface BootstrapDeps {
 const PHONE = /^\+[1-9]\d{7,14}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function usage(): never {
-  throw new Error('Usage: staff:bootstrap --phone <E.164> --email <email> --name <name>');
-}
 function args(argv: string[]): { phone: string; email: string; name: string } {
-  const values: Record<string, string> = {};
-  for (let i = 0; i < argv.length; i += 2) {
-    const key = argv[i];
-    const value = argv[i + 1];
-    if (!key?.startsWith('--') || !value) usage();
-    values[key.slice(2)] = value;
-  }
-  const phone = values.phone ?? '';
-  const email = values.email ?? '';
-  const name = values.name?.trim() ?? '';
-  if (!PHONE.test(phone) || !EMAIL.test(email) || !name) usage();
+  const parsed = parseCliArgs(argv, {
+    script: 'staff:bootstrap',
+    required: ['phone', 'email', 'name'],
+    usage:
+      'Usage: staff:bootstrap --phone <E.164> --email <email> --name <name>\nThe email must be an inbox the owner controls (password reset and verification links are sent there).',
+  });
+  const phone = parsed.phone as string;
+  const email = parsed.email as string;
+  const name = (parsed.name as string).trim();
+  if (!PHONE.test(phone) || !EMAIL.test(email) || !name)
+    throw new Error(
+      'Invalid phone, email or name.\nUsage: staff:bootstrap --phone <E.164> --email <email> --name <name>\nThe email must be an inbox the owner controls (password reset and verification links are sent there).',
+    );
   return { phone, email: email.toLowerCase(), name };
 }
 
