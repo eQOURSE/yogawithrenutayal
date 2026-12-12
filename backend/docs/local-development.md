@@ -84,13 +84,15 @@ Remove-Item Env:DEV_STAFF_PASSWORD
 
 Expected output is six `PASS` lines for sign-in, `/me`, CSRF rejection, CSRF-protected sign-out, post-sign-out `/me`, and the FR-111 two-session transfer check. If it fails at step 1 with `403 STAFF_EMAIL_NOT_VERIFIED`, the verification link was not opened yet.
 
+Each demo run signs in three times. The sign-in limit is 10 requests per IP per 15 minutes, so a fourth demo run within 15 minutes fails at step 1 with `429 RATE_LIMITED`. Wait for the rate-limit window to reset before running it again.
+
 For a manual `curl.exe` reference, pass the cookie and CSRF token explicitly; do not rely on a cookie jar because the cookie is `Secure`:
 
 ```powershell
-curl.exe -s -D sign-in.headers -H "Content-Type: application/json" -d "{\"idToken\":\"<id token>\"}" http://localhost:3000/v1/admin/auth/sessions
+curl.exe -s -D sign-in.headers -H "Content-Type: application/json" -d "{\"idToken\":\"<id token>\"}" http://localhost:<PORT from backend/.env>/v1/admin/auth/sessions
 # Copy __Host-staff_sid from Set-Cookie and csrfToken from the JSON response.
-curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://localhost:3000/v1/admin/me
-curl.exe -i -X DELETE -H "Cookie: __Host-staff_sid=<cookie>" -H "X-CSRF-Token: <csrfToken>" http://localhost:3000/v1/admin/auth/sessions/current
+curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://localhost:<PORT from backend/.env>/v1/admin/me
+curl.exe -i -X DELETE -H "Cookie: __Host-staff_sid=<cookie>" -H "X-CSRF-Token: <csrfToken>" http://localhost:<PORT from backend/.env>/v1/admin/auth/sessions/current
 ```
 
 Password guessing is handled and rate-limited by Firebase; this API only applies its fixed-window request limiter.
