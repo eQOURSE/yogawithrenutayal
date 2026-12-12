@@ -1,4 +1,5 @@
 import { createServer, type Server } from 'node:http';
+import * as staffDemo from '../../scripts/dev/staff-demo';
 import { runStaffDemo } from '../../scripts/dev/staff-demo';
 
 describe('dev staff sign-in demo (FR-110, FR-111)', () => {
@@ -52,11 +53,15 @@ describe('dev staff sign-in demo (FR-110, FR-111)', () => {
 
   it('prints six PASS lines and never prints sensitive values (FR-110, FR-111)', async () => {
     const lines: string[] = [];
+    const tokens = ['id-token-first', 'id-token-first', 'id-token-second', 'id-token-third'];
+    const sleep = jest.fn().mockResolvedValue(undefined);
     const result = await runStaffDemo(['--email', 'owner@example.test', '--base-url', baseUrl], {
-      tokenSource: () => Promise.resolve('id-token-secret'),
+      tokenSource: () => Promise.resolve(tokens.shift() ?? 'id-token-fallback'),
+      sleep,
       emit: (line: string) => lines.push(line),
     });
     expect(result).toBe(0);
+    expect(sleep).toHaveBeenCalledWith(1100);
     expect(lines).toHaveLength(6);
     expect(lines.every((line) => line.includes('PASS'))).toBe(true);
     expect(lines.join('\n')).not.toMatch(/id-token-secret|owner@example\.test|csrf-|session-/);
@@ -82,5 +87,12 @@ describe('dev staff sign-in demo (FR-110, FR-111)', () => {
     expect(result).toBe(1);
     expect(lines.some((line) => line.includes('FAIL'))).toBe(true);
     expect(lines.join('\n')).not.toMatch(/id-token-secret|owner@example\.test/);
+  });
+
+  it('sets the process exit code from the demo result (FR-110, FR-111)', async () => {
+    const previous = process.exitCode;
+    await staffDemo.main([], async () => 1);
+    expect(process.exitCode).toBe(1);
+    process.exitCode = previous;
   });
 });
