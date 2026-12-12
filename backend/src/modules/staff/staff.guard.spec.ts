@@ -106,4 +106,21 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
     ).rejects.toMatchObject({ code: 'CSRF_INVALID' });
     await expect(guard.canActivate(context('POST', {}, '/v1/admin/auth/sessions'))).resolves.toBe(true);
   });
+
+  it('does not exempt a guarded write merely because its path ends with /auth/sessions (FR-110)', async () => {
+    const repository = {
+      findSession: jest.fn().mockResolvedValue(session),
+      findById: jest.fn().mockResolvedValue(staff),
+      updateSession: jest.fn(),
+    };
+    const guard = new StaffAuthGuard(repository as never, now, {
+      STAFF_CSRF_SECRET: 'a'.repeat(32),
+      ADMIN_ORIGINS: ['https://admin.test'],
+    } as never);
+    await expect(
+      guard.canActivate(context('DELETE', {}, '/v1/admin/test/auth/sessions')),
+    ).rejects.toMatchObject({
+      code: 'CSRF_INVALID',
+    });
+  });
 });

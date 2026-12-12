@@ -44,7 +44,8 @@ describe('StaffService (FR-110, FR-111)', () => {
   }
   it('supports password sign-in, /me and sign-out', async () => {
     const { service, repository } = make();
-    const response = { cookie: jest.fn() } as never;
+    const cookie = jest.fn();
+    const response = { cookie } as unknown as Response;
     const result = await service.signIn('token', response);
     expect(result.staff.isOwner).toBe(true);
     expect(
@@ -74,5 +75,14 @@ describe('StaffService (FR-110, FR-111)', () => {
     await expect(service.signIn('token', { cookie: jest.fn() } as unknown as Response)).rejects.toMatchObject(
       { code },
     );
+  });
+
+  it('does not set a cookie when the transaction fails after inserting the session (FR-110)', async () => {
+    const { service, repository } = make();
+    const cookie = jest.fn();
+    const response = { cookie } as never;
+    repository.updateLastSignIn.mockRejectedValue(new Error('write failed'));
+    await expect(service.signIn('token', response)).rejects.toThrow('write failed');
+    expect(cookie).not.toHaveBeenCalled();
   });
 });

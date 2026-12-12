@@ -68,6 +68,13 @@ describe('OpenAPI contract (foundation)', () => {
     expect(responseSchema).toEqual({ $ref: '#/components/schemas/ErrorResponse' });
   });
 
+  it('documents staff session errors on protected admin routes (FR-110)', () => {
+    const document = build();
+    expect(document.paths['/v1/admin/me']?.get?.responses['401']).toBeDefined();
+    expect(document.paths['/v1/admin/auth/sessions/current']?.delete?.responses['401']).toBeDefined();
+    expect(document.paths['/v1/admin/auth/sessions/current']?.delete?.responses['403']).toBeDefined();
+  });
+
   it('includes only versioned routes and excludes test probes', () => {
     const paths = Object.keys(build().paths);
     expect(paths.length).toBeGreaterThan(0);
