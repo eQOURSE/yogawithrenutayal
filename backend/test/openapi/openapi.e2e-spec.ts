@@ -50,6 +50,7 @@ describe('OpenAPI contract (foundation)', () => {
       'firebase-id-token': { type: 'apiKey', in: 'header', name: 'X-Firebase-Token' },
       'staff-session': { type: 'apiKey', in: 'cookie', name: '__Host-staff_sid' },
       'csrf-token': { type: 'apiKey', in: 'header', name: 'X-CSRF-Token' },
+      'reauth-token': { type: 'apiKey', in: 'header', name: 'X-Reauth-Token' },
     });
   });
 

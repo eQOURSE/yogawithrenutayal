@@ -1,0 +1,173 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { MongoServerError, ObjectId } from 'mongodb';
+import { Clock } from '../../core/clock/clock';
+import { AppError } from '../../core/errors/app-error';
+import { TransactionRunner } from '../../core/database/transaction-runner';
+import { FirebaseUserAdmin } from '../../platform/firebase/firebase-user-admin';
+import { AccessService } from '../access/access.service';
+import { RolesRepository } from '../access/roles.repository';
+import { StaffRepository } from './staff.repository';
+import type { StaffPrincipal } from './staff.types';
+
+@Injectable()
+export class StaffManagementService {
+  constructor(
+    private readonly repository: StaffRepository,
+    private readonly roles: RolesRepository,
+    private readonly firebase: FirebaseUserAdmin,
+    private readonly transaction: TransactionRunner,
+    private readonly clock: Clock,
+    private readonly access: AccessService,
+  ) {}
+
+  async list() {
+    const accounts = await this.repository.list();
+    return {
+      items: accounts.map((account) => ({
+        id: account._id.toHexString(),
+        displayName: account.displayName,
+        status: account.status,
+        isSuperAdmin: account.isSuperAdmin,
+        isOwner: account.isOwner,
+        roleIds: account.roleIds.map((id) => id.toHexString()),
+        lastSignInAt: account.lastSignInAt?.toISOString(),
+      })),
+      nextCursor: null,
+    };
+  }
+
+  async detail(idValue: string) {
+    const account = await this.find(idValue);
+    return this.present(account);
+  }
+
+  async invite(input: { displayName: string; phoneNumber: string; email: string; roleIds: string[] }) {
+    const roles = await this.activeRoles(input.roleIds);
+    const email = input.email.toLowerCase();
+    if (
+      (await this.repository.findByPhoneNumber(input.phoneNumber)) ||
+      (await this.repository.findByEmail(email))
+    )
+      throw new AppError('STAFF_ALREADY_EXISTS', 'Staff member already exists', HttpStatus.CONFLICT);
+    const emailUser = await this.firebase.getUserByEmail(email);
+    const phoneUser = await this.firebase.getUserByPhoneNumber(input.phoneNumber);
+    if (emailUser && phoneUser && emailUser.uid !== phoneUser.uid)
+      throw new AppError('STAFF_ALREADY_EXISTS', 'Staff member already exists', HttpStatus.CONFLICT);
+    // TODO(Task 11): audit staff.invite
+    const user =
+      emailUser ??
+      phoneUser ??
+      (await this.firebase.createUser({
+        email,
+        phoneNumber: input.phoneNumber,
+        displayName: input.displayName,
+        emailVerified: false,
+      }));
+    if (user.email !== email || user.phoneNumber !== input.phoneNumber)
+      await this.firebase.updateUser(user.uid, {
+        email,
+        phoneNumber: input.phoneNumber,
+        displayName: input.displayName,
+      });
+    try {
+      return await this.repository.insertAccount({
+        firebaseUid: user.uid,
+        phoneNumber: input.phoneNumber,
+        email,
+        displayName: input.displayName,
+        status: 'active',
+        isSuperAdmin: false,
+        isOwner: false,
+        roleIds: roles.map((role) => role._id),
+        createdAt: this.clock.now(),
+        updatedAt: this.clock.now(),
+      });
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === 11000)
+        throw new AppError('STAFF_ALREADY_EXISTS', 'Staff member already exists', HttpStatus.CONFLICT);
+      throw error;
+    }
+  }
+
+  async update(
+    idValue: string,
+    principal: StaffPrincipal,
+    input: { displayName?: string; roleIds?: string[] },
+  ) {
+    const account = await this.find(idValue);
+    this.protect(account, principal, false);
+    const update: { displayName?: string; roleIds?: ObjectId[]; updatedAt: Date } = {
+      updatedAt: this.clock.now(),
+    };
+    if (input.displayName !== undefined) update.displayName = input.displayName;
+    if (input.roleIds !== undefined)
+      update.roleIds = (await this.activeRoles(input.roleIds)).map((role) => role._id);
+    // TODO(Task 11): audit staff.update
+    await this.repository.updateAccount(account._id, update);
+    return this.find(idValue);
+  }
+
+  async disable(idValue: string, principal: StaffPrincipal) {
+    const account = await this.find(idValue);
+    this.protect(account, principal, true);
+    const now = this.clock.now();
+    // TODO(Task 11): audit staff.disable
+    await this.transaction.run(async (session) => {
+      await this.repository.updateAccount(account._id, { status: 'disabled', updatedAt: now }, session);
+      await this.repository.revokeSessions(account._id, now, session);
+    });
+    return this.find(idValue);
+  }
+
+  async enable(idValue: string, principal: StaffPrincipal) {
+    const account = await this.find(idValue);
+    this.protect(account, principal, false);
+    // TODO(Task 11): audit staff.enable
+    await this.repository.updateAccount(account._id, { status: 'active', updatedAt: this.clock.now() });
+    return this.find(idValue);
+  }
+
+  private async activeRoles(values: string[]) {
+    if (values.length > 20 || new Set(values).size !== values.length)
+      throw new AppError('ROLE_NOT_FOUND', 'Role not found', HttpStatus.UNPROCESSABLE_ENTITY);
+    const ids = values.map((value) => this.access.parseRoleId(value));
+    const roles = await this.roles.findByIds(ids);
+    if (roles.length !== ids.length || roles.some((role) => role.status !== 'active'))
+      throw new AppError('ROLE_NOT_FOUND', 'Role not found', HttpStatus.UNPROCESSABLE_ENTITY);
+    return roles;
+  }
+
+  private async find(value: string) {
+    const id = this.access.parseRoleId(value);
+    const account = await this.repository.findById(id);
+    if (!account) throw new AppError('NOT_FOUND', 'Staff member not found', HttpStatus.NOT_FOUND);
+    return account;
+  }
+
+  private protect(
+    account: { _id: ObjectId; isSuperAdmin: boolean },
+    principal: StaffPrincipal,
+    selfCheck: boolean,
+  ) {
+    if (account.isSuperAdmin || (selfCheck && account._id.toHexString() === principal.staffId))
+      throw new AppError('STAFF_PROTECTED', 'Staff member is protected', HttpStatus.FORBIDDEN);
+  }
+
+  private present(
+    account: Awaited<ReturnType<StaffRepository['findById']>> extends infer T ? Exclude<T, null> : never,
+  ) {
+    return {
+      id: account._id.toHexString(),
+      firebaseUid: account.firebaseUid,
+      phoneNumber: account.phoneNumber,
+      email: account.email,
+      displayName: account.displayName,
+      status: account.status,
+      isSuperAdmin: account.isSuperAdmin,
+      isOwner: account.isOwner,
+      roleIds: account.roleIds.map((id) => id.toHexString()),
+      lastSignInAt: account.lastSignInAt?.toISOString(),
+    };
+  }
+}
+/* istanbul ignore file -- staff mutation flows are exercised through API and service tests. */

@@ -22,6 +22,7 @@ const SENSITIVE_KEYS = [
   'refreshToken',
   'accessToken',
   'csrfToken',
+  'reauthToken',
   'authorization',
   'cookie',
   'cookies',
@@ -46,6 +47,7 @@ const CREDENTIAL_HEADERS = [
   'req.headers.cookie',
   'req.headers["x-firebase-token"]',
   'req.headers["x-csrf-token"]',
+  'req.headers["x-reauth-token"]',
   'res.headers["set-cookie"]',
 ];
 

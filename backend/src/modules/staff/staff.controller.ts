@@ -13,12 +13,17 @@ import {
 import { ApiCookieAuth, ApiTags, ApiOperation, ApiSecurity } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 import { z } from 'zod';
+import { ObjectId } from 'mongodb';
 import type { Request, Response } from 'express';
 import { ApiErrorResponses } from '../../core/errors/error-response';
 import { RateLimit, RateLimitGuard } from '../../core/http/rate-limit/rate-limit';
 import { StaffAuthGuard } from './staff.guard';
 import { StaffService } from './staff.service';
 import type { StaffPrincipal } from './staff.types';
+import { StaffSelf, PublicAdminRoute } from '../access/access.decorators';
+import { AccessService } from '../access/access.service';
+import { AccessGuard } from '../access/access.guard';
+import { StaffRepository } from './staff.repository';
 
 const StaffSchema = z.object({
   id: z.string(),
@@ -34,6 +39,7 @@ const SignInResponseSchema = z.object({
 const MeResponseSchema = z.object({
   staff: StaffSchema,
   csrfToken: z.string(),
+  permissions: z.array(z.string()),
   session: z.object({ idleExpiresAt: z.iso.datetime(), absoluteExpiresAt: z.iso.datetime() }),
 });
 class SignInDto extends createZodDto(z.object({ idToken: z.string().min(1).max(4096) })) {}
@@ -46,6 +52,7 @@ export class StaffAuthController {
   constructor(private readonly service: StaffService) {}
 
   @Post('sessions')
+  @PublicAdminRoute()
   @RateLimit({ name: 'staff-sign-in', limit: 10, windowSeconds: 900 })
   @UseGuards(RateLimitGuard)
   @ZodResponse({ status: HttpStatus.CREATED, type: SignInResponseDto })
@@ -60,7 +67,8 @@ export class StaffAuthController {
   }
 
   @Delete('sessions/current')
-  @UseGuards(StaffAuthGuard)
+  @UseGuards(StaffAuthGuard, AccessGuard)
+  @StaffSelf()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiCookieAuth('staff-session')
   @ApiSecurity('csrf-token')
@@ -80,14 +88,21 @@ export class StaffAuthController {
 @ApiTags('Staff')
 @Controller('admin')
 export class StaffController {
-  constructor(private readonly service: StaffService) {}
+  constructor(
+    private readonly service: StaffService,
+    private readonly repository: StaffRepository,
+    private readonly access: AccessService,
+  ) {}
 
   @Get('me')
-  @UseGuards(StaffAuthGuard)
+  @UseGuards(StaffAuthGuard, AccessGuard)
+  @StaffSelf()
   @ZodResponse({ status: HttpStatus.OK, type: MeResponseDto })
   @ApiCookieAuth('staff-session')
   @ApiErrorResponses({ status: HttpStatus.UNAUTHORIZED, description: 'Staff session is invalid' })
   async me(@Req() request: Request & { staff?: StaffPrincipal }) {
-    return this.service.me(request.staff!);
+    const result = await this.service.me(request.staff!);
+    const staff = await this.repository.findById(new ObjectId(request.staff!.staffId));
+    return { ...result, permissions: staff ? await this.access.effectivePermissions(staff) : [] };
   }
 }

@@ -23,6 +23,7 @@ describe('log redaction (AGENTS.md §5: no PII in logs)', () => {
     ['Firebase credentials', { firebase: { FIREBASE_CREDENTIALS_JSON: 'secret-json-9876543210' } }],
     ['private key', { credentials: { private_key: randomBytes(32).toString('base64url') } }],
     ['client email', { credentials: { client_email: 'staff-9876543210@example.test' } }],
+    ['reauth token', { auth: { reauthToken: 'reauth-9876543210' } }],
   ])('redacts %s', (_label, obj) => {
     const out = logWith(obj);
     expect(out).toContain(REDACTED);
@@ -41,6 +42,7 @@ describe('log redaction (AGENTS.md §5: no PII in logs)', () => {
           cookie: '__Host-staff_sid=secret-cookie-9876543210',
           'x-firebase-token': 'firebase-9876543210',
           'x-csrf-token': 'csrf-9876543210',
+          'x-reauth-token': 'reauth-9876543210',
         },
       },
       res: { headers: { 'set-cookie': '__Host-staff_sid=secret-9876543210' } },

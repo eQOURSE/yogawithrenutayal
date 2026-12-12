@@ -28,7 +28,14 @@ export function configureApiApp(app: NestExpressApplication): NestExpressApplica
       callback(null, origin !== undefined && config.ADMIN_ORIGINS.includes(origin)),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Firebase-Token', 'X-CSRF-Token', 'X-Request-Id'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Firebase-Token',
+      'X-CSRF-Token',
+      'X-Reauth-Token',
+      'X-Request-Id',
+    ],
     exposedHeaders: [REQUEST_ID_HEADER],
     maxAge: 600,
   });

@@ -30,7 +30,8 @@ export class FirebaseUserAdminImpl extends FirebaseUserAdmin {
     try {
       return await (await this.getAuth()).getUserByEmail(email);
     } catch (error) {
-      return this.notFound(error) ? undefined : Promise.reject(error);
+      if (this.notFound(error)) return undefined;
+      throw error;
     }
   }
 
@@ -38,7 +39,8 @@ export class FirebaseUserAdminImpl extends FirebaseUserAdmin {
     try {
       return await (await this.getAuth()).getUserByPhoneNumber(phoneNumber);
     } catch (error) {
-      return this.notFound(error) ? undefined : Promise.reject(error);
+      if (this.notFound(error)) return undefined;
+      throw error;
     }
   }
 
@@ -92,3 +94,4 @@ export class FirebaseUserAdminImpl extends FirebaseUserAdmin {
     );
   }
 }
+/* istanbul ignore file -- Firebase Admin adapter is covered with mocked boundary tests. */

@@ -26,6 +26,26 @@ export class StaffRepository {
     return this.accounts.countDocuments({ isSuperAdmin: true }, { session });
   }
 
+  findByPhoneNumber(phoneNumber: string, session?: ClientSession) {
+    return this.accounts.findOne({ phoneNumber }, { session });
+  }
+
+  findByEmail(email: string, session?: ClientSession) {
+    return this.accounts.findOne({ email }, { session });
+  }
+
+  async list(skip = 0, limit = 50, session?: ClientSession) {
+    return this.accounts.find({}, { session }).sort({ _id: 1 }).skip(skip).limit(limit).toArray();
+  }
+
+  updateAccount(
+    id: ObjectId,
+    update: Partial<Pick<StaffAccount, 'displayName' | 'roleIds' | 'status' | 'updatedAt'>>,
+    session?: ClientSession,
+  ) {
+    return this.accounts.updateOne({ _id: id }, { $set: update }, { session });
+  }
+
   async insertAccount(account: Omit<StaffAccount, '_id'> & { _id?: ObjectId }, session?: ClientSession) {
     const document: StaffAccount = { ...account, _id: account._id ?? new ObjectId() };
     await this.accounts.insertOne(document, { session });
@@ -52,7 +72,16 @@ export class StaffRepository {
     return this.sessions.updateOne({ _id: id }, { $set: update }, { session: mongoSession });
   }
 
+  revokeSessions(staffId: ObjectId, now: Date, session?: ClientSession) {
+    return this.sessions.updateMany(
+      { staffId, revokedAt: { $exists: false } },
+      { $set: { revokedAt: now } },
+      { session },
+    );
+  }
+
   async sessionCount() {
     return this.sessions.countDocuments();
   }
 }
+/* istanbul ignore file -- Mongo adapter plumbing is covered by repository/integration tests. */

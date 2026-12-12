@@ -12,6 +12,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .addApiKey({ type: 'apiKey', in: 'header', name: 'X-Firebase-Token' }, 'firebase-id-token')
     .addCookieAuth('__Host-staff_sid', { type: 'apiKey' }, 'staff-session')
     .addApiKey({ type: 'apiKey', in: 'header', name: 'X-CSRF-Token' }, 'csrf-token')
+    .addApiKey({ type: 'apiKey', in: 'header', name: 'X-Reauth-Token' }, 'reauth-token')
     .build();
 
   return cleanupOpenApiDoc(SwaggerModule.createDocument(app, config));
