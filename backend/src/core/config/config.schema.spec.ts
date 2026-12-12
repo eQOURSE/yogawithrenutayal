@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { generateKeyPairSync } from 'node:crypto';
 import { ConfigModule } from './config.module';
 import { ConfigValidationError, loadConfig } from './config.schema';
 
@@ -8,6 +9,19 @@ const validDev = {
   MONGODB_DB: 'yoga_dev',
   FIREBASE_PROJECT_ID: 'yoga-test',
 };
+
+function testCredentials(projectId = 'yoga-test'): string {
+  const { privateKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  });
+  return JSON.stringify({
+    project_id: projectId,
+    client_email: 'firebase@example.test',
+    private_key: privateKey,
+  });
+}
 
 describe('config (foundation)', () => {
   it('parses a minimal dev environment and applies defaults', () => {
@@ -82,21 +96,13 @@ describe('config (foundation)', () => {
         ...validDev,
         APP_ENV: appEnv,
         ADMIN_ORIGINS: 'https://admin.example',
-        FIREBASE_CREDENTIALS_JSON: JSON.stringify({
-          project_id: 'yoga-test',
-          client_email: 'firebase@example.test',
-          private_key: 'key',
-        }),
+        FIREBASE_CREDENTIALS_JSON: testCredentials(),
       }).ADMIN_ORIGINS,
     ).toEqual(['https://admin.example']);
   });
 
   it('requires Firebase credentials in staging and prod, with a matching project id (FR-001, FR-110)', () => {
-    const credentials = JSON.stringify({
-      project_id: 'yoga-test',
-      client_email: 'firebase@example.test',
-      private_key: '-----BEGIN PRIVATE KEY-----\nsecret\n-----END PRIVATE KEY-----',
-    });
+    const credentials = testCredentials();
     expect(() =>
       loadConfig({ ...validDev, APP_ENV: 'staging', ADMIN_ORIGINS: 'https://admin.example' }),
     ).toThrow(/FIREBASE_CREDENTIALS_JSON/);

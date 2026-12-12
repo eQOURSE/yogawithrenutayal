@@ -11,6 +11,7 @@ async function main(): Promise<void> {
   process.env.APP_ENV ??= 'test';
   process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:1/openapi';
   process.env.MONGODB_DB ??= 'openapi';
+  process.env.FIREBASE_PROJECT_ID ??= 'yoga-test';
   process.env.JOBS_AUTOSTART ??= 'false';
   process.env.MONGODB_SERVER_SELECTION_TIMEOUT_MS ??= '500';
 
