@@ -11,6 +11,7 @@ describe('roles migration (FR-109)', () => {
     try {
       await database.db.createCollection('staff_accounts');
       await rolesMigration.up(database.db);
+      await rolesMigration.up(database.db);
       expect((await database.db.collection('roles').indexes()).map((index) => index.name)).toContain(
         'role_name_key_unique',
       );

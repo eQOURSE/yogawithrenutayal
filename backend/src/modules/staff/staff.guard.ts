@@ -1,4 +1,5 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable, Inject } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import { AppError } from '../../core/errors/app-error';
 import { Clock } from '../../core/clock/clock';
@@ -8,6 +9,7 @@ import { createCsrfToken, hashStaffSessionToken, safeEqualText } from './staff.c
 import { StaffRepository } from './staff.repository';
 import { STAFF_IDLE_MS, STAFF_SESSION_COOKIE, STAFF_SLIDE_THROTTLE_MS } from './staff.types';
 import type { StaffPrincipal } from './staff.types';
+import { ACCESS_METADATA, type AccessDeclaration } from '../access/access.decorators';
 
 export const STAFF_PRINCIPAL = Symbol('staff-principal');
 
@@ -16,11 +18,18 @@ export class StaffAuthGuard implements CanActivate {
   constructor(
     private readonly repository: StaffRepository,
     private readonly clock: Clock,
+    private readonly reflector: Reflector,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request & { staff?: StaffPrincipal }>();
+    if (!request.path.startsWith('/v1/admin')) return true;
+    const declaration = this.reflector.getAllAndOverride<AccessDeclaration>(ACCESS_METADATA, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (declaration?.type === 'public') return true;
     const response = context.switchToHttp().getResponse<Response>();
     const cookieValue: unknown = (request as unknown as { cookies?: Record<string, unknown> }).cookies?.[
       STAFF_SESSION_COOKIE

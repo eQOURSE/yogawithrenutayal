@@ -5,7 +5,10 @@ export const PERMISSION_CATALOGUE = {
   'content.manage': { group: 'Content', description: 'Manage FAQs and policies.' },
   'students.read': { group: 'Students', description: 'Read student accounts.' },
   'students.suspend': { group: 'Students', description: 'Suspend or block students.' },
-  'students.subscriptions.adjust': { group: 'Students', description: 'Adjust student subscriptions.' },
+  'students.subscriptions.adjust': {
+    group: 'Students',
+    description: 'Adjust student subscriptions; billing adjustments are owner-only.',
+  },
   'media.manage': { group: 'Media', description: 'Manage media.' },
   'premieres.schedule': { group: 'Media', description: 'Schedule premieres.' },
   'free-videos.manage': { group: 'Media', description: 'Manage free videos.' },

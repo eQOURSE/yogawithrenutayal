@@ -20,6 +20,7 @@ describe('deny-by-default admin route check (FR-109, FR-116)', () => {
     const guard = new AccessGuard(reflector, access as never, staffRepo as never, identity as never);
     const request = {
       staff: { staffId: '507f1f77bcf86cd799439011' },
+      path: '/v1/admin/test',
       header: jest.fn().mockReturnValue('token'),
     };
     const context = {
@@ -39,7 +40,7 @@ describe('deny-by-default admin route check (FR-109, FR-116)', () => {
     const staffRepo = { findById: jest.fn().mockResolvedValue(staffValue ?? { firebaseUid: 'uid' }) };
     const identity = { verifyForExchange: jest.fn().mockResolvedValue({ uid: 'uid' }) };
     const guard = new AccessGuard(reflector, access as never, staffRepo as never, identity as never);
-    const request = { staff: principal, header: jest.fn().mockReturnValue('token') };
+    const request = { staff: principal, path: '/v1/admin/test', header: jest.fn().mockReturnValue('token') };
     const context = {
       getHandler: () => handler,
       getClass: () => class Test {},
@@ -54,7 +55,7 @@ describe('deny-by-default admin route check (FR-109, FR-116)', () => {
     await expect(
       setup(undefined, false, undefined).guard.canActivate(setup(undefined, false, undefined).context),
     ).rejects.toMatchObject({
-      code: 'STAFF_SESSION_INVALID',
+      code: 'PERMISSION_DENIED',
     });
   });
 
@@ -87,6 +88,9 @@ describe('deny-by-default admin route check (FR-109, FR-116)', () => {
     await expect(otherUser.guard.canActivate(otherUser.context)).rejects.toMatchObject({
       code: 'PERMISSION_DENIED',
     });
+    const stale = setup({ type: 'self' }, true, { staffId: '507f1f77bcf86cd799439011' });
+    stale.identity.verifyForExchange.mockRejectedValueOnce({ code: 'AUTH_TOO_OLD' });
+    await expect(stale.guard.canActivate(stale.context)).rejects.toMatchObject({ code: 'AUTH_TOO_OLD' });
     const ok = setup({ type: 'self' }, true, { staffId: '507f1f77bcf86cd799439011' });
     await expect(ok.guard.canActivate(ok.context)).resolves.toBe(true);
   });

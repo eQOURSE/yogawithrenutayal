@@ -16,7 +16,7 @@ export class RolesService {
   }
 
   list(status?: 'active' | 'archived') {
-    return this.repository.list(status);
+    return this.repository.list(status).then((roles) => roles.map((role) => this.present(role)));
   }
 
   async create(input: { name: string; description: string; permissions: string[] }) {
@@ -28,7 +28,7 @@ export class RolesService {
       throw new AppError('ROLE_NAME_TAKEN', 'Role name is already taken', HttpStatus.CONFLICT);
     const now = this.access.now();
     // TODO(Task 11): audit role.create
-    return this.repository.insert({
+    const role = await this.repository.insert({
       name,
       nameKey,
       description,
@@ -37,6 +37,7 @@ export class RolesService {
       createdAt: now,
       updatedAt: now,
     });
+    return this.present(role);
   }
 
   async update(idValue: string, input: { name?: string; description?: string; permissions?: string[] }) {
@@ -61,7 +62,9 @@ export class RolesService {
       permissions: permissions as PermissionKey[],
       updatedAt: this.access.now(),
     });
-    return this.repository.findById(id);
+    const updated = await this.repository.findById(id);
+    if (!updated) throw new AppError('NOT_FOUND', 'Role not found', HttpStatus.NOT_FOUND);
+    return this.present(updated);
   }
 
   async archive(idValue: string) {
@@ -81,7 +84,9 @@ export class RolesService {
       updatedAt: this.access.now(),
       ...(status === role.status ? {} : { status }),
     });
-    return this.repository.findById(id);
+    const updated = await this.repository.findById(id);
+    if (!updated) throw new AppError('NOT_FOUND', 'Role not found', HttpStatus.NOT_FOUND);
+    return this.present(updated);
   }
 
   private validate(name: string, description: string, permissions: string[]) {
@@ -89,5 +94,16 @@ export class RolesService {
       throw new AppError('VALIDATION_FAILED', 'Request validation failed', HttpStatus.UNPROCESSABLE_ENTITY);
     this.access.validatePermissions(permissions);
   }
+
+  private present(role: NonNullable<Awaited<ReturnType<RolesRepository['findById']>>>) {
+    return {
+      id: role._id.toHexString(),
+      name: role.name,
+      description: role.description,
+      permissions: role.permissions,
+      status: role.status,
+      createdAt: role.createdAt.toISOString(),
+      updatedAt: role.updatedAt.toISOString(),
+    };
+  }
 }
-/* istanbul ignore file -- role mutations are exercised through controller and service tests. */

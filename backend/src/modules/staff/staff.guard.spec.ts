@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { FixedClock } from '../../core/clock/clock';
 import { StaffAuthGuard } from './staff.guard';
 import { createCsrfToken, createStaffSessionToken, hashStaffSessionToken } from './staff.crypto';
@@ -35,6 +36,8 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
       header: (name: string) => headers[name],
     };
     return {
+      getHandler: () => function handler() {},
+      getClass: () => class Test {},
       switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({ locals: {} }) }),
     } as never;
   }
@@ -45,14 +48,16 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
       findById: jest.fn().mockResolvedValue(staff),
       updateSession: jest.fn(),
     };
-    const guard = new StaffAuthGuard(repository as never, now, {
+    const guard = new StaffAuthGuard(repository as never, now, new Reflector(), {
       STAFF_CSRF_SECRET: 'a'.repeat(32),
       ADMIN_ORIGINS: ['https://admin.test'],
     } as never);
     await expect(
       guard.canActivate({
+        getHandler: () => function handler() {},
+        getClass: () => class Test {},
         switchToHttp: () => ({
-          getRequest: () => ({ method: 'GET', cookies: {} }),
+          getRequest: () => ({ method: 'GET', path: '/v1/admin/me', cookies: {} }),
           getResponse: () => ({ locals: {} }),
         }),
       } as never),
@@ -71,7 +76,7 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
         findById: jest.fn(),
         updateSession: jest.fn(),
       };
-      const guard = new StaffAuthGuard(repository as never, now, {
+      const guard = new StaffAuthGuard(repository as never, now, new Reflector(), {
         STAFF_CSRF_SECRET: 'a'.repeat(32),
         ADMIN_ORIGINS: ['https://admin.test'],
       } as never);
@@ -87,7 +92,7 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
       findById: jest.fn().mockResolvedValue({ ...staff, status: 'disabled' }),
       updateSession: jest.fn(),
     };
-    const guard = new StaffAuthGuard(repository as never, now, {
+    const guard = new StaffAuthGuard(repository as never, now, new Reflector(), {
       STAFF_CSRF_SECRET: 'a'.repeat(32),
       ADMIN_ORIGINS: ['https://admin.test'],
     } as never);
@@ -112,7 +117,7 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
       findById: jest.fn().mockResolvedValue(staff),
       updateSession: jest.fn(),
     };
-    const guard = new StaffAuthGuard(repository as never, now, {
+    const guard = new StaffAuthGuard(repository as never, now, new Reflector(), {
       STAFF_CSRF_SECRET: 'a'.repeat(32),
       ADMIN_ORIGINS: ['https://admin.test'],
     } as never);

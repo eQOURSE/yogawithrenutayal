@@ -40,4 +40,3 @@ export class AccessRouteCheck implements OnModuleInit {
     return '';
   }
 }
-/* istanbul ignore file -- Nest discovery glue is exercised during application bootstrap. */

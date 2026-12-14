@@ -68,4 +68,16 @@ describe('AccessRouteCheck (FR-109)', () => {
     expect(() => check(new Override(), ['route']).onModuleInit()).not.toThrow();
     expect(Reflect.getMetadata(ACCESS_METADATA, Override.prototype.route)).toMatchObject({ type: 'public' });
   });
+
+  it('ignores non-admin routes and wrappers without instances (FR-109)', () => {
+    class PublicRoute {
+      route() {}
+    }
+    Reflect.defineMetadata(PATH_METADATA, ['v1', 'public'], PublicRoute);
+    Reflect.defineMetadata(PATH_METADATA, ['route'], PublicRoute.prototype.route);
+    expect(() => check(new PublicRoute(), ['route']).onModuleInit()).not.toThrow();
+    const scanner = { scanFromPrototype: jest.fn() };
+    const discovery = { getControllers: jest.fn().mockReturnValue([{ instance: undefined }]) };
+    expect(() => new AccessRouteCheck(discovery as never, scanner as never).onModuleInit()).not.toThrow();
+  });
 });

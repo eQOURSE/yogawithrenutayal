@@ -36,7 +36,7 @@ export class AccessService {
       new Set(permissions).size !== permissions.length ||
       permissions.some((key) => !isPermissionKey(key))
     )
-      throw new AppError('VALIDATION_FAILED', 'Request validation failed', HttpStatus.UNPROCESSABLE_ENTITY);
+      throw new AppError('VALIDATION_FAILED', 'Request validation failed', HttpStatus.BAD_REQUEST);
   }
 
   parseRoleId(value: string): ObjectId {

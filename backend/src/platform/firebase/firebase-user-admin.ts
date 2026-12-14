@@ -94,4 +94,3 @@ export class FirebaseUserAdminImpl extends FirebaseUserAdmin {
     );
   }
 }
-/* istanbul ignore file -- Firebase Admin adapter is covered with mocked boundary tests. */

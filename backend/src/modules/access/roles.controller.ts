@@ -1,12 +1,10 @@
-import { Body, Controller, Get, HttpStatus, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 import { z } from 'zod';
 import { ApiErrorResponses } from '../../core/errors/error-response';
-import { AccessGuard } from './access.guard';
 import { RequirePermission, SensitiveStaffAction } from './access.decorators';
 import { RolesService } from './roles.service';
-import { StaffAuthGuard } from '../staff/staff.guard';
 
 const RoleInput = z.object({
   name: z.string().min(2).max(60),
@@ -15,18 +13,34 @@ const RoleInput = z.object({
 });
 class RoleInputDto extends createZodDto(RoleInput) {}
 class RoleUpdateDto extends createZodDto(RoleInput.partial()) {}
-class JsonResponseDto extends createZodDto(z.any()) {}
-class JsonArrayResponseDto extends createZodDto(z.array(z.any())) {}
+export const PermissionCatalogueItemSchema = z.object({
+  key: z.string(),
+  group: z.string(),
+  description: z.string(),
+});
+export const PermissionCatalogueSchema = z.array(PermissionCatalogueItemSchema);
+export const RoleSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  permissions: z.array(z.string()),
+  status: z.enum(['active', 'archived']),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export const RoleListSchema = z.array(RoleSchema);
+class PermissionCatalogueResponseDto extends createZodDto(PermissionCatalogueSchema) {}
+class RoleResponseDto extends createZodDto(RoleSchema) {}
+class RoleListResponseDto extends createZodDto(RoleListSchema) {}
 
 @ApiTags('Admin roles')
 @Controller('admin')
-@UseGuards(StaffAuthGuard, AccessGuard)
 export class RolesController {
   constructor(private readonly service: RolesService) {}
 
   @Get('permissions')
   @RequirePermission('roles.manage')
-  @ZodResponse({ status: HttpStatus.OK, type: JsonArrayResponseDto })
+  @ZodResponse({ status: HttpStatus.OK, type: PermissionCatalogueResponseDto })
   @ApiErrorResponses({ status: 403, description: 'Permission denied' })
   permissions() {
     return this.service.catalogue();
@@ -34,7 +48,7 @@ export class RolesController {
 
   @Get('roles')
   @RequirePermission('roles.manage')
-  @ZodResponse({ status: HttpStatus.OK, type: JsonArrayResponseDto })
+  @ZodResponse({ status: HttpStatus.OK, type: RoleListResponseDto })
   @ApiErrorResponses({ status: 403, description: 'Permission denied' })
   roles(@Query('status') status?: string) {
     return this.service.list(status === 'archived' ? 'archived' : status === 'active' ? 'active' : undefined);
@@ -43,7 +57,7 @@ export class RolesController {
   @Post('roles')
   @RequirePermission('roles.manage')
   @SensitiveStaffAction()
-  @ZodResponse({ status: HttpStatus.CREATED, type: JsonResponseDto })
+  @ZodResponse({ status: HttpStatus.CREATED, type: RoleResponseDto })
   @ApiErrorResponses(
     { status: 403, description: 'Permission denied' },
     { status: 409, description: 'Role name conflict' },
@@ -55,7 +69,7 @@ export class RolesController {
   @Patch('roles/:id')
   @RequirePermission('roles.manage')
   @SensitiveStaffAction()
-  @ZodResponse({ status: HttpStatus.OK, type: JsonResponseDto })
+  @ZodResponse({ status: HttpStatus.OK, type: RoleResponseDto })
   @ApiErrorResponses(
     { status: 403, description: 'Permission denied' },
     { status: 404, description: 'Role not found' },
@@ -67,7 +81,7 @@ export class RolesController {
   @Post('roles/:id/archive')
   @RequirePermission('roles.manage')
   @SensitiveStaffAction()
-  @ZodResponse({ status: HttpStatus.OK, type: JsonResponseDto })
+  @ZodResponse({ status: HttpStatus.OK, type: RoleResponseDto })
   @ApiErrorResponses({ status: 403, description: 'Permission denied' })
   archive(@Param('id') id: string) {
     return this.service.archive(id);
@@ -76,10 +90,9 @@ export class RolesController {
   @Post('roles/:id/restore')
   @RequirePermission('roles.manage')
   @SensitiveStaffAction()
-  @ZodResponse({ status: HttpStatus.OK, type: JsonResponseDto })
+  @ZodResponse({ status: HttpStatus.OK, type: RoleResponseDto })
   @ApiErrorResponses({ status: 403, description: 'Permission denied' })
   restore(@Param('id') id: string) {
     return this.service.restore(id);
   }
 }
-/* istanbul ignore file -- HTTP decorators and routing are covered by the access e2e suite. */

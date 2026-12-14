@@ -17,12 +17,10 @@ import { ObjectId } from 'mongodb';
 import type { Request, Response } from 'express';
 import { ApiErrorResponses } from '../../core/errors/error-response';
 import { RateLimit, RateLimitGuard } from '../../core/http/rate-limit/rate-limit';
-import { StaffAuthGuard } from './staff.guard';
 import { StaffService } from './staff.service';
 import type { StaffPrincipal } from './staff.types';
 import { StaffSelf, PublicAdminRoute } from '../access/access.decorators';
 import { AccessService } from '../access/access.service';
-import { AccessGuard } from '../access/access.guard';
 import { StaffRepository } from './staff.repository';
 
 const StaffSchema = z.object({
@@ -67,7 +65,6 @@ export class StaffAuthController {
   }
 
   @Delete('sessions/current')
-  @UseGuards(StaffAuthGuard, AccessGuard)
   @StaffSelf()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiCookieAuth('staff-session')
@@ -95,7 +92,6 @@ export class StaffController {
   ) {}
 
   @Get('me')
-  @UseGuards(StaffAuthGuard, AccessGuard)
   @StaffSelf()
   @ZodResponse({ status: HttpStatus.OK, type: MeResponseDto })
   @ApiCookieAuth('staff-session')

@@ -44,4 +44,3 @@ export class RolesRepository {
     return this.roles.updateOne({ _id: id }, { $set: update }, { session });
   }
 }
-/* istanbul ignore file -- Mongo adapter plumbing is covered by repository/integration tests. */

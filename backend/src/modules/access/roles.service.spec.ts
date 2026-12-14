@@ -13,8 +13,8 @@ describe('RolesService (FR-109)', () => {
         description: 'x',
         permissions: ['roles.manage'],
         status: 'active',
-        createdAt: undefined as never,
-        updatedAt: undefined as never,
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
       }),
       insert: jest.fn().mockImplementation((value: Record<string, unknown>) => ({ ...value, _id: id })),
       update: jest.fn(),
@@ -24,7 +24,7 @@ describe('RolesService (FR-109)', () => {
       catalogue: jest.fn().mockReturnValue([]),
       validatePermissions: jest.fn(),
       parseRoleId: jest.fn().mockReturnValue(id),
-      now: jest.fn(),
+      now: jest.fn().mockReturnValue(new Date('2026-01-01T00:00:00Z')),
     };
     return { service: new RolesService(repository as never, access as never), repository, access };
   }
@@ -57,5 +57,33 @@ describe('RolesService (FR-109)', () => {
     await expect(service.update(id.toHexString(), { name: 'New' })).rejects.toMatchObject({
       code: 'ROLE_ARCHIVED',
     });
+  });
+
+  it('covers missing roles, same-name updates and validation failures (FR-109)', async () => {
+    const { service, repository } = make();
+    repository.findById.mockResolvedValueOnce(undefined);
+    await expect(service.update(id.toHexString(), { name: 'New' })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    repository.findById.mockResolvedValueOnce({
+      _id: id,
+      name: 'Support',
+      description: 'x',
+      permissions: ['roles.manage'],
+      status: 'active',
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    });
+    repository.findByNameKey.mockResolvedValueOnce({ _id: id });
+    await expect(service.update(id.toHexString(), { name: 'Support' })).resolves.toMatchObject({
+      id: id.toHexString(),
+    });
+    await expect(
+      service.create({ name: 'x', description: 'x', permissions: ['roles.manage'] }),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    repository.findById.mockResolvedValueOnce(undefined);
+    await expect(service.archive(id.toHexString())).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

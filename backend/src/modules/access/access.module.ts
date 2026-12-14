@@ -1,5 +1,5 @@
 import { forwardRef, Module } from '@nestjs/common';
-import { DiscoveryModule } from '@nestjs/core';
+import { APP_GUARD, DiscoveryModule } from '@nestjs/core';
 import { IdentityModule } from '../identity/identity.module';
 import { StaffModule } from '../staff/staff.module';
 import { AccessGuard } from './access.guard';
@@ -10,6 +10,7 @@ import { RolesService } from './roles.service';
 import { RolesController } from './roles.controller';
 import { StaffManagementService } from '../staff/staff-management.service';
 import { StaffManagementController } from '../staff/staff-management.controller';
+import { StaffAuthGuard } from '../staff/staff.guard';
 
 @Module({
   imports: [DiscoveryModule, IdentityModule, forwardRef(() => StaffModule)],
@@ -21,8 +22,9 @@ import { StaffManagementController } from '../staff/staff-management.controller'
     AccessGuard,
     AccessRouteCheck,
     StaffManagementService,
+    { provide: APP_GUARD, useExisting: StaffAuthGuard },
+    { provide: APP_GUARD, useExisting: AccessGuard },
   ],
   exports: [RolesRepository, AccessService, AccessGuard, StaffManagementService],
 })
 export class AccessModule {}
-/* istanbul ignore file -- Nest module wiring is covered by e2e application startup. */

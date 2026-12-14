@@ -69,4 +69,19 @@ describe('FirebaseUserAdmin (FR-110, FR-114)', () => {
     expect(initializeApp).not.toHaveBeenCalled();
     expect(cert).not.toHaveBeenCalled();
   });
+
+  it('initializes a project app without credentials and propagates non-missing errors (FR-114)', async () => {
+    getApps.mockReturnValue([]);
+    auth.getUserByEmail.mockRejectedValueOnce(new Error('firebase-down'));
+    const client = new FirebaseUserAdminImpl(config());
+    await expect(client.getUserByEmail('a@example.test')).rejects.toThrow('firebase-down');
+    expect(initializeApp).toHaveBeenCalled();
+    const withCredentials = new FirebaseUserAdminImpl(
+      config(JSON.stringify({ project_id: 'project', client_email: 'x', private_key: 'key' })),
+      'credentials-app',
+    );
+    auth.getUserByPhoneNumber.mockResolvedValueOnce({ uid: 'u' });
+    await withCredentials.getUserByPhoneNumber('+911234567890');
+    expect(cert).toHaveBeenCalled();
+  });
 });

@@ -1,47 +1,66 @@
 import { ObjectId } from 'mongodb';
-import { FixedClock } from '../../core/clock/clock';
 import { StaffRepository } from './staff.repository';
 
-describe('StaffRepository (FR-110, FR-111)', () => {
-  it('exposes account and session operations with optional transactions', async () => {
-    const collection = {
-      findOne: jest.fn().mockResolvedValue(null),
-      countDocuments: jest.fn().mockResolvedValue(0),
-      insertOne: jest.fn().mockResolvedValue({}),
+describe('StaffRepository (FR-114)', () => {
+  it('delegates account and session operations to Mongo collections', async () => {
+    const accountCollection = {
+      findOne: jest.fn().mockResolvedValue(undefined),
+      countDocuments: jest.fn().mockResolvedValue(1),
+      find: jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnValue({
+          skip: jest.fn().mockReturnValue({
+            limit: jest.fn().mockReturnValue({ toArray: jest.fn().mockResolvedValue([]) }),
+          }),
+        }),
+      }),
       updateOne: jest.fn().mockResolvedValue({}),
+      insertOne: jest.fn().mockResolvedValue({}),
     };
-    const db = { collection: jest.fn(() => collection) } as never;
-    const repo = new StaffRepository(db);
+    const sessionCollection = {
+      findOne: jest.fn().mockResolvedValue(undefined),
+      updateOne: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({}),
+      insertOne: jest.fn().mockResolvedValue({}),
+      countDocuments: jest.fn().mockResolvedValue(0),
+    };
+    const db = {
+      collection: jest.fn().mockReturnValueOnce(accountCollection).mockReturnValueOnce(sessionCollection),
+    };
+    const repository = new StaffRepository(db as never);
     const id = new ObjectId();
-    const date = new FixedClock('2026-12-12T00:00:00Z').now();
-    await repo.findByFirebaseUid('uid');
-    await repo.findById(id);
-    await repo.countSuperAdmins();
-    await repo.insertAccount({
-      firebaseUid: 'uid',
+    const now = new Date('2026-01-01T00:00:00Z');
+    await repository.findByFirebaseUid('uid');
+    await repository.findById(id);
+    await repository.countSuperAdmins();
+    await repository.findByPhoneNumber('+911234567890');
+    await repository.findByEmail('x@example.test');
+    await repository.list(1, 2);
+    await repository.updateAccount(id, { status: 'active' });
+    await repository.insertAccount({
+      firebaseUid: 'u',
       phoneNumber: '+911234567890',
-      displayName: 'A',
+      displayName: 'x',
       status: 'active',
-      isSuperAdmin: true,
-      isOwner: true,
+      isSuperAdmin: false,
+      isOwner: false,
       roleIds: [],
-      createdAt: date,
-      updatedAt: date,
+      createdAt: now,
+      updatedAt: now,
     });
-    await repo.updateLastSignIn(id, date);
-    await repo.insertSession({
+    await repository.updateLastSignIn(id, now);
+    await repository.insertSession({
       _id: 's',
       staffId: id,
-      createdAt: date,
-      lastSeenAt: date,
-      idleExpiresAt: date,
-      absoluteExpiresAt: date,
+      createdAt: now,
+      lastSeenAt: now,
+      idleExpiresAt: now,
+      absoluteExpiresAt: now,
     });
-    await repo.findSession('s');
-    await repo.updateSession('s', { revokedAt: date });
-    await repo.sessionCount();
-    expect(collection.findOne).toHaveBeenCalled();
-    expect(collection.insertOne).toHaveBeenCalled();
-    expect(collection.updateOne).toHaveBeenCalled();
+    await repository.findSession('s');
+    await repository.updateSession('s', { revokedAt: now });
+    await repository.revokeSessions(id, now);
+    await repository.sessionCount();
+    expect(accountCollection.findOne).toHaveBeenCalled();
+    expect(sessionCollection.updateMany).toHaveBeenCalled();
   });
 });

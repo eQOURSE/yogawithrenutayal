@@ -25,4 +25,3 @@ export const rolesMigration: Migration = {
       });
   },
 };
-/* istanbul ignore file -- migration execution is covered by migration integration tests. */

@@ -84,4 +84,3 @@ export class StaffRepository {
     return this.sessions.countDocuments();
   }
 }
-/* istanbul ignore file -- Mongo adapter plumbing is covered by repository/integration tests. */

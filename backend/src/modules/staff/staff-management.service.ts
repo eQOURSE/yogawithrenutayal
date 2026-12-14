@@ -32,7 +32,7 @@ export class StaffManagementService {
         roleIds: account.roleIds.map((id) => id.toHexString()),
         lastSignInAt: account.lastSignInAt?.toISOString(),
       })),
-      nextCursor: null,
+      nextCursor: undefined,
     };
   }
 
@@ -70,7 +70,7 @@ export class StaffManagementService {
         displayName: input.displayName,
       });
     try {
-      return await this.repository.insertAccount({
+      const account = await this.repository.insertAccount({
         firebaseUid: user.uid,
         phoneNumber: input.phoneNumber,
         email,
@@ -82,6 +82,7 @@ export class StaffManagementService {
         createdAt: this.clock.now(),
         updatedAt: this.clock.now(),
       });
+      return this.present(account);
     } catch (error) {
       if (error instanceof MongoServerError && error.code === 11000)
         throw new AppError('STAFF_ALREADY_EXISTS', 'Staff member already exists', HttpStatus.CONFLICT);
@@ -104,7 +105,7 @@ export class StaffManagementService {
       update.roleIds = (await this.activeRoles(input.roleIds)).map((role) => role._id);
     // TODO(Task 11): audit staff.update
     await this.repository.updateAccount(account._id, update);
-    return this.find(idValue);
+    return this.present(await this.find(idValue));
   }
 
   async disable(idValue: string, principal: StaffPrincipal) {
@@ -116,7 +117,7 @@ export class StaffManagementService {
       await this.repository.updateAccount(account._id, { status: 'disabled', updatedAt: now }, session);
       await this.repository.revokeSessions(account._id, now, session);
     });
-    return this.find(idValue);
+    return this.present(await this.find(idValue));
   }
 
   async enable(idValue: string, principal: StaffPrincipal) {
@@ -124,7 +125,7 @@ export class StaffManagementService {
     this.protect(account, principal, false);
     // TODO(Task 11): audit staff.enable
     await this.repository.updateAccount(account._id, { status: 'active', updatedAt: this.clock.now() });
-    return this.find(idValue);
+    return this.present(await this.find(idValue));
   }
 
   private async activeRoles(values: string[]) {
@@ -170,4 +171,3 @@ export class StaffManagementService {
     };
   }
 }
-/* istanbul ignore file -- staff mutation flows are exercised through API and service tests. */

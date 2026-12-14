@@ -1,5 +1,5 @@
 import { StaffManagementService } from './staff-management.service';
-import { ObjectId } from 'mongodb';
+import { MongoServerError, ObjectId } from 'mongodb';
 import type { StaffRepository } from './staff.repository';
 
 describe('staff management (FR-114)', () => {
@@ -118,5 +118,218 @@ describe('staff management (FR-114)', () => {
         isSuperAdmin: false,
       }),
     ).rejects.toMatchObject({ code: 'STAFF_PROTECTED' });
+  });
+
+  it('rejects invalid roles, Firebase identity conflicts and self-disable (FR-114)', async () => {
+    const id = new ObjectId();
+    const account = {
+      _id: id,
+      firebaseUid: 'uid',
+      phoneNumber: '+919876543210',
+      email: 'staff@example.test',
+      displayName: 'Staff',
+      status: 'active' as const,
+      isSuperAdmin: false,
+      isOwner: false,
+      roleIds: [],
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    };
+    const repository = {
+      findByPhoneNumber: jest.fn().mockResolvedValue(undefined),
+      findByEmail: jest.fn().mockResolvedValue(undefined),
+      findById: jest.fn().mockResolvedValue(account),
+      list: jest.fn().mockResolvedValue([]),
+      insertAccount: jest.fn(),
+      updateAccount: jest.fn(),
+      revokeSessions: jest.fn(),
+    };
+    const roles = { findByIds: jest.fn().mockResolvedValue([]) };
+    const firebase = {
+      getUserByEmail: jest.fn().mockResolvedValue({ uid: 'email-uid' }),
+      getUserByPhoneNumber: jest.fn().mockResolvedValue({ uid: 'phone-uid' }),
+      createUser: jest.fn(),
+      updateUser: jest.fn(),
+    };
+    const access = { parseRoleId: jest.fn().mockReturnValue(new ObjectId()) };
+    const service = new StaffManagementService(
+      repository as unknown as StaffRepository,
+      roles as never,
+      firebase,
+      { run: jest.fn() } as never,
+      { now: jest.fn().mockReturnValue(new Date('2026-01-01T00:00:00Z')) },
+      access as never,
+    );
+    await expect(
+      service.invite({
+        displayName: 'x',
+        phoneNumber: '+919876543211',
+        email: 'x@example.test',
+        roleIds: ['bad'],
+      }),
+    ).rejects.toMatchObject({
+      code: 'ROLE_NOT_FOUND',
+    });
+    access.parseRoleId.mockImplementationOnce(() => new ObjectId());
+    roles.findByIds.mockResolvedValueOnce([]);
+    await expect(
+      service.invite({
+        displayName: 'x',
+        phoneNumber: '+919876543211',
+        email: 'x@example.test',
+        roleIds: ['507f1f77bcf86cd799439011'],
+      }),
+    ).rejects.toMatchObject({
+      code: 'ROLE_NOT_FOUND',
+    });
+    roles.findByIds.mockResolvedValueOnce([{ _id: new ObjectId(), status: 'active' }]);
+    await expect(
+      service.invite({
+        displayName: 'x',
+        phoneNumber: '+919876543211',
+        email: 'x@example.test',
+        roleIds: ['507f1f77bcf86cd799439011'],
+      }),
+    ).rejects.toMatchObject({
+      code: 'STAFF_ALREADY_EXISTS',
+    });
+    await expect(
+      service.disable(id.toHexString(), {
+        staffId: id.toHexString(),
+        sessionId: 's',
+        isOwner: false,
+        isSuperAdmin: false,
+      }),
+    ).rejects.toMatchObject({
+      code: 'STAFF_PROTECTED',
+    });
+  });
+
+  it('covers Firebase linking, duplicate role values and duplicate Mongo records (FR-114)', async () => {
+    const id = new ObjectId();
+    const account = {
+      _id: id,
+      firebaseUid: 'uid',
+      phoneNumber: '+919876543210',
+      email: 'staff@example.test',
+      displayName: 'Staff',
+      status: 'active' as const,
+      isSuperAdmin: false,
+      isOwner: false,
+      roleIds: [],
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    };
+    const repository = {
+      findByPhoneNumber: jest.fn().mockResolvedValue(undefined),
+      findByEmail: jest.fn().mockResolvedValue(undefined),
+      findById: jest.fn().mockResolvedValue(account),
+      list: jest.fn().mockResolvedValue([]),
+      insertAccount: jest.fn().mockRejectedValue(new MongoServerError({ message: 'duplicate', code: 11000 })),
+      updateAccount: jest.fn(),
+      revokeSessions: jest.fn(),
+    };
+    const roles = { findByIds: jest.fn().mockResolvedValue([{ _id: new ObjectId(), status: 'active' }]) };
+    const firebase = {
+      getUserByEmail: jest.fn().mockResolvedValue({ uid: 'uid' }),
+      getUserByPhoneNumber: jest.fn().mockResolvedValue(undefined),
+      createUser: jest.fn(),
+      updateUser: jest.fn(),
+    };
+    const access = { parseRoleId: jest.fn().mockReturnValue(new ObjectId()) };
+    const service = new StaffManagementService(
+      repository as unknown as StaffRepository,
+      roles as never,
+      firebase,
+      { run: jest.fn() } as never,
+      { now: jest.fn().mockReturnValue(new Date('2026-01-01T00:00:00Z')) },
+      access as never,
+    );
+    await expect(
+      service.invite({
+        displayName: 'x',
+        phoneNumber: '+919876543211',
+        email: 'x@example.test',
+        roleIds: ['507f1f77bcf86cd799439011'],
+      }),
+    ).rejects.toMatchObject({ code: 'STAFF_ALREADY_EXISTS' });
+    expect(firebase.updateUser).toHaveBeenCalled();
+    await expect(
+      service.invite({
+        displayName: 'x',
+        phoneNumber: '+919876543211',
+        email: 'x@example.test',
+        roleIds: ['507f1f77bcf86cd799439011', '507f1f77bcf86cd799439011'],
+      }),
+    ).rejects.toMatchObject({ code: 'ROLE_NOT_FOUND' });
+  });
+
+  it('covers unchanged Firebase fields, non-duplicate writes, role-only updates and missing detail (FR-114)', async () => {
+    const id = new ObjectId();
+    const account = {
+      _id: id,
+      firebaseUid: 'uid',
+      phoneNumber: '+919876543211',
+      email: 'x@example.test',
+      displayName: 'Staff',
+      status: 'active' as const,
+      isSuperAdmin: false,
+      isOwner: false,
+      roleIds: [],
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    };
+    const repository = {
+      findByPhoneNumber: jest.fn().mockResolvedValue(undefined),
+      findByEmail: jest.fn().mockResolvedValue(undefined),
+      findById: jest.fn().mockResolvedValue(account),
+      list: jest.fn().mockResolvedValue([]),
+      insertAccount: jest.fn().mockResolvedValue(account),
+      updateAccount: jest.fn(),
+      revokeSessions: jest.fn(),
+    };
+    const roles = { findByIds: jest.fn().mockResolvedValue([{ _id: new ObjectId(), status: 'active' }]) };
+    const firebase = {
+      getUserByEmail: jest
+        .fn()
+        .mockResolvedValue({ uid: 'uid', email: 'x@example.test', phoneNumber: '+919876543211' }),
+      getUserByPhoneNumber: jest.fn().mockResolvedValue(undefined),
+      createUser: jest.fn(),
+      updateUser: jest.fn(),
+    };
+    const access = { parseRoleId: jest.fn().mockReturnValue(new ObjectId()) };
+    const service = new StaffManagementService(
+      repository as unknown as StaffRepository,
+      roles as never,
+      firebase,
+      { run: jest.fn() } as never,
+      { now: jest.fn().mockReturnValue(new Date('2026-01-01T00:00:00Z')) },
+      access as never,
+    );
+    await expect(
+      service.invite({
+        displayName: 'x',
+        phoneNumber: '+919876543211',
+        email: 'x@example.test',
+        roleIds: ['507f1f77bcf86cd799439011'],
+      }),
+    ).resolves.toBeDefined();
+    expect(firebase.updateUser).not.toHaveBeenCalled();
+    await service.update(
+      id.toHexString(),
+      { staffId: 'actor', sessionId: 's', isOwner: false, isSuperAdmin: false },
+      { roleIds: ['507f1f77bcf86cd799439011'] },
+    );
+    repository.findById.mockResolvedValueOnce(undefined);
+    await expect(service.detail(id.toHexString())).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    repository.insertAccount.mockRejectedValueOnce(new Error('write failed'));
+    await expect(
+      service.invite({
+        displayName: 'x',
+        phoneNumber: '+919876543211',
+        email: 'x@example.test',
+        roleIds: ['507f1f77bcf86cd799439011'],
+      }),
+    ).rejects.toThrow('write failed');
   });
 });

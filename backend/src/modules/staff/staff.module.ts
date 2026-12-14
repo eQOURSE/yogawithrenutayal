@@ -26,4 +26,3 @@ import { AccessModule } from '../access/access.module';
   exports: [StaffRepository, StaffService, StaffAuthGuard, FirebaseUserAdmin],
 })
 export class StaffModule {}
-/* istanbul ignore file -- Nest module wiring is covered by e2e application startup. */

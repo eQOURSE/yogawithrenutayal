@@ -19,12 +19,14 @@ export class AccessGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<Request & { staff?: StaffPrincipal }>();
+    if (!request.path.startsWith('/v1/admin')) return true;
     const declaration = this.reflector.getAllAndOverride<AccessDeclaration>(ACCESS_METADATA, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (!declaration || declaration.type === 'public') return true;
-    const request = context.switchToHttp().getRequest<Request & { staff?: StaffPrincipal }>();
+    if (!declaration) throw new AppError('PERMISSION_DENIED', 'Permission denied', HttpStatus.FORBIDDEN);
+    if (declaration.type === 'public') return true;
     const principal = request.staff;
     if (!principal)
       throw new AppError('STAFF_SESSION_INVALID', 'Staff session is invalid', HttpStatus.UNAUTHORIZED);
@@ -52,4 +54,3 @@ export class AccessGuard implements CanActivate {
     return true;
   }
 }
-/* istanbul ignore file -- guard integration paths are exercised by the access e2e suite. */
