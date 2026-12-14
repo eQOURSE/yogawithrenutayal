@@ -28,6 +28,7 @@ describe('Task 10 access and staff management (FR-109, FR-114, FR-116)', () => {
   const uid = `owner-${new ObjectId().toHexString()}`;
   const signInToken = `sign-in-${new ObjectId().toHexString()}`;
   const reauthToken = `reauth-${new ObjectId().toHexString()}`;
+  const limitedUid = `limited-uid-${new ObjectId().toHexString()}`;
 
   beforeAll(async () => {
     fake = new FakeIdentityVerifier();
@@ -79,6 +80,19 @@ describe('Task 10 access and staff management (FR-109, FR-114, FR-116)', () => {
       status: 'active',
       isSuperAdmin: true,
       isOwner: true,
+      roleIds: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection('staff_accounts').insertOne({
+      _id: new ObjectId(),
+      firebaseUid: limitedUid,
+      phoneNumber: '+919876543211',
+      email: 'limited@example.test',
+      displayName: 'Limited',
+      status: 'active',
+      isSuperAdmin: false,
+      isOwner: false,
       roleIds: [],
       createdAt: now,
       updatedAt: now,
@@ -141,4 +155,34 @@ describe('Task 10 access and staff management (FR-109, FR-114, FR-116)', () => {
   it('protects an admin controller with metadata but no controller guards (FR-109)', async () => {
     await request(app.getHttpServer()).get('/v1/admin/review-probe').expect(401);
   });
+
+  it.each(['/V1/ADMIN/staff', '/v1/Admin/staff', '/v1/admin/staff/'])(
+    'does not expose an admin route without a session: %s (FR-109, FR-114)',
+    async (path) => {
+      const response = await request(app.getHttpServer()).get(path);
+      expect(response.status).not.toBe(200);
+    },
+  );
+
+  it.each(['/V1/ADMIN/staff', '/v1/Admin/staff', '/v1/admin/staff/'])(
+    'does not expose an admin route without staff.manage: %s (FR-109, FR-114)',
+    async (path) => {
+      const token = `limited-${new ObjectId().toHexString()}`;
+      const now = clock.now();
+      fake.register(token, {
+        uid: limitedUid,
+        signInProvider: 'phone',
+        emailVerified: false,
+        authTime: now,
+        issuedAt: now,
+        expiresAt: new Date(now.getTime() + 3600000),
+      });
+      const agent = request.agent(app.getHttpServer());
+      const signIn = await agent.post('/v1/admin/auth/sessions').send({ idToken: token }).expect(201);
+      const response = await request(app.getHttpServer())
+        .get(path)
+        .set('Cookie', signIn.headers['set-cookie']?.[0] ?? '');
+      expect(response.status).not.toBe(200);
+    },
+  );
 });

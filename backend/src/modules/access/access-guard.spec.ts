@@ -94,4 +94,15 @@ describe('deny-by-default admin route check (FR-109, FR-116)', () => {
     const ok = setup({ type: 'self' }, true, { staffId: '507f1f77bcf86cd799439011' });
     await expect(ok.guard.canActivate(ok.context)).resolves.toBe(true);
   });
+
+  it('leaves non-admin routes untouched (FR-109)', async () => {
+    const route = setup(undefined, false, undefined);
+    Object.assign(route.context as unknown as object, {
+      switchToHttp: () => ({
+        getRequest: () => ({ path: '/v1/health/live', header: jest.fn() }),
+      }),
+    });
+    await expect(route.guard.canActivate(route.context)).resolves.toBe(true);
+    expect(route.staffRepo.findById).not.toHaveBeenCalled();
+  });
 });
