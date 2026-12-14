@@ -58,7 +58,7 @@ export async function runStaffDemo(argv: string[], deps: DemoDeps = {}): Promise
   const email = parsed.email as string;
   const fetchImpl = deps.fetchImpl ?? fetch;
   const baseUrl =
-    (parsed['base-url'] as string | undefined) ?? `http://localhost:${loadConfig(process.env).PORT}`;
+    (parsed['base-url'] as string | undefined) ?? `http://127.0.0.1:${loadConfig(process.env).PORT}`;
   const emit = deps.emit ?? ((line: string) => process.stdout.write(`${line}\n`));
   const tokenSource =
     deps.tokenSource ?? ((address: string) => getStaffIdToken(address, password, fetchImpl));
@@ -67,11 +67,17 @@ export async function runStaffDemo(argv: string[], deps: DemoDeps = {}): Promise
     ((milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds)));
   const request = (path: string, init?: RequestInit) => fetchImpl(`${baseUrl}${path}`, init);
   let previousToken = await tokenSource(email);
-  const signIn = await request('/v1/admin/auth/sessions', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ idToken: previousToken }),
-  });
+  let signIn: Response;
+  try {
+    signIn = await request('/v1/admin/auth/sessions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ idToken: previousToken }),
+    });
+  } catch {
+    process.stderr.write(`API not reachable at ${baseUrl}. Is "npm run start:api" running?\n`);
+    return 1;
+  }
   if (signIn.status !== 201) {
     emit(resultLine('1. POST /v1/admin/auth/sessions', signIn.status, 201));
     return 1;
