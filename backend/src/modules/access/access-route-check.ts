@@ -2,6 +2,7 @@ import { Injectable, OnModuleInit, RequestMethod } from '@nestjs/common';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { ACCESS_METADATA, type AccessDeclaration } from './access.decorators';
+import { isAdminRoute } from './admin-route';
 
 @Injectable()
 export class AccessRouteCheck implements OnModuleInit {
@@ -20,7 +21,8 @@ export class AccessRouteCheck implements OnModuleInit {
         const method = prototype[methodName] as object;
         const methodPath = this.path(Reflect.getMetadata(PATH_METADATA, method) as unknown);
         const fullPath = `/v1/${controllerPath}/${methodPath}`.replace(/\/+/g, '/');
-        if (!fullPath.startsWith('/v1/admin')) return;
+        const routeContext = { getClass: () => instance.constructor } as never;
+        if (!isAdminRoute(routeContext)) return;
         const declaration = (Reflect.getMetadata(ACCESS_METADATA, method) ??
           Reflect.getMetadata(ACCESS_METADATA, instance.constructor)) as AccessDeclaration | undefined;
         if (!declaration)

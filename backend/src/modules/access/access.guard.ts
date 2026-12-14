@@ -8,6 +8,7 @@ import type { StaffPrincipal } from '../staff/staff.types';
 import { AccessService } from './access.service';
 import { ACCESS_METADATA, SENSITIVE_METADATA, type AccessDeclaration } from './access.decorators';
 import { Reflector } from '@nestjs/core';
+import { isAdminRoute } from './admin-route';
 
 @Injectable()
 export class AccessGuard implements CanActivate {
@@ -20,7 +21,7 @@ export class AccessGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request & { staff?: StaffPrincipal }>();
-    if (!request.path.startsWith('/v1/admin')) return true;
+    if (!isAdminRoute(context)) return true;
     const declaration = this.reflector.getAllAndOverride<AccessDeclaration>(ACCESS_METADATA, [
       context.getHandler(),
       context.getClass(),

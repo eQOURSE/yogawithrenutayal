@@ -2,6 +2,7 @@ import { AccessRouteCheck } from './access-route-check';
 import { AccessGuard } from './access.guard';
 import { Reflector } from '@nestjs/core';
 import { ACCESS_METADATA, SENSITIVE_METADATA } from './access.decorators';
+import { PATH_METADATA } from '@nestjs/common/constants';
 
 describe('deny-by-default admin route check (FR-109, FR-116)', () => {
   it('rejects an undecorated admin route and allows exactly one access declaration', () => {
@@ -25,7 +26,11 @@ describe('deny-by-default admin route check (FR-109, FR-116)', () => {
     };
     const context = {
       getHandler: () => handler,
-      getClass: () => class Test {},
+      getClass: () => {
+        class Test {}
+        Reflect.defineMetadata(PATH_METADATA, 'admin', Test);
+        return Test;
+      },
       switchToHttp: () => ({ getRequest: () => request }),
     } as never;
     Reflect.defineMetadata(ACCESS_METADATA, { type: 'permission', keys: ['roles.manage'] }, handler);
@@ -43,7 +48,11 @@ describe('deny-by-default admin route check (FR-109, FR-116)', () => {
     const request = { staff: principal, path: '/v1/admin/test', header: jest.fn().mockReturnValue('token') };
     const context = {
       getHandler: () => handler,
-      getClass: () => class Test {},
+      getClass: () => {
+        class Test {}
+        Reflect.defineMetadata(PATH_METADATA, 'admin', Test);
+        return Test;
+      },
       switchToHttp: () => ({ getRequest: () => request }),
     } as never;
     if (declaration) Reflect.defineMetadata(ACCESS_METADATA, declaration, handler);
@@ -98,6 +107,7 @@ describe('deny-by-default admin route check (FR-109, FR-116)', () => {
   it('leaves non-admin routes untouched (FR-109)', async () => {
     const route = setup(undefined, false, undefined);
     Object.assign(route.context as unknown as object, {
+      getClass: () => class HealthController {},
       switchToHttp: () => ({
         getRequest: () => ({ path: '/v1/health/live', header: jest.fn() }),
       }),

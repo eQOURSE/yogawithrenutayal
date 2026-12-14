@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { PATH_METADATA } from '@nestjs/common/constants';
 import { FixedClock } from '../../core/clock/clock';
 import { StaffAuthGuard } from './staff.guard';
 import { createCsrfToken, createStaffSessionToken, hashStaffSessionToken } from './staff.crypto';
@@ -29,6 +30,8 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
   };
 
   function context(method: string, headers: Record<string, string> = {}, path = '/v1/admin/me') {
+    class Controller {}
+    Reflect.defineMetadata(PATH_METADATA, 'admin', Controller);
     const request = {
       method,
       path,
@@ -37,7 +40,7 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
     };
     return {
       getHandler: () => function handler() {},
-      getClass: () => class Test {},
+      getClass: () => Controller,
       switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({ locals: {} }) }),
     } as never;
   }
@@ -52,10 +55,12 @@ describe('StaffAuthGuard (FR-110, FR-111)', () => {
       STAFF_CSRF_SECRET: 'a'.repeat(32),
       ADMIN_ORIGINS: ['https://admin.test'],
     } as never);
+    class MissingSessionController {}
+    Reflect.defineMetadata(PATH_METADATA, 'admin', MissingSessionController);
     await expect(
       guard.canActivate({
         getHandler: () => function handler() {},
-        getClass: () => class Test {},
+        getClass: () => MissingSessionController,
         switchToHttp: () => ({
           getRequest: () => ({ method: 'GET', path: '/v1/admin/me', cookies: {} }),
           getResponse: () => ({ locals: {} }),

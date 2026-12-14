@@ -20,6 +20,8 @@ export function configureApiApp(app: NestExpressApplication): NestExpressApplica
 
   app.useLogger(app.get(Logger));
   app.set('trust proxy', config.TRUST_PROXY_HOPS);
+  app.set('case sensitive routing', true);
+  app.set('strict routing', true);
   app.disable('x-powered-by');
 
   app.use(helmet());

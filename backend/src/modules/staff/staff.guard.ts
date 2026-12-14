@@ -10,6 +10,7 @@ import { StaffRepository } from './staff.repository';
 import { STAFF_IDLE_MS, STAFF_SESSION_COOKIE, STAFF_SLIDE_THROTTLE_MS } from './staff.types';
 import type { StaffPrincipal } from './staff.types';
 import { ACCESS_METADATA, type AccessDeclaration } from '../access/access.decorators';
+import { isAdminRoute } from '../access/admin-route';
 
 export const STAFF_PRINCIPAL = Symbol('staff-principal');
 
@@ -24,7 +25,7 @@ export class StaffAuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request & { staff?: StaffPrincipal }>();
-    if (!request.path.startsWith('/v1/admin')) return true;
+    if (!isAdminRoute(context)) return true;
     const declaration = this.reflector.getAllAndOverride<AccessDeclaration>(ACCESS_METADATA, [
       context.getHandler(),
       context.getClass(),
