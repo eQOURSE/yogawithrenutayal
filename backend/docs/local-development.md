@@ -66,8 +66,8 @@ From `backend/`, use these PowerShell steps:
 npm run migrate:up
 npm run staff:bootstrap '--' --phone +91XXXXXXXXXX --email <your inbox> --name "Owner"
 npm run --silent dev:staff-token '--' --email <your inbox> --send-reset
-# Set a password of at least 12 characters from the email link.
-$env:DEV_STAFF_PASSWORD = '<your password>'
+# Set a password of at least 12 characters from the email link without putting it in shell history.
+$env:DEV_STAFF_PASSWORD = Read-Host 'Staff password'
 npm run --silent dev:staff-token '--' --email <your inbox> --send-verify
 # Open the verification link in the email.
 ```
@@ -89,10 +89,25 @@ Each demo run signs in three times. The sign-in limit is 10 requests per IP per 
 For a manual `curl.exe` reference, pass the cookie and CSRF token explicitly; do not rely on a cookie jar because the cookie is `Secure`:
 
 ```powershell
-curl.exe -s -D sign-in.headers -H "Content-Type: application/json" -d "{\"idToken\":\"<id token>\"}" http://localhost:<PORT from backend/.env>/v1/admin/auth/sessions
+curl.exe -s -D sign-in.headers -H "Content-Type: application/json" -d "{\"idToken\":\"<id token>\"}" http://127.0.0.1:<PORT from backend/.env>/v1/admin/auth/sessions
 # Copy __Host-staff_sid from Set-Cookie and csrfToken from the JSON response.
-curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://localhost:<PORT from backend/.env>/v1/admin/me
-curl.exe -i -X DELETE -H "Cookie: __Host-staff_sid=<cookie>" -H "X-CSRF-Token: <csrfToken>" http://localhost:<PORT from backend/.env>/v1/admin/auth/sessions/current
+curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://127.0.0.1:<PORT from backend/.env>/v1/admin/me
+curl.exe -i -X DELETE -H "Cookie: __Host-staff_sid=<cookie>" -H "X-CSRF-Token: <csrfToken>" http://127.0.0.1:<PORT from backend/.env>/v1/admin/auth/sessions/current
 ```
 
 Password guessing is handled and rate-limited by Firebase; this API only applies its fixed-window request limiter.
+
+Never paste passwords into chats, tickets or files.
+
+## Audit log (Task 11)
+
+Run migrations, exercise the staff demo, and verify the immutable hash chain:
+
+```powershell
+npm run migrate:up
+npm run migrate:status
+npm run dev:staff-demo '--' --email <your inbox>
+npm run audit:verify
+```
+
+The verifier reads the chain only and prints `OK: <n> events verified`. For the manual tamper check, change one character in an `audit_events.metadata` value in Atlas, run `npm run audit:verify` and expect `BROKEN at seq <n>`. Change it back and verify again. Audit events are retained permanently and become anonymised when referenced account data is purged.

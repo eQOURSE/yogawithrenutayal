@@ -1,4 +1,4 @@
-# Backend handoff: state as of Task 10
+# Backend handoff: state as of Task 11
 
 All backend sources are listed in [README.md](README.md). Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
 
@@ -22,7 +22,8 @@ Tasks 1–6a landed in `develop` through PR #5. Task 8 and Task 9 remain feature
 | 6a. Foundation follow-ups                       | `chore/backend-06a-followups`              | `1ff8b66`                                     |
 | 8. Firebase identity verifier                   | `feature/FR-001-identity-verifier` / PR #6 | `1ff8b66`                                     |
 | 9. Staff sessions                               | `feature/FR-110-staff-sessions`            | implementation `f408560`; docs head `95b4153` |
-| 10. Roles and permissions                       | `feature/FR-109-roles-permissions`         | this branch (Task 10 head)                    |
+| 10. Roles and permissions                       | `feature/FR-109-roles-permissions`         | `737a2d9`                                      |
+| 11. Immutable audit log                         | `feature/FR-115-audit-log`                 | current branch                                |
 
 The current Task 10 review gate has 221 unit tests and 28 API tests (249 combined coverage tests). Combined coverage is 96.76% statements, 89.32% branches, 95.81% functions and 98.20% lines. Lint, typecheck, format and OpenAPI drift pass locally. The npm audit endpoint was unavailable during the review run.
 
@@ -114,7 +115,10 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 - **Task 7** deploys to dev and staging. It needs the user's go-ahead, AWS access and the Lightsail details first.
 - **Phase 1 (Tasks 8–16)** may start. The owner approved SRS v1.3 and the Phase 1 decisions in chat on 9 December 2026: [phase-0-client-decisions.md](../../docs/decisions/phase-0-client-decisions.md) and [CR-001](../../docs/decisions/cr-001-admin-email-password-login.md). Later phases still need their own Phase 0 decisions.
 - **Task 6a:** shared error response contract, MongoDB 8.0.40 pin, always-reporting `backend-ci`, branch coverage headroom and Atlas local-development guide are implemented.
-- **Task 10:** roles, permission enforcement, deny-by-default route boot check and staff management are implemented; audit comments remain a Task 11 TODO at mutation points.
+- **Task 10:** roles, permission enforcement, deny-by-default route boot check and staff management are implemented.
+- **Task 11:** audit events use `AuditService.record` inside the caller transaction. The `AuditAction` list is limited to staff bootstrap/sign-in/sign-out, role create/update/archive/restore, and staff invite/update/disable/enable; later tasks add their own actions. Metadata contains ids and flags only, never PII or tokens. Reads require `audit.read`; there is no update or delete repository/API path. `npm run audit:verify` checks sequence, links, hashes and the chain head.
+- **Task 7 Atlas role:** API/jobs users need insert/find on `audit_events`, find/update on `audit_chain`, and no update/remove/drop on `audit_events`; migrations use the separate migrator user.
+- **Task 16 retention:** audit events are permanent and are not purged; referenced account ids become anonymised when personal data is purged.
 - **Task 26 onward (payments):** the provider is final: Paytm Payment Gateway with the client's Paytm Business account (`docs/decisions/payments-paytm.md`). `AGENTS.md` and `docs/spec.md` are aligned.
 - **Undecided business rules** are never guessed. Put them behind an interface with `// TODO(Phase0): <decision>`, stop that part, and report it.
 
