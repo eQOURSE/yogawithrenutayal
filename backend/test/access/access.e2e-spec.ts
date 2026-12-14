@@ -9,6 +9,17 @@ import { IdentityVerifier } from '../../src/modules/identity/identity-verifier';
 import { createTestApp } from '../support/create-test-app';
 import { FakeIdentityVerifier } from '../support/fake-identity-verifier';
 import { mongoTestUri, uniqueDbName } from '../support/mongo';
+import { Controller, Get } from '@nestjs/common';
+import { RequirePermission } from '../../src/modules/access/access.decorators';
+
+@Controller('admin/review-probe')
+@RequirePermission('roles.manage')
+class ReviewProbeController {
+  @Get()
+  get() {
+    return { ok: true };
+  }
+}
 
 describe('Task 10 access and staff management (FR-109, FR-114, FR-116)', () => {
   let app: INestApplication;
@@ -38,6 +49,7 @@ describe('Task 10 access and staff management (FR-109, FR-114, FR-116)', () => {
       expiresAt: new Date(now.getTime() + 3600000),
     });
     ({ app } = await createTestApp({
+      controllers: [ReviewProbeController],
       config: { MONGODB_URI: mongoTestUri(), MONGODB_DB: uniqueDbName('access') },
       override: (builder) =>
         builder
@@ -124,5 +136,9 @@ describe('Task 10 access and staff management (FR-109, FR-114, FR-116)', () => {
       .set('X-CSRF-Token', csrf)
       .set('X-Reauth-Token', stale)
       .expect(401);
+  });
+
+  it('protects an admin controller with metadata but no controller guards (FR-109)', async () => {
+    await request(app.getHttpServer()).get('/v1/admin/review-probe').expect(401);
   });
 });
