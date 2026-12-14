@@ -9,9 +9,10 @@ import { FirebaseUserAdmin, FirebaseUserAdminImpl } from '../../platform/firebas
 import { APP_CONFIG } from '../../core/config/config.tokens';
 import type { AppConfig } from '../../core/config/config.schema';
 import { AccessModule } from '../access/access.module';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
-  imports: [IdentityModule, RateLimitModule, forwardRef(() => AccessModule)],
+  imports: [IdentityModule, RateLimitModule, forwardRef(() => AccessModule), AuditModule],
   controllers: [StaffAuthController, StaffController],
   providers: [
     StaffRepository,
