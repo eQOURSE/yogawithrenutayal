@@ -62,7 +62,7 @@ describe('dev staff sign-in demo (FR-110, FR-111)', () => {
     });
     expect(result).toBe(0);
     expect(sleep).toHaveBeenCalledWith(1100);
-    expect(lines).toHaveLength(6);
+    expect(lines).toHaveLength(9);
     expect(lines.every((line) => line.includes('PASS'))).toBe(true);
     expect(lines.join('\n')).not.toMatch(/id-token-secret|owner@example\.test|csrf-|session-/);
   });

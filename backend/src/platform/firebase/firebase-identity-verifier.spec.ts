@@ -96,4 +96,17 @@ describe('FirebaseIdentityVerifier (FR-001, FR-110)', () => {
     await new FirebaseIdentityVerifier(client, false).verify('token');
     expect(client.verifyIdToken).toHaveBeenLastCalledWith('token', false);
   });
+
+  it('maps unavailable Firebase errors and primitive failures (FR-001)', async () => {
+    client.verifyIdToken.mockRejectedValueOnce(
+      Object.assign(new Error('down'), { code: 'auth/network-request-failed' }),
+    );
+    await expect(new FirebaseIdentityVerifier(client, true).verify('token')).rejects.toMatchObject({
+      code: 'IDENTITY_UNAVAILABLE',
+    });
+    client.verifyIdToken.mockRejectedValueOnce('failure');
+    await expect(new FirebaseIdentityVerifier(client, true).verify('token')).rejects.toMatchObject({
+      code: 'ID_TOKEN_INVALID',
+    });
+  });
 });

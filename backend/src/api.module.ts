@@ -9,6 +9,7 @@ import { HealthModule } from './modules/health/health.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { RateLimitModule } from './core/http/rate-limit/rate-limit.module';
 import { StaffModule } from './modules/staff/staff.module';
+import { AccessModule } from './modules/access/access.module';
 
 /** Root module for the REST API process (main.api.ts). */
 @Module({
@@ -22,6 +23,7 @@ import { StaffModule } from './modules/staff/staff.module';
     IdentityModule,
     RateLimitModule,
     StaffModule,
+    AccessModule,
     JobsCoreModule,
   ],
 })

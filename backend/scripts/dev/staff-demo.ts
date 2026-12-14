@@ -111,6 +111,7 @@ export async function runStaffDemo(argv: string[], deps: DemoDeps = {}): Promise
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ idToken: firstToken }),
   });
+  check('6a. FR-111: first sign-in', firstSession, 201);
   const firstCookie = sessionCookie(firstSession);
   const firstCsrf = (await responseJson(firstSession)).csrfToken ?? '';
   const secondToken = await distinctToken(email, previousToken, tokenSource, sleep);
@@ -119,13 +120,15 @@ export async function runStaffDemo(argv: string[], deps: DemoDeps = {}): Promise
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ idToken: secondToken }),
   });
+  check('6b. FR-111: second sign-in', secondSession, 201);
   const secondCookie = sessionCookie(secondSession);
   const signedOut = await request('/v1/admin/auth/sessions/current', {
     method: 'DELETE',
     headers: { Cookie: firstCookie, 'X-CSRF-Token': firstCsrf },
   });
+  check('6c. FR-111: sign out first session', signedOut, 204);
   const transferred = await request('/v1/admin/me', { headers: { Cookie: secondCookie } });
-  check('6. FR-111: sign in twice, sign out first, GET /v1/admin/me with second', transferred, 200);
+  check('6d. FR-111: GET /v1/admin/me with second session', transferred, 200);
   failed ||= firstSession.status !== 201 || secondSession.status !== 201 || signedOut.status !== 204;
   return failed ? 1 : 0;
 }

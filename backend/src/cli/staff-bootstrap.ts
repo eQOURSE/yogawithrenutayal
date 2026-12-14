@@ -1,11 +1,11 @@
 import 'reflect-metadata';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth, type Auth, type UserRecord } from 'firebase-admin/auth';
+import type { UserRecord } from 'firebase-admin/auth';
 import { ObjectId } from 'mongodb';
 import { SystemClock } from '../core/clock/clock';
 import { loadLocalEnvFile } from '../core/config/load-local-env';
 import { loadConfig } from '../core/config/config.schema';
 import { createMongoClient } from '../core/database/mongo-client';
+import { FirebaseUserAdmin, FirebaseUserAdminImpl } from '../platform/firebase/firebase-user-admin';
 import { parseCliArgs } from './cli-args';
 
 export interface BootstrapInput {
@@ -25,7 +25,7 @@ export interface BootstrapAccounts {
 }
 
 export interface BootstrapDeps {
-  auth: Auth;
+  auth: Pick<FirebaseUserAdmin, 'getUserByEmail' | 'getUserByPhoneNumber' | 'createUser' | 'updateUser'>;
   accounts: BootstrapAccounts;
   now?: Date;
 }
@@ -50,7 +50,11 @@ function args(argv: string[]): { phone: string; email: string; name: string } {
   return { phone, email: email.toLowerCase(), name };
 }
 
-async function find(auth: Auth, kind: 'email' | 'phone', value: string): Promise<UserRecord | undefined> {
+async function find(
+  auth: Pick<FirebaseUserAdmin, 'getUserByEmail' | 'getUserByPhoneNumber'>,
+  kind: 'email' | 'phone',
+  value: string,
+): Promise<UserRecord | undefined> {
   try {
     return kind === 'email' ? await auth.getUserByEmail(value) : await auth.getUserByPhoneNumber(value);
   } catch (error) {
@@ -70,30 +74,12 @@ export async function bootstrapStaff(argv: string[]): Promise<string> {
   loadLocalEnvFile();
   const config = loadConfig(process.env);
   if (!config.FIREBASE_CREDENTIALS_JSON) throw new Error('FIREBASE_CREDENTIALS_JSON is required');
-  const credentials = JSON.parse(config.FIREBASE_CREDENTIALS_JSON) as {
-    project_id: string;
-    client_email: string;
-    private_key: string;
-  };
   const client = createMongoClient(config, 'yoga-staff-bootstrap');
   try {
     const accounts = client.db(config.MONGODB_DB).collection('staff_accounts');
     if ((await accounts.countDocuments({ isSuperAdmin: true })) > 0)
       throw new Error('A Super Admin already exists');
-    const app =
-      getApps().find((item) => item.name === 'yoga-staff-bootstrap') ??
-      initializeApp(
-        {
-          projectId: config.FIREBASE_PROJECT_ID,
-          credential: cert({
-            projectId: credentials.project_id,
-            clientEmail: credentials.client_email,
-            privateKey: credentials.private_key,
-          }),
-        },
-        'yoga-staff-bootstrap',
-      );
-    const auth = getAuth(app);
+    const auth = new FirebaseUserAdminImpl(config, 'yoga-staff-bootstrap');
     return await bootstrapStaffWithDeps(input, { auth, accounts });
   } finally {
     await client.close();

@@ -85,4 +85,26 @@ describe('StaffService (FR-110, FR-111)', () => {
     await expect(service.signIn('token', response)).rejects.toThrow('write failed');
     expect(cookie).not.toHaveBeenCalled();
   });
+
+  it('rejects inactive or missing staff and accepts phone sign-in (FR-110)', async () => {
+    const { service, identity, repository } = make();
+    identity.verifyForExchange.mockResolvedValueOnce({
+      uid: 'uid',
+      signInProvider: 'phone',
+      emailVerified: false,
+    });
+    await expect(
+      service.signIn('token', { cookie: jest.fn() } as unknown as Response),
+    ).resolves.toBeDefined();
+    repository.findByFirebaseUid.mockResolvedValueOnce(undefined);
+    await expect(service.signIn('token', { cookie: jest.fn() } as unknown as Response)).rejects.toMatchObject(
+      {
+        code: 'STAFF_ACCESS_DENIED',
+      },
+    );
+    repository.findById.mockResolvedValueOnce(undefined);
+    await expect(
+      service.me({ staffId: staff._id.toHexString(), sessionId: 's', isOwner: false, isSuperAdmin: false }),
+    ).rejects.toMatchObject({ code: 'STAFF_SESSION_INVALID' });
+  });
 });
