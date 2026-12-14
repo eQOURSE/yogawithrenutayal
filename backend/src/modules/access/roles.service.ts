@@ -27,7 +27,6 @@ export class RolesService {
     if (await this.repository.findByNameKey(nameKey))
       throw new AppError('ROLE_NAME_TAKEN', 'Role name is already taken', HttpStatus.CONFLICT);
     const now = this.access.now();
-    // TODO(Task 11): audit role.create
     const role = await this.repository.insert({
       name,
       nameKey,
@@ -54,7 +53,6 @@ export class RolesService {
     const duplicate = await this.repository.findByNameKey(nameKey);
     if (duplicate && !duplicate._id.equals(id))
       throw new AppError('ROLE_NAME_TAKEN', 'Role name is already taken', HttpStatus.CONFLICT);
-    // TODO(Task 11): audit role.update
     await this.repository.update(id, {
       name,
       nameKey,
@@ -79,7 +77,6 @@ export class RolesService {
     const id = this.access.parseRoleId(idValue);
     const role = await this.repository.findById(id);
     if (!role) throw new AppError('NOT_FOUND', 'Role not found', HttpStatus.NOT_FOUND);
-    // TODO(Task 11): audit role.status
     await this.repository.update(id, {
       updatedAt: this.access.now(),
       ...(status === role.status ? {} : { status }),

@@ -5,7 +5,7 @@ import { RequirePermission } from '../access/access.decorators';
 import { ApiErrorResponses } from '../../core/errors/error-response';
 import { AuditRepository } from './audit.repository';
 
-const QuerySchema = z.object({
+export const QuerySchema = z.object({
   action: z.string().optional(),
   actorStaffId: z.string().optional(),
   targetType: z.string().optional(),

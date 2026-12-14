@@ -6,8 +6,9 @@ describe('FR-115 audit service', () => {
     const inserted: Record<string, unknown>[] = [];
     const repository = {
       head: jest.fn().mockResolvedValue({ seq: 0, hash: '0'.repeat(64) }),
-      insert: jest.fn(async (event: Record<string, unknown>) => {
+      insert: jest.fn((event: Record<string, unknown>) => {
         inserted.push(event);
+        return Promise.resolve();
       }),
       advanceHead: jest.fn().mockResolvedValue(true),
     };

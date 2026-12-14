@@ -22,7 +22,7 @@ Tasks 1–6a landed in `develop` through PR #5. Task 8 and Task 9 remain feature
 | 6a. Foundation follow-ups                       | `chore/backend-06a-followups`              | `1ff8b66`                                     |
 | 8. Firebase identity verifier                   | `feature/FR-001-identity-verifier` / PR #6 | `1ff8b66`                                     |
 | 9. Staff sessions                               | `feature/FR-110-staff-sessions`            | implementation `f408560`; docs head `95b4153` |
-| 10. Roles and permissions                       | `feature/FR-109-roles-permissions`         | `737a2d9`                                      |
+| 10. Roles and permissions                       | `feature/FR-109-roles-permissions`         | `737a2d9`                                     |
 | 11. Immutable audit log                         | `feature/FR-115-audit-log`                 | current branch                                |
 
 The current Task 10 review gate has 221 unit tests and 28 API tests (249 combined coverage tests). Combined coverage is 96.76% statements, 89.32% branches, 95.81% functions and 98.20% lines. Lint, typecheck, format and OpenAPI drift pass locally. The npm audit endpoint was unavailable during the review run.

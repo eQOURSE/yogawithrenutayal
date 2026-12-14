@@ -1,6 +1,7 @@
 Task 11: save this brief as backend/docs/tasks/task-11-audit-log.md, then implement it exactly.
 
 === BRIEF START ===
+
 # Task 11: immutable audit log with a hash chain, written inside business transactions
 
 **FRs:** FR-115 (critical admin activities are recorded), FR-116 (only the Super Admin and
@@ -36,6 +37,7 @@ FR-118 (permanent retention, subject to data-protection rules).
 ## Data (migration `0005-audit`, registered)
 
 `audit_events`
+
 ```
 { _id: ObjectId, seq: number (1, 2, 3 …), at: Date,
   actor: { type: 'staff' | 'system' | 'cli', staffId?: ObjectId },
@@ -46,10 +48,12 @@ FR-118 (permanent retention, subject to data-protection rules).
   prevHash: string,                    // 64 hex chars; the genesis value is 64 zeros
   hash: string }
 ```
+
 - Indexes: unique `seq`; `{ action: 1, seq: -1 }`; `{ 'actor.staffId': 1, seq: -1 }`;
   `{ 'target.type': 1, 'target.id': 1, seq: -1 }`.
 
 `audit_chain`: a single document `{ _id: 'head', seq, hash }`.
+
 - `up` creates both collections and inserts the head `{ seq: 0, hash: '0'.repeat(64) }` if it is
   missing. It must be safe to re-run.
 - `down` drops both collections.
@@ -82,6 +86,7 @@ FR-118 (permanent retention, subject to data-protection rules).
 - Never log the event body.
 
 `AuditAction` (`src/modules/audit/audit-actions.ts`), exactly these values for now:
+
 ```
 staff.bootstrap        staff.sign_in          staff.sign_out
 role.create            role.update            role.archive           role.restore
@@ -93,14 +98,14 @@ staff.invite           staff.update           staff.disable          staff.enabl
 Each call goes inside the **same transaction** as the change. Where a change doesn't use a
 transaction yet, wrap it in `TransactionRunner.run`.
 
-| Action | Where | actor | target | metadata |
-| --- | --- | --- | --- | --- |
-| `staff.bootstrap` | `staff:bootstrap` CLI, with the staff upsert | `cli` | staff id | `{ isSuperAdmin: true, isOwner: true }` |
-| `staff.sign_in` | `StaffService.signIn`, with the session insert | staff | staff id | `{ provider: 'phone' \| 'password' }` |
-| `staff.sign_out` | `StaffService.signOut`, with the revoke | staff | staff id | `{}` |
-| `role.create`, `role.update`, `role.archive`, `role.restore` | `RolesService` | staff | role id | `{ permissionCount }`; `update` also has `changedFields` as a comma-joined string |
-| `staff.invite`, `staff.update` | `StaffManagementService` | staff | staff id | `{ roleCount }`; `update` also has `changedFields` |
-| `staff.disable`, `staff.enable` | `StaffManagementService`, with the session revocation | staff | staff id | `{ revokedSessions }` for disable |
+| Action                                                       | Where                                                 | actor | target   | metadata                                                                          |
+| ------------------------------------------------------------ | ----------------------------------------------------- | ----- | -------- | --------------------------------------------------------------------------------- |
+| `staff.bootstrap`                                            | `staff:bootstrap` CLI, with the staff upsert          | `cli` | staff id | `{ isSuperAdmin: true, isOwner: true }`                                           |
+| `staff.sign_in`                                              | `StaffService.signIn`, with the session insert        | staff | staff id | `{ provider: 'phone' \| 'password' }`                                             |
+| `staff.sign_out`                                             | `StaffService.signOut`, with the revoke               | staff | staff id | `{}`                                                                              |
+| `role.create`, `role.update`, `role.archive`, `role.restore` | `RolesService`                                        | staff | role id  | `{ permissionCount }`; `update` also has `changedFields` as a comma-joined string |
+| `staff.invite`, `staff.update`                               | `StaffManagementService`                              | staff | staff id | `{ roleCount }`; `update` also has `changedFields`                                |
+| `staff.disable`, `staff.enable`                              | `StaffManagementService`, with the session revocation | staff | staff id | `{ revokedSessions }` for disable                                                 |
 
 - Never put a phone number, email, display name or token in metadata.
 - Idempotent no-ops write **no** event. For example, archiving an already archived role, or
@@ -110,6 +115,7 @@ transaction yet, wrap it in `TransactionRunner.run`.
 ## Read API
 
 `GET /v1/admin/audit-events`, with `@RequirePermission('audit.read')`:
+
 - Query: `action?`, `actorStaffId?`, `targetType?`, `targetId?`, `from?` and `to?` (ISO), `limit`
   (1–100, default 50), and `cursor` (opaque, encoding the last `seq`).
 - Newest first, by `seq` descending.
@@ -225,6 +231,7 @@ history.
 Title: `feat(FR-115,FR-116,FR-117,FR-118): immutable audit log with hash chain (Task 11)`.
 
 Include the `AGENTS.md` §8 fields, security impact **yes**, and a security checklist:
+
 - events are written in the same transaction as the change;
 - the hash chain is gap-free under concurrency;
 - no update or delete path in code or API;
@@ -245,4 +252,4 @@ be green. Don't merge.
 - how concurrent writes are serialised, and the retry behaviour you saw;
 - deviations;
 - open questions.
-=== BRIEF END ===
+  === BRIEF END ===

@@ -9,15 +9,18 @@ async function main(): Promise<number> {
   const client = createMongoClient(config, 'yoga-audit-verify');
   try {
     const db = client.db(config.MONGODB_DB);
-    const events = db.collection<any>('audit_events').find().sort({ seq: 1 });
+    const events = db.collection<Record<string, unknown>>('audit_events').find().sort({ seq: 1 });
     let expected = 1;
     let previous = '0'.repeat(64);
     let count = 0;
     for await (const event of events) {
-      if (event.seq !== expected) return broken(event.seq, 'sequence gap');
-      if (event.prevHash !== previous) return broken(event.seq, 'previous hash mismatch');
-      const { hash, ...withoutHash } = event;
-      if (computeHash(withoutHash) !== hash) return broken(event.seq, 'hash mismatch');
+      const seq = typeof event.seq === 'number' ? event.seq : -1;
+      const prevHash = typeof event.prevHash === 'string' ? event.prevHash : '';
+      const hash = typeof event.hash === 'string' ? event.hash : '';
+      if (seq !== expected) return broken(seq, 'sequence gap');
+      if (prevHash !== previous) return broken(seq, 'previous hash mismatch');
+      const { hash: _hash, ...withoutHash } = event;
+      if (computeHash(withoutHash) !== hash) return broken(seq, 'hash mismatch');
       previous = hash;
       expected += 1;
       count += 1;

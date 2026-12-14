@@ -2,14 +2,23 @@ import { createHash } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 
 export function canonicalize(value: unknown): string {
-  return JSON.stringify(value, (_key, current) => {
+  const normalize = (current: unknown): unknown => {
     if (current instanceof Date) return current.toISOString();
     if (current instanceof ObjectId) return current.toHexString();
-    if (current && typeof current === 'object' && !Array.isArray(current)) {
-      return Object.fromEntries(Object.entries(current).sort(([a], [b]) => a.localeCompare(b)));
+    if (Array.isArray(current)) return current.map(normalize);
+    if (current && typeof current === 'object') {
+      return Object.fromEntries(
+        Object.keys(current as Record<string, unknown>)
+          .sort()
+          .flatMap((key) => {
+            const nested = normalize((current as Record<string, unknown>)[key]);
+            return nested === undefined ? [] : [[key, nested]];
+          }),
+      );
     }
     return current;
-  });
+  };
+  return JSON.stringify(normalize(value));
 }
 
 export function computeHash(event: Record<string, unknown>): string {

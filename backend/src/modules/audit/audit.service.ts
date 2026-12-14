@@ -5,6 +5,7 @@ import { SENSITIVE_KEYS } from '../../core/logging/redaction';
 import { computeHash } from './audit-hash';
 
 export interface AuditRepository {
+  isAvailable?(): Promise<boolean>;
   head(session: ClientSession): Promise<{ seq: number; hash: string }>;
   insert(event: Record<string, unknown>, session: ClientSession): Promise<void>;
   advanceHead(previousSeq: number, seq: number, hash: string, session: ClientSession): Promise<boolean>;
@@ -23,6 +24,10 @@ export class AuditService {
     private readonly repository: AuditRepository,
     private readonly clock: Clock,
   ) {}
+
+  isAvailable(): Promise<boolean> {
+    return this.repository.isAvailable?.() ?? Promise.resolve(true);
+  }
 
   async record(input: AuditRecordInput, session: ClientSession): Promise<void> {
     if (!session) throw new Error('AuditService.record requires a transaction session');

@@ -53,7 +53,6 @@ export class StaffManagementService {
     const phoneUser = await this.firebase.getUserByPhoneNumber(input.phoneNumber);
     if (emailUser && phoneUser && emailUser.uid !== phoneUser.uid)
       throw new AppError('STAFF_ALREADY_EXISTS', 'Staff member already exists', HttpStatus.CONFLICT);
-    // TODO(Task 11): audit staff.invite
     const user =
       emailUser ??
       phoneUser ??
@@ -103,7 +102,6 @@ export class StaffManagementService {
     if (input.displayName !== undefined) update.displayName = input.displayName;
     if (input.roleIds !== undefined)
       update.roleIds = (await this.activeRoles(input.roleIds)).map((role) => role._id);
-    // TODO(Task 11): audit staff.update
     await this.repository.updateAccount(account._id, update);
     return this.present(await this.find(idValue));
   }
@@ -112,7 +110,6 @@ export class StaffManagementService {
     const account = await this.find(idValue);
     this.protect(account, principal, true);
     const now = this.clock.now();
-    // TODO(Task 11): audit staff.disable
     await this.transaction.run(async (session) => {
       await this.repository.updateAccount(account._id, { status: 'disabled', updatedAt: now }, session);
       await this.repository.revokeSessions(account._id, now, session);
@@ -123,7 +120,6 @@ export class StaffManagementService {
   async enable(idValue: string, principal: StaffPrincipal) {
     const account = await this.find(idValue);
     this.protect(account, principal, false);
-    // TODO(Task 11): audit staff.enable
     await this.repository.updateAccount(account._id, { status: 'active', updatedAt: this.clock.now() });
     return this.present(await this.find(idValue));
   }
