@@ -1,6 +1,6 @@
 import { FixedClock } from '../../core/clock/clock';
 import { AppError } from '../../core/errors/app-error';
-import { ObjectId } from 'mongodb';
+import { MongoServerError, ObjectId } from 'mongodb';
 import { AuditService } from './audit.service';
 
 describe('FR-115 audit service', () => {
@@ -49,6 +49,48 @@ describe('FR-115 audit service', () => {
     await expect(
       service.record({ ...validInput(), action: 'not-an-audit-action' as never }, {} as never),
     ).rejects.toMatchObject({ code: 'AUDIT_EVENT_INVALID', status: 500 });
+  });
+
+  it('FR-115 converts a valid staff id string and preserves a reason', async () => {
+    const inserted: Record<string, unknown>[] = [];
+    const service = serviceWith({
+      head: jest.fn().mockResolvedValue({ seq: 0, hash: '0'.repeat(64) }),
+      insert: jest.fn((event: Record<string, unknown>) => void inserted.push(event)),
+      advanceHead: jest.fn().mockResolvedValue(true),
+    });
+    await service.record(
+      {
+        ...validInput(),
+        actor: { type: 'staff', staffId: '507f1f77bcf86cd799439011' } as never,
+        reason: 'approved',
+      },
+      {} as never,
+    );
+    expect(inserted[0]).toMatchObject({
+      actor: { staffId: new ObjectId('507f1f77bcf86cd799439011') },
+      reason: 'approved',
+    });
+  });
+
+  it('FR-115 requires a transaction session', async () => {
+    const service = serviceWith({ head: jest.fn(), insert: jest.fn(), advanceHead: jest.fn() });
+    await expect(service.record(validInput(), undefined as never)).rejects.toThrow(
+      'AuditService.record requires a transaction session',
+    );
+  });
+
+  it('FR-117 marks a head update conflict as transient', async () => {
+    const service = serviceWith({
+      head: jest.fn().mockResolvedValue({ seq: 0, hash: '0'.repeat(64) }),
+      insert: jest.fn(),
+      advanceHead: jest.fn().mockResolvedValue(false),
+    });
+    await expect(service.record(validInput(), {} as never)).rejects.toBeInstanceOf(MongoServerError);
+    try {
+      await service.record(validInput(), {} as never);
+    } catch (error) {
+      expect((error as MongoServerError).hasErrorLabel('TransientTransactionError')).toBe(true);
+    }
   });
 
   it.each([

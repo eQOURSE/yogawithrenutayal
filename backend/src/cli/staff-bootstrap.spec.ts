@@ -55,6 +55,48 @@ describe('staff bootstrap ordering (FR-110)', () => {
     }
   });
 
+  it('FR-115 allows exactly one concurrent bootstrap and records exactly one event', async () => {
+    const testDatabase = await openTestDatabase('bootstrap-concurrent');
+    try {
+      await auditMigration.up(testDatabase.db);
+      const auth = {
+        getUserByEmail: jest.fn().mockResolvedValue(undefined),
+        getUserByPhoneNumber: jest.fn().mockResolvedValue(undefined),
+        createUser: jest.fn().mockResolvedValue({
+          uid: 'firebase-uid-concurrent',
+          email: 'owner@example.test',
+          phoneNumber: '+911234567890',
+        }),
+        updateUser: jest.fn(),
+      };
+      const makeDeps = () => ({
+        auth,
+        accounts: testDatabase.db.collection('staff_accounts'),
+        transaction: new TransactionRunner(testDatabase.client),
+        audit: new AuditService(new AuditRepository(testDatabase.db), new FixedClock('2026-01-01T00:00:00Z')),
+        now: new Date('2026-01-01T00:00:00Z'),
+      });
+      const input = { phone: '+911234567890', email: 'owner@example.test', name: 'Owner' };
+      const results = await Promise.allSettled([
+        bootstrapModule.bootstrapStaffWithDeps(input, makeDeps()),
+        bootstrapModule.bootstrapStaffWithDeps(input, makeDeps()),
+      ]);
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+      expect(
+        (results.find((result) => result.status === 'rejected') as PromiseRejectedResult).reason,
+      ).toMatchObject({ message: 'A Super Admin already exists' });
+      expect(await testDatabase.db.collection('staff_accounts').countDocuments({ isSuperAdmin: true })).toBe(
+        1,
+      );
+      expect(
+        await testDatabase.db.collection('audit_events').countDocuments({ action: 'staff.bootstrap' }),
+      ).toBe(1);
+    } finally {
+      await testDatabase.drop();
+    }
+  });
+
   it('FR-115 records bootstrap inside the upsert transaction without PII', async () => {
     const staffId = new ObjectId();
     const auth = {
@@ -87,6 +129,10 @@ describe('staff bootstrap ordering (FR-110)', () => {
       ),
     ).resolves.toBe(staffId.toHexString());
     expect(transaction.run).toHaveBeenCalledTimes(1);
+    expect(accounts.findOne).toHaveBeenCalledWith(
+      { firebaseUid: 'firebase-uid' },
+      expect.objectContaining({ session: expect.anything() }),
+    );
     expect(audit.record).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'staff.bootstrap',
