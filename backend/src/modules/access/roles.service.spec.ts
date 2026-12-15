@@ -56,7 +56,7 @@ describe('RolesService (FR-109)', () => {
     await service.restore(id.toHexString());
     expect(repository.update).toHaveBeenCalled();
     expect(audit.record).toHaveBeenCalledTimes(4);
-    expect(audit.record.mock.calls.map(([event]) => event.action)).toEqual([
+    expect(audit.record.mock.calls.map((call) => (call[0] as { action: string }).action)).toEqual([
       'role.create',
       'role.update',
       'role.archive',

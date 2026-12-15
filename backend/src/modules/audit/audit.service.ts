@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { MongoServerError } from 'mongodb';
+import { MongoServerError, ObjectId } from 'mongodb';
 import type { ClientSession } from 'mongodb';
 import { z } from 'zod';
 import type { Clock } from '../../core/clock/clock';
@@ -12,7 +12,7 @@ import { AuditRepository } from './audit.repository';
 
 export interface AuditRecordInput {
   action: (typeof AUDIT_ACTIONS)[number];
-  actor: { type: 'staff' | 'system' | 'cli'; staffId?: unknown };
+  actor: { type: 'staff'; staffId: ObjectId } | { type: 'system' | 'cli' };
   target: { type: string; id: string };
   reason?: string;
   metadata: Record<string, string | number | boolean | null>;
@@ -27,8 +27,23 @@ const metadataSchema = z
     }
   });
 
-const auditRecordSchema = z.object({
+export const auditRecordSchema = z.object({
   action: z.enum(AUDIT_ACTIONS),
+  actor: z.discriminatedUnion('type', [
+    z
+      .object({
+        type: z.literal('staff'),
+        staffId: z.union([
+          z.instanceof(ObjectId),
+          z
+            .string()
+            .regex(/^[0-9a-fA-F]{24}$/)
+            .transform((id) => new ObjectId(id)),
+        ]),
+      })
+      .strict(),
+    z.object({ type: z.enum(['system', 'cli']) }).strict(),
+  ]),
   target: z.object({ type: z.string().min(1), id: z.string().min(1) }),
   reason: z.string().max(500).optional(),
   metadata: metadataSchema,
@@ -43,8 +58,10 @@ export class AuditService {
 
   async record(input: AuditRecordInput, session: ClientSession): Promise<void> {
     if (!session) throw new Error('AuditService.record requires a transaction session');
+    let actor: AuditRecordInput['actor'];
     try {
-      auditRecordSchema.parse(input);
+      const parsed = auditRecordSchema.parse(input);
+      actor = parsed.actor;
     } catch {
       throw new AppError('AUDIT_EVENT_INVALID', 'Invalid audit event', 500);
     }
@@ -53,7 +70,7 @@ export class AuditService {
     const event: Record<string, unknown> = {
       seq: head.seq + 1,
       at: this.clock.now(),
-      actor: input.actor,
+      actor,
       action: input.action,
       target: input.target,
       ...(input.reason ? { reason: input.reason } : {}),

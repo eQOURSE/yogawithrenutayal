@@ -1,10 +1,13 @@
 import 'reflect-metadata';
 import type { UserRecord } from 'firebase-admin/auth';
-import { ObjectId } from 'mongodb';
+import { ObjectId, type ClientSession } from 'mongodb';
 import { SystemClock } from '../core/clock/clock';
 import { loadLocalEnvFile } from '../core/config/load-local-env';
 import { loadConfig } from '../core/config/config.schema';
 import { createMongoClient } from '../core/database/mongo-client';
+import { TransactionRunner } from '../core/database/transaction-runner';
+import { AuditRepository } from '../modules/audit/audit.repository';
+import { AuditService } from '../modules/audit/audit.service';
 import { FirebaseUserAdmin, FirebaseUserAdminImpl } from '../platform/firebase/firebase-user-admin';
 import { parseCliArgs } from './cli-args';
 
@@ -20,13 +23,15 @@ export interface BootstrapAccounts {
   updateOne(
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
-    options: { upsert: true },
+    options: { upsert: true; session?: ClientSession },
   ): Promise<unknown>;
 }
 
 export interface BootstrapDeps {
   auth: Pick<FirebaseUserAdmin, 'getUserByEmail' | 'getUserByPhoneNumber' | 'createUser' | 'updateUser'>;
   accounts: BootstrapAccounts;
+  transaction: Pick<TransactionRunner, 'run'>;
+  audit: Pick<AuditService, 'record'>;
   now?: Date;
 }
 
@@ -80,7 +85,9 @@ export async function bootstrapStaff(argv: string[]): Promise<string> {
     if ((await accounts.countDocuments({ isSuperAdmin: true })) > 0)
       throw new Error('A Super Admin already exists');
     const auth = new FirebaseUserAdminImpl(config, 'yoga-staff-bootstrap');
-    return await bootstrapStaffWithDeps(input, { auth, accounts });
+    const transaction = new TransactionRunner(client);
+    const audit = new AuditService(new AuditRepository(client.db(config.MONGODB_DB)), new SystemClock());
+    return await bootstrapStaffWithDeps(input, { auth, accounts, transaction, audit });
   } finally {
     await client.close();
   }
@@ -109,27 +116,38 @@ export async function bootstrapStaffWithDeps(input: BootstrapInput, deps: Bootst
       displayName: input.name,
     });
   const now = deps.now ?? new SystemClock().now();
-  const existing = await deps.accounts.findOne({ firebaseUid: user.uid });
-  const id = existing?._id ?? new ObjectId();
-  await deps.accounts.updateOne(
-    { _id: id },
-    {
-      $set: {
-        firebaseUid: user.uid,
-        phoneNumber: input.phone,
-        email: input.email,
-        displayName: input.name,
-        status: 'active',
-        isSuperAdmin: true,
-        isOwner: true,
-        roleIds: [],
-        updatedAt: now,
+  return deps.transaction.run(async (session) => {
+    const existing = await deps.accounts.findOne({ firebaseUid: user.uid });
+    const id = existing?._id ?? new ObjectId();
+    await deps.accounts.updateOne(
+      { _id: id },
+      {
+        $set: {
+          firebaseUid: user.uid,
+          phoneNumber: input.phone,
+          email: input.email,
+          displayName: input.name,
+          status: 'active',
+          isSuperAdmin: true,
+          isOwner: true,
+          roleIds: [],
+          updatedAt: now,
+        },
+        $setOnInsert: { createdAt: now },
       },
-      $setOnInsert: { createdAt: now },
-    },
-    { upsert: true },
-  );
-  return id.toHexString();
+      { upsert: true, session },
+    );
+    await deps.audit.record(
+      {
+        action: 'staff.bootstrap',
+        actor: { type: 'cli' },
+        target: { type: 'staff', id: id.toHexString() },
+        metadata: { isSuperAdmin: true, isOwner: true },
+      },
+      session,
+    );
+    return id.toHexString();
+  });
 }
 
 if (require.main === module)

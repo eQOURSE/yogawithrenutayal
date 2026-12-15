@@ -141,6 +141,7 @@ export class StaffManagementService {
   async disable(idValue: string, principal: StaffPrincipal) {
     const account = await this.find(idValue);
     this.protect(account, principal, true);
+    if (account.status === 'disabled') return this.present(account);
     const now = this.clock.now();
     await this.transaction.run(async (session) => {
       await this.repository.updateAccount(account._id, { status: 'disabled', updatedAt: now }, session);
@@ -161,6 +162,7 @@ export class StaffManagementService {
   async enable(idValue: string, principal: StaffPrincipal) {
     const account = await this.find(idValue);
     this.protect(account, principal, false);
+    if (account.status === 'active') return this.present(account);
     await this.transaction.run(async (session) => {
       await this.repository.updateAccount(
         account._id,

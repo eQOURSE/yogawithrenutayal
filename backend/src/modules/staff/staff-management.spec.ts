@@ -37,7 +37,9 @@ describe('staff management (FR-114)', () => {
       findById: jest.fn().mockResolvedValue(account),
       list: jest.fn().mockResolvedValue([account]),
       insertAccount: jest.fn().mockResolvedValue(account),
-      updateAccount: jest.fn((_id, update) => Object.assign(account, update)),
+      updateAccount: jest.fn((_id: unknown, update: Partial<typeof account>) => {
+        Object.assign(account, update);
+      }),
       revokeSessions: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
     };
     const roles = { findByIds: jest.fn().mockResolvedValue([]) };
@@ -89,7 +91,7 @@ describe('staff management (FR-114)', () => {
     });
     expect(repository.revokeSessions).toHaveBeenCalled();
     expect(audit.record).toHaveBeenCalledTimes(4);
-    expect(audit.record.mock.calls.map(([event]) => event.action)).toEqual([
+    expect(audit.record.mock.calls.map((call) => (call[0] as { action: string }).action)).toEqual([
       'staff.invite',
       'staff.update',
       'staff.disable',

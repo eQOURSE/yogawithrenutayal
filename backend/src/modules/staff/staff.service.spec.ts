@@ -71,7 +71,7 @@ describe('StaffService (FR-110, FR-111)', () => {
     );
     expect(repository.updateSession).toHaveBeenCalled();
     expect(audit.record).toHaveBeenCalledTimes(2);
-    expect(audit.record.mock.calls.map(([event]) => event.action)).toEqual([
+    expect(audit.record.mock.calls.map((call) => (call[0] as { action: string }).action)).toEqual([
       'staff.sign_in',
       'staff.sign_out',
     ]);
