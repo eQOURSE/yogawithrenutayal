@@ -73,12 +73,14 @@ Status: ✅ done · 📝 brief ready · ⏳ not started · 🔒 gated
 | 8   | `IdentityVerifier` port and Firebase adapter, `FreshAuthPolicy`, token replay store                                      | 001, 110          | ✅     |
 | 9   | Staff accounts, bootstrap CLI, cookie sessions with CSRF, rate limits, email and password sign-in alongside OTP (CR-001) | 110, 111, 114     | ✅     |
 | 10  | Custom roles, permission catalogue, deny-by-default guard, startup check for undecorated routes, staff management        | 109, 114, 116     | ✅     |
-| 11  | Immutable audit log with hash chain, written inside transactions                                                         | 115–118           |
+| 11  | Immutable audit log with hash chain, written inside transactions                                                         | 115–118           | ✅     |
 | 12  | FAQs and versioned policy documents                                                                                      | 128–130           |
 | 13  | Student registration and atomic single-session sign-in                                                                   | 001–004, 006, 131 |
 | 14  | Student guard (session, Firebase uid, account state), profile, phone change                                              | 003, 005          |
 | 15  | Suspension and blocking with reasons                                                                                     | 112, 113          |
 | 16  | OTP-confirmed deletion, 30-day recovery, idempotent purge                                                                | 007–011           |
+
+Task 11 is complete. Its exit checks cover transactional writes for all listed staff and role actions, bootstrap concurrency and rollback, hash-chain verification and tamper detection, restricted read access with filters and cursor paging, immutable routing/repository surfaces, migration idempotence, PII exclusion, and the full coverage gate.
 
 ### Phase 2: video and premieres (🔒 Phase 1)
 

@@ -11,9 +11,10 @@ import { RolesController } from './roles.controller';
 import { StaffManagementService } from '../staff/staff-management.service';
 import { StaffManagementController } from '../staff/staff-management.controller';
 import { StaffAuthGuard } from '../staff/staff.guard';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
-  imports: [DiscoveryModule, IdentityModule, forwardRef(() => StaffModule)],
+  imports: [DiscoveryModule, IdentityModule, forwardRef(() => StaffModule), AuditModule],
   controllers: [RolesController, StaffManagementController],
   providers: [
     RolesRepository,

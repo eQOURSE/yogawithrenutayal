@@ -7,6 +7,7 @@ import { APP_CONFIG } from '../../core/config/config.tokens';
 import { AppError } from '../../core/errors/app-error';
 import { TransactionRunner } from '../../core/database/transaction-runner';
 import { IdentityService } from '../identity/identity.service';
+import { AuditService } from '../audit/audit.service';
 import { createCsrfToken, createStaffSessionToken, hashStaffSessionToken } from './staff.crypto';
 import { StaffRepository } from './staff.repository';
 import { STAFF_ABSOLUTE_MS, STAFF_IDLE_MS, STAFF_SESSION_COOKIE } from './staff.types';
@@ -27,6 +28,7 @@ export class StaffService {
     private readonly transaction: TransactionRunner,
     private readonly clock: Clock,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly audit: AuditService,
   ) {}
 
   async signIn(idToken: string, response: Response) {
@@ -59,6 +61,15 @@ export class StaffService {
       };
       await this.repository.insertSession(staffSession, session);
       await this.repository.updateLastSignIn(staff._id, now, session);
+      await this.audit.record(
+        {
+          action: 'staff.sign_in',
+          actor: { type: 'staff', staffId: staff._id },
+          target: { type: 'staff', id: staff._id.toHexString() },
+          metadata: { provider: identity.signInProvider },
+        },
+        session,
+      );
       return {
         rawToken,
         absoluteExpiresAt,
@@ -87,7 +98,20 @@ export class StaffService {
   }
 
   async signOut(principal: StaffPrincipal, response: Response) {
-    await this.repository.updateSession(principal.sessionId, { revokedAt: this.clock.now() });
+    await this.transaction.run(async (session) => {
+      await this.repository.updateSession(principal.sessionId, { revokedAt: this.clock.now() }, session);
+      const staff = await this.repository.findById(new ObjectId(principal.staffId), session);
+      if (!staff) throw new AppError('STAFF_ACCESS_DENIED', 'Staff access denied', HttpStatus.FORBIDDEN);
+      await this.audit.record(
+        {
+          action: 'staff.sign_out',
+          actor: { type: 'staff', staffId: staff._id },
+          target: { type: 'staff', id: staff._id.toHexString() },
+          metadata: {},
+        },
+        session,
+      );
+    });
     this.setCookie(response, '', new Date(0), true);
   }
 

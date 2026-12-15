@@ -35,7 +35,8 @@
     "jobs:enqueue-diagnostic": "ts-node --transpile-only src/cli/enqueue-diagnostic.ts",
     "staff:bootstrap": "ts-node --transpile-only src/cli/staff-bootstrap.ts",
     "dev:staff-token": "ts-node --transpile-only scripts/dev/staff-token.ts",
-    "dev:staff-demo": "ts-node --transpile-only scripts/dev/staff-demo.ts"
+    "dev:staff-demo": "ts-node --transpile-only scripts/dev/staff-demo.ts",
+    "audit:verify": "ts-node --transpile-only src/cli/audit-verify.ts"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",

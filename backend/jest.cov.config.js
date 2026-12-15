@@ -17,5 +17,6 @@ module.exports = {
     './src/modules/staff/': { statements: 90, branches: 90, functions: 90, lines: 90 },
     './src/core/http/rate-limit/': { statements: 90, branches: 90, functions: 90, lines: 90 },
     './src/modules/access/': { statements: 90, branches: 90, functions: 90, lines: 90 },
+    './src/modules/audit/': { statements: 90, branches: 90, functions: 90, lines: 90 },
   },
 };

@@ -66,8 +66,8 @@ From `backend/`, use these PowerShell steps:
 npm run migrate:up
 npm run staff:bootstrap '--' --phone +91XXXXXXXXXX --email <your inbox> --name "Owner"
 npm run --silent dev:staff-token '--' --email <your inbox> --send-reset
-# Set a password of at least 12 characters from the email link.
-$env:DEV_STAFF_PASSWORD = '<your password>'
+# Set a password of at least 12 characters from the email link without putting it in shell history.
+$env:DEV_STAFF_PASSWORD = Read-Host 'Staff password'
 npm run --silent dev:staff-token '--' --email <your inbox> --send-verify
 # Open the verification link in the email.
 ```
@@ -89,10 +89,40 @@ Each demo run signs in three times. The sign-in limit is 10 requests per IP per 
 For a manual `curl.exe` reference, pass the cookie and CSRF token explicitly; do not rely on a cookie jar because the cookie is `Secure`:
 
 ```powershell
-curl.exe -s -D sign-in.headers -H "Content-Type: application/json" -d "{\"idToken\":\"<id token>\"}" http://localhost:<PORT from backend/.env>/v1/admin/auth/sessions
+curl.exe -s -D sign-in.headers -H "Content-Type: application/json" -d "{\"idToken\":\"<id token>\"}" http://127.0.0.1:<PORT from backend/.env>/v1/admin/auth/sessions
 # Copy __Host-staff_sid from Set-Cookie and csrfToken from the JSON response.
-curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://localhost:<PORT from backend/.env>/v1/admin/me
-curl.exe -i -X DELETE -H "Cookie: __Host-staff_sid=<cookie>" -H "X-CSRF-Token: <csrfToken>" http://localhost:<PORT from backend/.env>/v1/admin/auth/sessions/current
+curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://127.0.0.1:<PORT from backend/.env>/v1/admin/me
+curl.exe -i -X DELETE -H "Cookie: __Host-staff_sid=<cookie>" -H "X-CSRF-Token: <csrfToken>" http://127.0.0.1:<PORT from backend/.env>/v1/admin/auth/sessions/current
 ```
 
 Password guessing is handled and rate-limited by Firebase; this API only applies its fixed-window request limiter.
+
+Never paste passwords into chats, tickets or files.
+
+## Audit log (Task 11)
+
+Run migrations, exercise the staff demo, inspect the read API, and verify the immutable hash chain:
+
+```powershell
+npm run migrate:up
+npm run migrate:status
+npm run dev:staff-demo '--' --email <your inbox>
+npm run audit:verify
+```
+
+The verifier reads the chain only and prints `OK: <n> events verified`. For an admin read, sign in as a Super Admin or a staff role with `audit.read`, then use the returned cookie and CSRF token:
+
+```powershell
+curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://127.0.0.1:<PORT>/v1/admin/audit-events?limit=50
+curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" "http://127.0.0.1:<PORT>/v1/admin/audit-events?action=role.create&limit=20"
+```
+
+Manual demo checklist:
+
+1. Run `staff:bootstrap` once with a Firebase test user and confirm one `staff.bootstrap` event.
+2. Sign in to the admin session, create/update/archive/restore a test role, and invite/update/disable/enable a test staff account. Confirm each event has only ids, flags and counts in metadata.
+3. Sign out and confirm the `staff.sign_out` event; repeat idempotent archive/disable/enable actions and confirm no duplicate no-op events.
+4. Run `npm run audit:verify` and expect `OK: <n> events verified`.
+5. In a disposable test database, change one character in an `audit_events.metadata` value, a hash, a sequence, delete an event, or change the chain head. Run the verifier and expect `BROKEN at seq <n>` without event metadata in the output; restore the test database afterward.
+
+Audit events are retained permanently and become anonymised when referenced account data is purged.

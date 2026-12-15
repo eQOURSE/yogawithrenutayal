@@ -26,19 +26,42 @@ describe('RolesService (FR-109)', () => {
       parseRoleId: jest.fn().mockReturnValue(id),
       now: jest.fn().mockReturnValue(new Date('2026-01-01T00:00:00Z')),
     };
-    return { service: new RolesService(repository as never, access as never), repository, access };
+    const transaction = { run: jest.fn((fn: (session: object) => Promise<unknown>) => fn({})) };
+    const audit = { record: jest.fn() };
+    return {
+      service: new RolesService(repository as never, access as never, transaction as never, audit as never),
+      repository,
+      access,
+      audit,
+    };
   }
 
   it('creates, lists, updates, archives and restores roles (FR-109)', async () => {
-    const { service, repository } = make();
+    const { service, repository, audit } = make();
     await expect(
       service.create({ name: 'Support', description: 'x', permissions: ['roles.manage'] }),
     ).resolves.toMatchObject({ name: 'Support' });
     await service.list('active');
     await service.update(id.toHexString(), { description: 'updated' });
     await service.archive(id.toHexString());
+    repository.findById.mockResolvedValueOnce({
+      _id: id,
+      name: 'Support',
+      description: 'updated',
+      permissions: ['roles.manage'],
+      status: 'archived',
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    });
     await service.restore(id.toHexString());
     expect(repository.update).toHaveBeenCalled();
+    expect(audit.record).toHaveBeenCalledTimes(4);
+    expect(audit.record.mock.calls.map((call) => (call[0] as { action: string }).action)).toEqual([
+      'role.create',
+      'role.update',
+      'role.archive',
+      'role.restore',
+    ]);
   });
 
   it('rejects duplicate names and edits to archived roles (FR-109)', async () => {

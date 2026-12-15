@@ -8,6 +8,7 @@ import { AccessService } from '../access/access.service';
 import { RolesRepository } from '../access/roles.repository';
 import { StaffRepository } from './staff.repository';
 import type { StaffPrincipal } from './staff.types';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class StaffManagementService {
@@ -18,6 +19,7 @@ export class StaffManagementService {
     private readonly transaction: TransactionRunner,
     private readonly clock: Clock,
     private readonly access: AccessService,
+    private readonly audit: AuditService,
   ) {}
 
   async list() {
@@ -41,7 +43,10 @@ export class StaffManagementService {
     return this.present(account);
   }
 
-  async invite(input: { displayName: string; phoneNumber: string; email: string; roleIds: string[] }) {
+  async invite(
+    input: { displayName: string; phoneNumber: string; email: string; roleIds: string[] },
+    principal?: StaffPrincipal,
+  ) {
     const roles = await this.activeRoles(input.roleIds);
     const email = input.email.toLowerCase();
     if (
@@ -53,7 +58,6 @@ export class StaffManagementService {
     const phoneUser = await this.firebase.getUserByPhoneNumber(input.phoneNumber);
     if (emailUser && phoneUser && emailUser.uid !== phoneUser.uid)
       throw new AppError('STAFF_ALREADY_EXISTS', 'Staff member already exists', HttpStatus.CONFLICT);
-    // TODO(Task 11): audit staff.invite
     const user =
       emailUser ??
       phoneUser ??
@@ -70,17 +74,30 @@ export class StaffManagementService {
         displayName: input.displayName,
       });
     try {
-      const account = await this.repository.insertAccount({
+      const accountInput = {
         firebaseUid: user.uid,
         phoneNumber: input.phoneNumber,
         email,
         displayName: input.displayName,
-        status: 'active',
+        status: 'active' as const,
         isSuperAdmin: false,
         isOwner: false,
         roleIds: roles.map((role) => role._id),
         createdAt: this.clock.now(),
         updatedAt: this.clock.now(),
+      };
+      const account = await this.transaction.run(async (session) => {
+        const created = await this.repository.insertAccount(accountInput, session);
+        await this.audit.record(
+          {
+            action: 'staff.invite',
+            actor: this.actor(principal),
+            target: { type: 'staff', id: created._id.toHexString() },
+            metadata: { roleCount: created.roleIds.length },
+          },
+          session,
+        );
+        return created;
       });
       return this.present(account);
     } catch (error) {
@@ -103,19 +120,41 @@ export class StaffManagementService {
     if (input.displayName !== undefined) update.displayName = input.displayName;
     if (input.roleIds !== undefined)
       update.roleIds = (await this.activeRoles(input.roleIds)).map((role) => role._id);
-    // TODO(Task 11): audit staff.update
-    await this.repository.updateAccount(account._id, update);
+    await this.transaction.run(async (session) => {
+      await this.repository.updateAccount(account._id, update, session);
+      await this.audit.record(
+        {
+          action: 'staff.update',
+          actor: this.actor(principal),
+          target: { type: 'staff', id: account._id.toHexString() },
+          metadata: {
+            roleCount: update.roleIds?.length ?? account.roleIds.length,
+            changedFields: Object.keys(input).join(','),
+          },
+        },
+        session,
+      );
+    });
     return this.present(await this.find(idValue));
   }
 
   async disable(idValue: string, principal: StaffPrincipal) {
     const account = await this.find(idValue);
     this.protect(account, principal, true);
+    if (account.status === 'disabled') return this.present(account);
     const now = this.clock.now();
-    // TODO(Task 11): audit staff.disable
     await this.transaction.run(async (session) => {
       await this.repository.updateAccount(account._id, { status: 'disabled', updatedAt: now }, session);
-      await this.repository.revokeSessions(account._id, now, session);
+      const revoked = await this.repository.revokeSessions(account._id, now, session);
+      await this.audit.record(
+        {
+          action: 'staff.disable',
+          actor: this.actor(principal),
+          target: { type: 'staff', id: account._id.toHexString() },
+          metadata: { revokedSessions: revoked.modifiedCount },
+        },
+        session,
+      );
     });
     return this.present(await this.find(idValue));
   }
@@ -123,8 +162,23 @@ export class StaffManagementService {
   async enable(idValue: string, principal: StaffPrincipal) {
     const account = await this.find(idValue);
     this.protect(account, principal, false);
-    // TODO(Task 11): audit staff.enable
-    await this.repository.updateAccount(account._id, { status: 'active', updatedAt: this.clock.now() });
+    if (account.status === 'active') return this.present(account);
+    await this.transaction.run(async (session) => {
+      await this.repository.updateAccount(
+        account._id,
+        { status: 'active', updatedAt: this.clock.now() },
+        session,
+      );
+      await this.audit.record(
+        {
+          action: 'staff.enable',
+          actor: this.actor(principal),
+          target: { type: 'staff', id: account._id.toHexString() },
+          metadata: {},
+        },
+        session,
+      );
+    });
     return this.present(await this.find(idValue));
   }
 
@@ -169,5 +223,11 @@ export class StaffManagementService {
       roleIds: account.roleIds.map((id) => id.toHexString()),
       lastSignInAt: account.lastSignInAt?.toISOString(),
     };
+  }
+
+  private actor(principal?: StaffPrincipal) {
+    return principal
+      ? { type: 'staff' as const, staffId: new ObjectId(principal.staffId) }
+      : { type: 'system' as const };
   }
 }

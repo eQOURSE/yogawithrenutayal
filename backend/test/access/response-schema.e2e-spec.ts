@@ -32,10 +32,14 @@ class SchemaProbeController {
 
 describe('Task 10 response schemas (FR-109, FR-114)', () => {
   let app: INestApplication;
+  let dropDatabase: () => Promise<void>;
   beforeAll(async () => {
-    ({ app } = await createTestApp({ controllers: [SchemaProbeController] }));
+    ({ app, dropDatabase } = await createTestApp({ controllers: [SchemaProbeController] }));
   });
-  afterAll(async () => app.close());
+  afterAll(async () => {
+    await app.close();
+    await dropDatabase();
+  });
 
   it('strips phone and email from staff list responses (FR-114)', async () => {
     const response = await request(app.getHttpServer()).get('/v1/schema-probe').expect(200);

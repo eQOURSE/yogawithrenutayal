@@ -74,8 +74,8 @@ export class StaffManagementController {
     { status: 403, description: 'Permission denied' },
     { status: 409, description: 'Staff already exists' },
   )
-  invite(@Body() body: InviteDto) {
-    return this.service.invite(body);
+  invite(@Body() body: InviteDto, @Req() request?: { staff?: StaffPrincipal }) {
+    return this.service.invite(body, request?.staff);
   }
 
   @Patch(':id')

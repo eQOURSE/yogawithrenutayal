@@ -34,16 +34,25 @@ describe('StaffService (FR-110, FR-111)', () => {
         .mockResolvedValue({ uid: 'uid', signInProvider: 'password', emailVerified: true }),
     };
     const transaction = { run: jest.fn((fn: (session: object) => Promise<unknown>) => fn({})) };
+    const audit = { record: jest.fn() };
     return {
-      service: new StaffService(repository as never, identity as never, transaction as never, clock, {
-        STAFF_CSRF_SECRET: 'a'.repeat(32),
-      } as never),
+      service: new StaffService(
+        repository as never,
+        identity as never,
+        transaction as never,
+        clock,
+        {
+          STAFF_CSRF_SECRET: 'a'.repeat(32),
+        } as never,
+        audit as never,
+      ),
       repository,
       identity,
+      audit,
     };
   }
   it('supports password sign-in, /me and sign-out', async () => {
-    const { service, repository } = make();
+    const { service, repository, audit } = make();
     const cookie = jest.fn();
     const response = { cookie } as unknown as Response;
     const result = await service.signIn('token', response);
@@ -61,6 +70,11 @@ describe('StaffService (FR-110, FR-111)', () => {
       response,
     );
     expect(repository.updateSession).toHaveBeenCalled();
+    expect(audit.record).toHaveBeenCalledTimes(2);
+    expect(audit.record.mock.calls.map((call) => (call[0] as { action: string }).action)).toEqual([
+      'staff.sign_in',
+      'staff.sign_out',
+    ]);
   });
   it.each([
     ['custom', true, 'STAFF_SIGN_IN_METHOD_NOT_ALLOWED'],

@@ -6,7 +6,7 @@ export const REDACTED = '[Redacted]';
  * Field names that may carry PII or credentials (AGENTS.md §5). Matched at the top
  * level and up to three levels deep. Add new names here rather than at call sites.
  */
-const SENSITIVE_KEYS = [
+export const SENSITIVE_KEYS = [
   // identity
   'phone',
   'phoneNumber',
