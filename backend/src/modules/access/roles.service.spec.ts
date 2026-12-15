@@ -32,19 +32,36 @@ describe('RolesService (FR-109)', () => {
       service: new RolesService(repository as never, access as never, transaction as never, audit as never),
       repository,
       access,
+      audit,
     };
   }
 
   it('creates, lists, updates, archives and restores roles (FR-109)', async () => {
-    const { service, repository } = make();
+    const { service, repository, audit } = make();
     await expect(
       service.create({ name: 'Support', description: 'x', permissions: ['roles.manage'] }),
     ).resolves.toMatchObject({ name: 'Support' });
     await service.list('active');
     await service.update(id.toHexString(), { description: 'updated' });
     await service.archive(id.toHexString());
+    repository.findById.mockResolvedValueOnce({
+      _id: id,
+      name: 'Support',
+      description: 'updated',
+      permissions: ['roles.manage'],
+      status: 'archived',
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    });
     await service.restore(id.toHexString());
     expect(repository.update).toHaveBeenCalled();
+    expect(audit.record).toHaveBeenCalledTimes(4);
+    expect(audit.record.mock.calls.map(([event]) => event.action)).toEqual([
+      'role.create',
+      'role.update',
+      'role.archive',
+      'role.restore',
+    ]);
   });
 
   it('rejects duplicate names and edits to archived roles (FR-109)', async () => {

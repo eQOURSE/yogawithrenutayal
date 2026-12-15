@@ -1,11 +1,12 @@
 import { FixedClock } from '../../core/clock/clock';
 import { AppError } from '../../core/errors/app-error';
+import { ObjectId } from 'mongodb';
 import { AuditService } from './audit.service';
 
 describe('FR-115 audit service', () => {
   const validInput = () => ({
     action: 'staff.sign_in' as const,
-    actor: { type: 'staff' as const },
+    actor: { type: 'staff' as const, staffId: new ObjectId() },
     target: { type: 'staff', id: '1' },
     metadata: {},
   });
@@ -28,7 +29,12 @@ describe('FR-115 audit service', () => {
     const session = {} as never;
 
     await service.record(
-      { action: 'staff.sign_in', actor: { type: 'staff' }, target: { type: 'staff', id: '1' }, metadata: {} },
+      {
+        action: 'staff.sign_in',
+        actor: { type: 'staff', staffId: new ObjectId() },
+        target: { type: 'staff', id: '1' },
+        metadata: {},
+      },
       session,
     );
 
@@ -43,6 +49,20 @@ describe('FR-115 audit service', () => {
     await expect(
       service.record({ ...validInput(), action: 'not-an-audit-action' as never }, {} as never),
     ).rejects.toMatchObject({ code: 'AUDIT_EVENT_INVALID', status: 500 });
+  });
+
+  it.each([
+    ['unknown actor type', { type: 'admin' }],
+    ['staff actor without staffId', { type: 'staff' }],
+    ['staff actor with invalid staffId', { type: 'staff', staffId: 'not-an-object-id' }],
+    ['system actor with staffId', { type: 'system', staffId: new ObjectId() }],
+  ])('FR-115 rejects %s', async (_case, actor) => {
+    const service = serviceWith({ head: jest.fn(), insert: jest.fn(), advanceHead: jest.fn() });
+
+    await expect(service.record({ ...validInput(), actor } as never, {} as never)).rejects.toMatchObject({
+      code: 'AUDIT_EVENT_INVALID',
+      status: 500,
+    });
   });
 
   it('FR-115 rejects sensitive metadata keys case-insensitively', async () => {
