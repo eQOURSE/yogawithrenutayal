@@ -80,6 +80,8 @@ Status: ✅ done · 📝 brief ready · ⏳ not started · 🔒 gated
 | 15  | Suspension and blocking with reasons                                                                                     | 112, 113          |
 | 16  | OTP-confirmed deletion, 30-day recovery, idempotent purge                                                                | 007–011           |
 
+Task 11 is complete. Its exit checks cover transactional writes for all listed staff and role actions, bootstrap concurrency and rollback, hash-chain verification and tamper detection, restricted read access with filters and cursor paging, immutable routing/repository surfaces, migration idempotence, PII exclusion, and the full coverage gate.
+
 ### Phase 2: video and premieres (🔒 Phase 1)
 
 | #   | Task                                                                                                | FRs                              |
