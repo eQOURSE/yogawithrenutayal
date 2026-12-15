@@ -39,21 +39,27 @@ describe('FR-115, FR-116 and FR-117 audit proofs', () => {
     try {
       await auditMigration.up(testDatabase.db);
       const repository = new AuditRepository(testDatabase.db);
-      const originalAdvance = repository.advanceHead.bind(repository);
       let attempts = 0;
-      let conflictReturns = 0;
-      jest.spyOn(repository, 'advanceHead').mockImplementation(async (...args) => {
-        attempts += 1;
-        const advanced = await originalAdvance(...args);
-        if (!advanced) conflictReturns += 1;
-        return advanced;
+      let reads = 0;
+      let releaseReads!: () => void;
+      const allRead = new Promise<void>((resolve) => {
+        releaseReads = resolve;
+      });
+      const originalHead = repository.head.bind(repository);
+      jest.spyOn(repository, 'head').mockImplementation(async (session) => {
+        const head = await originalHead(session);
+        reads += 1;
+        if (reads === 10) releaseReads();
+        if (reads <= 10) await allRead;
+        return head;
       });
       const service = new AuditService(repository, new FixedClock('2026-01-01T00:00:00Z'));
       const runner = new TransactionRunner(testDatabase.client);
       await Promise.all(
         Array.from({ length: 10 }, (_, index) =>
-          runner.run((session) =>
-            service.record(
+          runner.run(async (session) => {
+            attempts += 1;
+            return service.record(
               {
                 action: 'staff.sign_in',
                 actor: { type: 'system' },
@@ -61,20 +67,24 @@ describe('FR-115, FR-116 and FR-117 audit proofs', () => {
                 metadata: { provider: 'phone' },
               },
               session,
-            ),
-          ),
+            );
+          }),
         ),
       );
       const events = await testDatabase.db
-        .collection<{ seq: number }>('audit_events')
+        .collection<{ seq: number; prevHash: string; hash: string }>('audit_events')
         .find()
         .sort({ seq: 1 })
         .toArray();
       expect(events.map((event) => event.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       expect(new Set(events.map((event) => event.seq)).size).toBe(10);
-      expect((await verifyAuditChain(testDatabase.db)).code).toBe(0);
-      expect(attempts - 10).toBeGreaterThanOrEqual(conflictReturns);
-      process.stdout.write(`AUDIT_TRANSACTION_RETRIES=${attempts - 10}\n`);
+      expect(events.map((event) => event.prevHash)).toEqual([
+        '0'.repeat(64),
+        ...events.slice(0, -1).map((event) => event.hash),
+      ]);
+      expect((await verifyAuditChain(testDatabase.db)).output).toMatch(/^OK:/);
+      expect(attempts).toBeGreaterThan(10);
+      process.stdout.write(`AUDIT_TRANSACTION_ATTEMPTS=${attempts}\n`);
     } finally {
       await testDatabase.drop();
     }

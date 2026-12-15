@@ -131,7 +131,7 @@ describe('FR-115 audit service', () => {
     ).rejects.toMatchObject({ code: 'AUDIT_EVENT_INVALID', status: 500 });
   });
 
-  it('FR-117 fails closed when the audit head is missing and rolls back the business transaction', async () => {
+  it('FR-117 maps a missing audit head to a 503 without writing an event', async () => {
     const repository = {
       head: jest.fn().mockResolvedValue(null),
       insert: jest.fn(),

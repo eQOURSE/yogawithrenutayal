@@ -23,6 +23,8 @@ describe('Task 11 audit read API (FR-116)', () => {
   const ownerToken = 'audit-owner-token';
   const ownerTokenFilters = 'audit-owner-token-filters';
   const ownerTokenLimits = 'audit-owner-token-limits';
+  const ownerTokenRollback = 'audit-owner-token-rollback';
+  const ownerReauthRollback = 'audit-owner-reauth-rollback';
   const readerToken = 'audit-reader-token';
   const outsiderToken = 'audit-outsider-token';
 
@@ -32,6 +34,8 @@ describe('Task 11 audit read API (FR-116)', () => {
       [ownerToken, 'audit-owner'],
       [ownerTokenFilters, 'audit-owner'],
       [ownerTokenLimits, 'audit-owner'],
+      [ownerTokenRollback, 'audit-owner'],
+      [ownerReauthRollback, 'audit-owner'],
       [readerToken, 'audit-reader'],
       [outsiderToken, 'audit-outsider'],
     ];
@@ -140,11 +144,18 @@ describe('Task 11 audit read API (FR-116)', () => {
   });
 
   async function cookie(token: string) {
+    return (await session(token)).cookie;
+  }
+
+  async function session(token: string) {
     const response = await request(app.getHttpServer())
       .post('/v1/admin/auth/sessions')
       .send({ idToken: token })
       .expect(201);
-    return response.headers['set-cookie']?.[0] ?? '';
+    return {
+      cookie: response.headers['set-cookie']?.[0] ?? '',
+      csrfToken: response.body.csrfToken as string,
+    };
   }
 
   it('FR-116 returns 403 without audit.read and 200 for Super Admin and audit.read role', async () => {
@@ -205,5 +216,25 @@ describe('Task 11 audit read API (FR-116)', () => {
       readerToken,
     ])
       expect(serialized).not.toContain(secret);
+  });
+
+  it('FR-115 fails closed and rolls back a real role create when the audit head is missing', async () => {
+    const currentSession = await session(ownerTokenRollback);
+    const db = app.get<Db>(MONGO_DB);
+    await db.collection<{ _id: string }>('audit_chain').deleteOne({ _id: 'head' });
+    const beforeEvents = await db.collection('audit_events').countDocuments();
+    const roleName = `Rollback ${new ObjectId().toHexString()}`;
+    const response = await request(app.getHttpServer())
+      .post('/v1/admin/roles')
+      .set('Cookie', currentSession.cookie)
+      .set('X-CSRF-Token', currentSession.csrfToken)
+      .set('X-Reauth-Token', ownerReauthRollback)
+      .send({ name: roleName, description: 'Rollback test', permissions: ['roles.manage'] });
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({
+      error: { code: 'AUDIT_CHAIN_UNAVAILABLE', message: 'Audit log unavailable' },
+    });
+    expect(await db.collection<{ name: string }>('roles').findOne({ name: roleName })).toBeNull();
+    expect(await db.collection('audit_events').countDocuments()).toBe(beforeEvents);
   });
 });
