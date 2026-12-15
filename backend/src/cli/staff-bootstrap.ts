@@ -18,8 +18,11 @@ export interface BootstrapInput {
 }
 
 export interface BootstrapAccounts {
-  countDocuments(filter: Record<string, unknown>): Promise<number>;
-  findOne(filter: Record<string, unknown>): Promise<{ _id: ObjectId } | null>;
+  countDocuments(filter: Record<string, unknown>, options?: { session?: ClientSession }): Promise<number>;
+  findOne(
+    filter: Record<string, unknown>,
+    options?: { session?: ClientSession },
+  ): Promise<{ _id: ObjectId } | null>;
   updateOne(
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
@@ -117,7 +120,9 @@ export async function bootstrapStaffWithDeps(input: BootstrapInput, deps: Bootst
     });
   const now = deps.now ?? new SystemClock().now();
   return deps.transaction.run(async (session) => {
-    const existing = await deps.accounts.findOne({ firebaseUid: user.uid });
+    if ((await deps.accounts.countDocuments({ isSuperAdmin: true }, { session })) > 0)
+      throw new Error('A Super Admin already exists');
+    const existing = await deps.accounts.findOne({ firebaseUid: user.uid }, { session });
     const id = existing?._id ?? new ObjectId();
     await deps.accounts.updateOne(
       { _id: id },

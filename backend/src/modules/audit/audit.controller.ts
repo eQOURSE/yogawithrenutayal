@@ -1,8 +1,10 @@
 import { Controller, Get, HttpStatus, Query } from '@nestjs/common';
+import { ObjectId } from 'mongodb';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 import { z } from 'zod';
 import { RequirePermission } from '../access/access.decorators';
 import { ApiErrorResponses } from '../../core/errors/error-response';
+import { AppError } from '../../core/errors/app-error';
 import { AuditRepository } from './audit.repository';
 
 export const QuerySchema = z.object({
@@ -42,20 +44,41 @@ export class AuditController {
     { status: 403, description: 'Permission denied' },
   )
   async list(@Query() query: z.infer<typeof QuerySchema>) {
+    const parsedQuery = QuerySchema.safeParse(query);
+    if (!parsedQuery.success)
+      throw new AppError('VALIDATION_FAILED', 'Invalid query', HttpStatus.BAD_REQUEST);
+    query = parsedQuery.data;
     const filter: Record<string, unknown> = {};
     if (query.action) filter.action = query.action;
     if (query.targetType) filter['target.type'] = query.targetType;
     if (query.targetId) filter['target.id'] = query.targetId;
-    if (query.actorStaffId) filter['actor.staffId'] = query.actorStaffId;
+    if (query.actorStaffId) {
+      if (!ObjectId.isValid(query.actorStaffId))
+        throw new AppError('VALIDATION_FAILED', 'Invalid query', HttpStatus.BAD_REQUEST);
+      filter['actor.staffId'] = new ObjectId(query.actorStaffId);
+    }
+    if (query.from || query.to) {
+      filter.at = {
+        ...(query.from ? { $gte: new Date(query.from) } : {}),
+        ...(query.to ? { $lte: new Date(query.to) } : {}),
+      };
+    }
     const cursor = query.cursor ? Number(query.cursor) : undefined;
-    if (query.cursor && (!Number.isSafeInteger(cursor) || cursor! <= 0)) throw new Error('VALIDATION_FAILED');
+    if (query.cursor && (!Number.isSafeInteger(cursor) || cursor! <= 0))
+      throw new AppError('VALIDATION_FAILED', 'Invalid query', HttpStatus.BAD_REQUEST);
     const rows = await this.repository.page(filter, query.limit, cursor);
     const hasMore = rows.length > query.limit;
-    const items = rows
-      .slice(0, query.limit)
-      .map(({ _id, ...row }) => ({ ...row, id: String(_id), at: (row.at as Date).toISOString() })) as Array<
-      z.infer<typeof ItemSchema>
-    >;
+    const items = rows.slice(0, query.limit).map(({ _id, ...row }) => ({
+      ...row,
+      id: String(_id),
+      at: (row.at as Date).toISOString(),
+      actor: {
+        ...((row.actor as Record<string, unknown>) ?? {}),
+        ...((row.actor as { staffId?: ObjectId }).staffId instanceof ObjectId
+          ? { staffId: (row.actor as { staffId: ObjectId }).staffId.toHexString() }
+          : {}),
+      },
+    })) as Array<z.infer<typeof ItemSchema>>;
     return {
       items,
       ...(hasMore && items.length ? { nextCursor: String(items[items.length - 1]!.seq) } : {}),
