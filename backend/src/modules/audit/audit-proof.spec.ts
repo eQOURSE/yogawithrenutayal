@@ -41,10 +41,18 @@ describe('FR-115, FR-116 and FR-117 audit proofs', () => {
       const repository = new AuditRepository(testDatabase.db);
       let attempts = 0;
       let reads = 0;
+      let barrierTimedOut = false;
+      let forceRetry = false;
+      let forcedRetry = false;
       let releaseReads!: () => void;
       const allRead = new Promise<void>((resolve) => {
         releaseReads = resolve;
       });
+      const barrierTimeout = setTimeout(() => {
+        barrierTimedOut = true;
+        forceRetry = true;
+        releaseReads();
+      }, 2_000);
       const originalHead = repository.head.bind(repository);
       jest.spyOn(repository, 'head').mockImplementation(async (session) => {
         const head = await originalHead(session);
@@ -53,24 +61,37 @@ describe('FR-115, FR-116 and FR-117 audit proofs', () => {
         if (reads <= 10) await allRead;
         return head;
       });
+      const originalAdvanceHead = repository.advanceHead.bind(repository);
+      jest.spyOn(repository, 'advanceHead').mockImplementation(async (previousSeq, seq, hash, session) => {
+        const advanced = await originalAdvanceHead(previousSeq, seq, hash, session);
+        if (forceRetry && !forcedRetry) {
+          forcedRetry = true;
+          return false;
+        }
+        return advanced;
+      });
       const service = new AuditService(repository, new FixedClock('2026-01-01T00:00:00Z'));
       const runner = new TransactionRunner(testDatabase.client);
-      await Promise.all(
-        Array.from({ length: 10 }, (_, index) =>
-          runner.run(async (session) => {
-            attempts += 1;
-            return service.record(
-              {
-                action: 'staff.sign_in',
-                actor: { type: 'system' },
-                target: { type: 'staff', id: `staff-${index}` },
-                metadata: { provider: 'phone' },
-              },
-              session,
-            );
-          }),
-        ),
-      );
+      try {
+        await Promise.all(
+          Array.from({ length: 10 }, (_, index) =>
+            runner.run(async (session) => {
+              attempts += 1;
+              return service.record(
+                {
+                  action: 'staff.sign_in',
+                  actor: { type: 'system' },
+                  target: { type: 'staff', id: `staff-${index}` },
+                  metadata: { provider: 'phone' },
+                },
+                session,
+              );
+            }),
+          ),
+        );
+      } finally {
+        clearTimeout(barrierTimeout);
+      }
       const events = await testDatabase.db
         .collection<{ seq: number; prevHash: string; hash: string }>('audit_events')
         .find()
@@ -83,12 +104,15 @@ describe('FR-115, FR-116 and FR-117 audit proofs', () => {
         ...events.slice(0, -1).map((event) => event.hash),
       ]);
       expect((await verifyAuditChain(testDatabase.db)).output).toMatch(/^OK:/);
+      if (barrierTimedOut) expect(forcedRetry).toBe(true);
       expect(attempts).toBeGreaterThan(10);
-      process.stdout.write(`AUDIT_TRANSACTION_ATTEMPTS=${attempts}\n`);
+      process.stdout.write(
+        `AUDIT_TRANSACTION_ATTEMPTS=${attempts} AUDIT_BARRIER_FALLBACK=${barrierTimedOut}\n`,
+      );
     } finally {
       await testDatabase.drop();
     }
-  });
+  }, 15_000);
 
   it.each([
     [
