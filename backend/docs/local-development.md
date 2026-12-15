@@ -126,3 +126,31 @@ Manual demo checklist:
 5. In a disposable test database, change one character in an `audit_events.metadata` value, a hash, a sequence, delete an event, or change the chain head. Run the verifier and expect `BROKEN at seq <n>` without event metadata in the output; restore the test database afterward.
 
 Audit events are retained permanently and become anonymised when referenced account data is purged.
+
+## FAQs and policies (Task 12)
+
+Use a disposable dev or test database. The seed refuses to run in other environments and is safe to repeat; it creates placeholder text only, not legal policy copy:
+
+```powershell
+npm run migrate:up
+npm run dev:seed-content
+```
+
+Start the API and check the public content routes:
+
+```powershell
+npm run start:api
+curl.exe -i http://127.0.0.1:<PORT>/v1/faqs
+curl.exe -i http://127.0.0.1:<PORT>/v1/policies/current
+curl.exe -i http://127.0.0.1:<PORT>/v1/policies/terms/current
+```
+
+For admin changes, sign in as a Super Admin or a staff role with `content.manage`, and send the Secure session cookie plus the CSRF token. Mutating routes also require the fresh re-authentication token:
+
+```powershell
+curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://127.0.0.1:<PORT>/v1/admin/faq-categories
+curl.exe -i -X POST -H "Cookie: __Host-staff_sid=<cookie>" -H "X-CSRF-Token: <csrfToken>" -H "X-Reauth-Token: <reauthToken>" -H "Content-Type: application/json" -d '{"name":"Practice","order":1}' http://127.0.0.1:<PORT>/v1/admin/faq-categories
+curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://127.0.0.1:<PORT>/v1/admin/policies
+```
+
+Published policy versions cannot be edited. Create or update a draft, then publish it; public reads expose the published body and version only. Check the resulting immutable audit entries with `npm run audit:verify`. Do not put phone numbers, email addresses, display names, tokens, or policy/FAQ text in audit metadata.

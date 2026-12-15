@@ -1,4 +1,4 @@
-# Backend handoff: Task 11 complete
+# Backend handoff: Task 12 complete
 
 All backend sources are listed in [README.md](README.md). Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
 
@@ -26,6 +26,10 @@ Tasks 1–6a landed in `develop` through PR #5. Task 8 and Task 9 remain feature
 | 11. Immutable audit log                         | `feature/FR-115-audit-log`                 | `7d09a75` + Step 5 docs commit                |
 
 Task 11 completed with 257 unit tests and 38 API tests (295 combined coverage tests). Combined coverage is 96.51% statements, 88.95% branches, 95.41% functions and 98.08% lines; audit coverage is 97.48% statements, 91.18% branches, 92.00% functions and 97.48% lines. Lint, typecheck, OpenAPI drift, full-history Gitleaks scanning and all test gates pass locally.
+
+Task 12 adds the content module for FR-128–FR-131 and FR-006. Public FAQ and policy reads are cached for five minutes and rate-limited; admin mutations require `content.manage`, CSRF, fresh re-authentication, and transactional audit records whose metadata contains no policy or FAQ text. Migration 0006 creates the category, FAQ, and policy-document collections with unique draft/current constraints. Published policy versions are immutable; new drafts are required for changes. The development seed creates two categories, four FAQs, and five placeholder policy documents and is safe to rerun only in dev/test.
+
+The Task 12 check run is 60 suites and 320 tests. Global coverage is 96.62% statements, 89.51% branches, 96.16% functions and 98.41% lines; the content-folder threshold is at least 90% for all four metrics. The required Phase 0 decision remains open for policy re-acceptance; the service contains a TODO and does not guess behavior.
 
 ### Stack (exact pinned versions in `package.json`)
 
@@ -117,6 +121,7 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 - **Task 6a:** shared error response contract, MongoDB 8.0.40 pin, always-reporting `backend-ci`, branch coverage headroom and Atlas local-development guide are implemented.
 - **Task 10:** roles, permission enforcement, deny-by-default route boot check and staff management are implemented.
 - **Task 11 ✅:** audit events use `AuditService.record` inside the caller transaction. The `AuditAction` list is limited to staff bootstrap/sign-in/sign-out, role create/update/archive/restore, and staff invite/update/disable/enable; later tasks add their own actions. Metadata contains ids and flags only, never PII or tokens. Reads require `audit.read`; there is no update or delete repository/API path. `npm run audit:verify` checks sequence, links, hashes and the chain head. Concurrency proof exercises 10 writers with 45 transaction callback attempts and verifies a gap-free chain; missing audit heads fail closed and roll back the business write.
+- **Task 12 ✅:** content actions use `AuditService.record` inside the caller transaction. FAQ categories and entries have active/draft/published/archived lifecycle controls; policy documents use immutable published versions and a single draft per type. Public routes expose only published content. `npm run dev:seed-content` is the repeatable dev/test seed. Policy re-acceptance is intentionally deferred to the unresolved Phase 0 decision.
 - **Task 7 Atlas role:** API/jobs users need insert/find on `audit_events`, find/update on `audit_chain`, and no update/remove/drop on `audit_events`; migrations use the separate migrator user.
 - **Task 16 retention:** audit events are permanent and are not purged; referenced account ids become anonymised when personal data is purged.
 - **Task 26 onward (payments):** the provider is final: Paytm Payment Gateway with the client's Paytm Business account (`docs/decisions/payments-paytm.md`). `AGENTS.md` and `docs/spec.md` are aligned.
