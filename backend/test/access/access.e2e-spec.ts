@@ -23,6 +23,7 @@ class ReviewProbeController {
 
 describe('Task 10 access and staff management (FR-109, FR-114, FR-116)', () => {
   let app: INestApplication;
+  let dropDatabase: () => Promise<void>;
   let fake: FakeIdentityVerifier;
   const clock = new FixedClock('2026-12-12T00:00:00.000Z');
   const uid = `owner-${new ObjectId().toHexString()}`;
@@ -49,7 +50,7 @@ describe('Task 10 access and staff management (FR-109, FR-114, FR-116)', () => {
       issuedAt: now,
       expiresAt: new Date(now.getTime() + 3600000),
     });
-    ({ app } = await createTestApp({
+    ({ app, dropDatabase } = await createTestApp({
       controllers: [ReviewProbeController],
       config: { MONGODB_URI: mongoTestUri(), MONGODB_DB: uniqueDbName('access') },
       override: (builder) =>
@@ -99,7 +100,10 @@ describe('Task 10 access and staff management (FR-109, FR-114, FR-116)', () => {
     });
   });
 
-  afterAll(async () => app.close());
+  afterAll(async () => {
+    await app.close();
+    await dropDatabase();
+  });
 
   it('lists the permission catalogue and returns sorted Super Admin permissions (FR-109, FR-116)', async () => {
     const agent = request.agent(app.getHttpServer());

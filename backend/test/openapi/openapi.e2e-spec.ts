@@ -14,13 +14,17 @@ function loadOpenApi() {
 
 describe('OpenAPI contract (foundation)', () => {
   let app: INestApplication;
+  let dropDatabase: () => Promise<void>;
   const build = () => loadOpenApi().buildOpenApiDocument(app);
 
   beforeAll(async () => {
-    ({ app } = await createTestApp());
+    ({ app, dropDatabase } = await createTestApp());
   });
 
-  afterAll(async () => app?.close());
+  afterAll(async () => {
+    await app?.close();
+    await dropDatabase?.();
+  });
 
   it('uses OpenAPI 3 and the API title and package version', () => {
     const document = build();

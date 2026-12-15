@@ -11,13 +11,14 @@ import { mongoTestUri, uniqueDbName } from '../support/mongo';
 
 describe('Staff sessions (FR-110, FR-111, FR-114)', () => {
   let app: INestApplication;
+  let dropDatabase: () => Promise<void>;
   let fake: FakeIdentityVerifier;
   const now = new FixedClock('2026-12-12T00:00:00.000Z');
   const uid = `staff-${new ObjectId().toHexString()}`;
   const token = `staff-token-${new ObjectId().toHexString()}`;
 
   beforeAll(async () => {
-    ({ app } = await createTestApp({
+    ({ app, dropDatabase } = await createTestApp({
       config: { MONGODB_URI: mongoTestUri(), MONGODB_DB: uniqueDbName('staff') },
       override: (builder) => {
         fake = new FakeIdentityVerifier();
@@ -54,6 +55,7 @@ describe('Staff sessions (FR-110, FR-111, FR-114)', () => {
 
   afterAll(async () => {
     await app.close();
+    await dropDatabase();
   });
 
   it('exchanges an OTP token for a secure session and reads /me (FR-110)', async () => {

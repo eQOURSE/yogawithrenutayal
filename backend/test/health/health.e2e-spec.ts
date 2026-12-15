@@ -5,14 +5,18 @@ import { createTestApp } from '../support/create-test-app';
 
 describe('Health (foundation)', () => {
   let app: INestApplication;
+  let dropDatabase: () => Promise<void>;
   const clock = new FixedClock('2026-12-10T00:30:00.000Z');
 
   beforeAll(async () => {
-    ({ app } = await createTestApp({ override: (b) => b.overrideProvider(Clock).useValue(clock) }));
+    ({ app, dropDatabase } = await createTestApp({
+      override: (b) => b.overrideProvider(Clock).useValue(clock),
+    }));
   });
 
   afterAll(async () => {
     await app.close();
+    await dropDatabase();
   });
 
   it('GET /v1/health/live returns 200 with status ok and the injected server time', async () => {
