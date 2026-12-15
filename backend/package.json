@@ -36,6 +36,7 @@
     "staff:bootstrap": "ts-node --transpile-only src/cli/staff-bootstrap.ts",
     "dev:staff-token": "ts-node --transpile-only scripts/dev/staff-token.ts",
     "dev:staff-demo": "ts-node --transpile-only scripts/dev/staff-demo.ts",
+    "dev:seed-content": "ts-node --transpile-only scripts/dev/seed-content.ts",
     "audit:verify": "ts-node --transpile-only src/cli/audit-verify.ts"
   },
   "dependencies": {
