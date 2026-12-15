@@ -13,7 +13,9 @@ export class AuditRepository {
     this.chain = db.collection<{ _id: 'head'; seq: number; hash: string }>('audit_chain');
   }
   async isAvailable(): Promise<boolean> {
-    return (await this.db.listCollections({ name: 'audit_events' }).toArray()).length > 0;
+    const events = (await this.db.listCollections({ name: 'audit_events' }).toArray()).length > 0;
+    const head = (await this.db.listCollections({ name: 'audit_chain' }).toArray()).length > 0;
+    return events && head && (await this.chain.countDocuments({ _id: 'head' })) > 0;
   }
   head(session: ClientSession) {
     return this.chain

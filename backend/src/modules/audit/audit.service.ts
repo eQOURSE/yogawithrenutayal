@@ -1,8 +1,11 @@
+import { Inject } from '@nestjs/common';
 import type { ClientSession } from 'mongodb';
 import type { Clock } from '../../core/clock/clock';
+import { Clock as ClockToken } from '../../core/clock/clock';
 import type { AuditAction } from './audit-actions';
 import { SENSITIVE_KEYS } from '../../core/logging/redaction';
 import { computeHash } from './audit-hash';
+import { AuditRepository as AuditRepositoryImpl } from './audit.repository';
 
 export interface AuditRepository {
   isAvailable?(): Promise<boolean>;
@@ -21,12 +24,12 @@ export interface AuditRecordInput {
 
 export class AuditService {
   constructor(
-    private readonly repository: AuditRepository,
-    private readonly clock: Clock,
+    @Inject(AuditRepositoryImpl) private readonly repository: AuditRepository,
+    @Inject(ClockToken) private readonly clock: Clock,
   ) {}
 
   isAvailable(): Promise<boolean> {
-    return this.repository.isAvailable?.() ?? Promise.resolve(true);
+    return (this.repository.isAvailable?.() ?? Promise.resolve(true)).catch(() => false);
   }
 
   async record(input: AuditRecordInput, session: ClientSession): Promise<void> {

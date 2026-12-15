@@ -1,4 +1,6 @@
-import { Body, Controller, Get, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpStatus, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import type { Request } from 'express';
+import type { StaffPrincipal } from '../staff/staff.types';
 import { ApiTags } from '@nestjs/swagger';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 import { z } from 'zod';
@@ -62,8 +64,8 @@ export class RolesController {
     { status: 403, description: 'Permission denied' },
     { status: 409, description: 'Role name conflict' },
   )
-  create(@Body() body: RoleInputDto) {
-    return this.service.create(body);
+  create(@Body() body: RoleInputDto, @Req() request?: Request & { staff?: StaffPrincipal }) {
+    return this.service.create(body, request?.staff);
   }
 
   @Patch('roles/:id')
@@ -74,8 +76,12 @@ export class RolesController {
     { status: 403, description: 'Permission denied' },
     { status: 404, description: 'Role not found' },
   )
-  update(@Param('id') id: string, @Body() body: RoleUpdateDto) {
-    return this.service.update(id, body);
+  update(
+    @Param('id') id: string,
+    @Body() body: RoleUpdateDto,
+    @Req() request?: Request & { staff?: StaffPrincipal },
+  ) {
+    return this.service.update(id, body, request?.staff);
   }
 
   @Post('roles/:id/archive')
@@ -83,8 +89,8 @@ export class RolesController {
   @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: RoleResponseDto })
   @ApiErrorResponses({ status: 403, description: 'Permission denied' })
-  archive(@Param('id') id: string) {
-    return this.service.archive(id);
+  archive(@Param('id') id: string, @Req() request?: Request & { staff?: StaffPrincipal }) {
+    return this.service.archive(id, request?.staff);
   }
 
   @Post('roles/:id/restore')
@@ -92,7 +98,7 @@ export class RolesController {
   @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: RoleResponseDto })
   @ApiErrorResponses({ status: 403, description: 'Permission denied' })
-  restore(@Param('id') id: string) {
-    return this.service.restore(id);
+  restore(@Param('id') id: string, @Req() request?: Request & { staff?: StaffPrincipal }) {
+    return this.service.restore(id, request?.staff);
   }
 }

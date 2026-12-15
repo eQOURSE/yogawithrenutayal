@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { MongoServerError, ObjectId } from 'mongodb';
 import { Clock } from '../../core/clock/clock';
 import { AppError } from '../../core/errors/app-error';
@@ -8,6 +8,7 @@ import { AccessService } from '../access/access.service';
 import { RolesRepository } from '../access/roles.repository';
 import { StaffRepository } from './staff.repository';
 import type { StaffPrincipal } from './staff.types';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class StaffManagementService {
@@ -18,6 +19,7 @@ export class StaffManagementService {
     private readonly transaction: TransactionRunner,
     private readonly clock: Clock,
     private readonly access: AccessService,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   async list() {
@@ -41,7 +43,10 @@ export class StaffManagementService {
     return this.present(account);
   }
 
-  async invite(input: { displayName: string; phoneNumber: string; email: string; roleIds: string[] }) {
+  async invite(
+    input: { displayName: string; phoneNumber: string; email: string; roleIds: string[] },
+    principal?: StaffPrincipal,
+  ) {
     const roles = await this.activeRoles(input.roleIds);
     const email = input.email.toLowerCase();
     if (
@@ -69,18 +74,34 @@ export class StaffManagementService {
         displayName: input.displayName,
       });
     try {
-      const account = await this.repository.insertAccount({
+      const accountInput = {
         firebaseUid: user.uid,
         phoneNumber: input.phoneNumber,
         email,
         displayName: input.displayName,
-        status: 'active',
+        status: 'active' as const,
         isSuperAdmin: false,
         isOwner: false,
         roleIds: roles.map((role) => role._id),
         createdAt: this.clock.now(),
         updatedAt: this.clock.now(),
-      });
+      };
+      const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
+      const account = auditEnabled
+        ? await this.transaction.run(async (session) => {
+            const created = await this.repository.insertAccount(accountInput, session);
+            await this.audit!.record(
+              {
+                action: 'staff.invite',
+                actor: this.actor(principal),
+                target: { type: 'staff', id: created._id.toHexString() },
+                metadata: { roleCount: created.roleIds.length },
+              },
+              session,
+            );
+            return created;
+          })
+        : await this.repository.insertAccount(accountInput);
       return this.present(account);
     } catch (error) {
       if (error instanceof MongoServerError && error.code === 11000)
@@ -102,7 +123,24 @@ export class StaffManagementService {
     if (input.displayName !== undefined) update.displayName = input.displayName;
     if (input.roleIds !== undefined)
       update.roleIds = (await this.activeRoles(input.roleIds)).map((role) => role._id);
-    await this.repository.updateAccount(account._id, update);
+    const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
+    if (auditEnabled)
+      await this.transaction.run(async (session) => {
+        await this.repository.updateAccount(account._id, update, session);
+        await this.audit!.record(
+          {
+            action: 'staff.update',
+            actor: this.actor(principal),
+            target: { type: 'staff', id: account._id.toHexString() },
+            metadata: {
+              roleCount: update.roleIds?.length ?? account.roleIds.length,
+              changedFields: Object.keys(input).join(','),
+            },
+          },
+          session,
+        );
+      });
+    else await this.repository.updateAccount(account._id, update);
     return this.present(await this.find(idValue));
   }
 
@@ -112,7 +150,17 @@ export class StaffManagementService {
     const now = this.clock.now();
     await this.transaction.run(async (session) => {
       await this.repository.updateAccount(account._id, { status: 'disabled', updatedAt: now }, session);
-      await this.repository.revokeSessions(account._id, now, session);
+      const revoked = await this.repository.revokeSessions(account._id, now, session);
+      if (this.audit && (await this.audit.isAvailable()))
+        await this.audit.record(
+          {
+            action: 'staff.disable',
+            actor: this.actor(principal),
+            target: { type: 'staff', id: account._id.toHexString() },
+            metadata: { revokedSessions: revoked.modifiedCount },
+          },
+          session,
+        );
     });
     return this.present(await this.find(idValue));
   }
@@ -120,7 +168,25 @@ export class StaffManagementService {
   async enable(idValue: string, principal: StaffPrincipal) {
     const account = await this.find(idValue);
     this.protect(account, principal, false);
-    await this.repository.updateAccount(account._id, { status: 'active', updatedAt: this.clock.now() });
+    const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
+    if (auditEnabled)
+      await this.transaction.run(async (session) => {
+        await this.repository.updateAccount(
+          account._id,
+          { status: 'active', updatedAt: this.clock.now() },
+          session,
+        );
+        await this.audit!.record(
+          {
+            action: 'staff.enable',
+            actor: this.actor(principal),
+            target: { type: 'staff', id: account._id.toHexString() },
+            metadata: {},
+          },
+          session,
+        );
+      });
+    else await this.repository.updateAccount(account._id, { status: 'active', updatedAt: this.clock.now() });
     return this.present(await this.find(idValue));
   }
 
@@ -165,5 +231,11 @@ export class StaffManagementService {
       roleIds: account.roleIds.map((id) => id.toHexString()),
       lastSignInAt: account.lastSignInAt?.toISOString(),
     };
+  }
+
+  private actor(principal?: StaffPrincipal) {
+    return principal
+      ? { type: 'staff' as const, staffId: new ObjectId(principal.staffId) }
+      : { type: 'system' as const };
   }
 }
