@@ -26,7 +26,13 @@ describe('RolesService (FR-109)', () => {
       parseRoleId: jest.fn().mockReturnValue(id),
       now: jest.fn().mockReturnValue(new Date('2026-01-01T00:00:00Z')),
     };
-    return { service: new RolesService(repository as never, access as never), repository, access };
+    const transaction = { run: jest.fn((fn: (session: object) => Promise<unknown>) => fn({})) };
+    const audit = { record: jest.fn() };
+    return {
+      service: new RolesService(repository as never, access as never, transaction as never, audit as never),
+      repository,
+      access,
+    };
   }
 
   it('creates, lists, updates, archives and restores roles (FR-109)', async () => {

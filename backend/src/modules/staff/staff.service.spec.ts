@@ -35,9 +35,16 @@ describe('StaffService (FR-110, FR-111)', () => {
     };
     const transaction = { run: jest.fn((fn: (session: object) => Promise<unknown>) => fn({})) };
     return {
-      service: new StaffService(repository as never, identity as never, transaction as never, clock, {
-        STAFF_CSRF_SECRET: 'a'.repeat(32),
-      } as never),
+      service: new StaffService(
+        repository as never,
+        identity as never,
+        transaction as never,
+        clock,
+        {
+          STAFF_CSRF_SECRET: 'a'.repeat(32),
+        } as never,
+        { record: jest.fn() } as never,
+      ),
       repository,
       identity,
     };

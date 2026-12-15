@@ -9,6 +9,7 @@ describe('staff management (FR-114)', () => {
       {} as never,
       {} as never,
       {} as never,
+      { record: jest.fn() } as never,
       {} as never,
       {} as never,
     );
@@ -37,7 +38,7 @@ describe('staff management (FR-114)', () => {
       list: jest.fn().mockResolvedValue([account]),
       insertAccount: jest.fn().mockResolvedValue(account),
       updateAccount: jest.fn(),
-      revokeSessions: jest.fn(),
+      revokeSessions: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
     };
     const roles = { findByIds: jest.fn().mockResolvedValue([]) };
     const firebase = {
@@ -56,6 +57,7 @@ describe('staff management (FR-114)', () => {
       transaction as never,
       clock,
       access as never,
+      { record: jest.fn() } as never,
     );
     await expect(
       service.invite({
@@ -69,17 +71,17 @@ describe('staff management (FR-114)', () => {
     await service.detail(id.toHexString());
     await service.update(
       id.toHexString(),
-      { staffId: 'actor', sessionId: 's', isOwner: false, isSuperAdmin: false },
+      { staffId: new ObjectId().toHexString(), sessionId: 's', isOwner: false, isSuperAdmin: false },
       { displayName: 'New' },
     );
     await service.disable(id.toHexString(), {
-      staffId: 'actor',
+      staffId: new ObjectId().toHexString(),
       sessionId: 's',
       isOwner: false,
       isSuperAdmin: false,
     });
     await service.enable(id.toHexString(), {
-      staffId: 'actor',
+      staffId: new ObjectId().toHexString(),
       sessionId: 's',
       isOwner: false,
       isSuperAdmin: false,
@@ -101,6 +103,7 @@ describe('staff management (FR-114)', () => {
       {} as never,
       { now: jest.fn() },
       { parseRoleId: jest.fn() } as never,
+      { record: jest.fn() } as never,
     );
     await expect(
       service.invite({
@@ -112,7 +115,7 @@ describe('staff management (FR-114)', () => {
     ).rejects.toMatchObject({ code: 'STAFF_ALREADY_EXISTS' });
     await expect(
       service.disable(id.toHexString(), {
-        staffId: 'actor',
+        staffId: new ObjectId().toHexString(),
         sessionId: 's',
         isOwner: false,
         isSuperAdmin: false,
@@ -142,7 +145,7 @@ describe('staff management (FR-114)', () => {
       list: jest.fn().mockResolvedValue([]),
       insertAccount: jest.fn(),
       updateAccount: jest.fn(),
-      revokeSessions: jest.fn(),
+      revokeSessions: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
     };
     const roles = { findByIds: jest.fn().mockResolvedValue([]) };
     const firebase = {
@@ -156,9 +159,10 @@ describe('staff management (FR-114)', () => {
       repository as unknown as StaffRepository,
       roles as never,
       firebase,
-      { run: jest.fn() } as never,
+      { run: jest.fn(async (fn: (session: object) => Promise<unknown>) => fn({})) } as never,
       { now: jest.fn().mockReturnValue(new Date('2026-01-01T00:00:00Z')) },
       access as never,
+      { record: jest.fn() } as never,
     );
     await expect(
       service.invite({
@@ -227,7 +231,7 @@ describe('staff management (FR-114)', () => {
       list: jest.fn().mockResolvedValue([]),
       insertAccount: jest.fn().mockRejectedValue(new MongoServerError({ message: 'duplicate', code: 11000 })),
       updateAccount: jest.fn(),
-      revokeSessions: jest.fn(),
+      revokeSessions: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
     };
     const roles = { findByIds: jest.fn().mockResolvedValue([{ _id: new ObjectId(), status: 'active' }]) };
     const firebase = {
@@ -241,9 +245,10 @@ describe('staff management (FR-114)', () => {
       repository as unknown as StaffRepository,
       roles as never,
       firebase,
-      { run: jest.fn() } as never,
+      { run: jest.fn(async (fn: (session: object) => Promise<unknown>) => fn({})) } as never,
       { now: jest.fn().mockReturnValue(new Date('2026-01-01T00:00:00Z')) },
       access as never,
+      { record: jest.fn() } as never,
     );
     await expect(
       service.invite({
@@ -286,7 +291,7 @@ describe('staff management (FR-114)', () => {
       list: jest.fn().mockResolvedValue([]),
       insertAccount: jest.fn().mockResolvedValue(account),
       updateAccount: jest.fn(),
-      revokeSessions: jest.fn(),
+      revokeSessions: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
     };
     const roles = { findByIds: jest.fn().mockResolvedValue([{ _id: new ObjectId(), status: 'active' }]) };
     const firebase = {
@@ -302,9 +307,10 @@ describe('staff management (FR-114)', () => {
       repository as unknown as StaffRepository,
       roles as never,
       firebase,
-      { run: jest.fn() } as never,
+      { run: jest.fn(async (fn: (session: object) => Promise<unknown>) => fn({})) } as never,
       { now: jest.fn().mockReturnValue(new Date('2026-01-01T00:00:00Z')) },
       access as never,
+      { record: jest.fn() } as never,
     );
     await expect(
       service.invite({
@@ -317,7 +323,7 @@ describe('staff management (FR-114)', () => {
     expect(firebase.updateUser).not.toHaveBeenCalled();
     await service.update(
       id.toHexString(),
-      { staffId: 'actor', sessionId: 's', isOwner: false, isSuperAdmin: false },
+      { staffId: new ObjectId().toHexString(), sessionId: 's', isOwner: false, isSuperAdmin: false },
       { roleIds: ['507f1f77bcf86cd799439011'] },
     );
     repository.findById.mockResolvedValueOnce(undefined);
