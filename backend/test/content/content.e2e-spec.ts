@@ -9,7 +9,11 @@ describe('Task 12 FAQs and policies (FR-128, FR-129, FR-130, FR-131)', () => {
 
   beforeAll(async () => {
     testApp = await createTestApp({
-      config: { MONGODB_URI: mongoTestUri(), MONGODB_DB: uniqueDbName('content-public') },
+      config: {
+        MONGODB_URI: mongoTestUri(),
+        MONGODB_DB: uniqueDbName('content-public'),
+        TRUST_PROXY_HOPS: 1,
+      },
     });
     app = testApp.app;
   });
@@ -39,9 +43,10 @@ describe('Task 12 FAQs and policies (FR-128, FR-129, FR-130, FR-131)', () => {
   });
 
   it('FR-129 applies the public route-group rate limit', async () => {
+    const clientIp = '10.0.0.99';
     for (let index = 0; index < 60; index += 1)
-      await request(app.getHttpServer()).get('/v1/faqs').expect(200);
-    await request(app.getHttpServer()).get('/v1/faqs').expect(429);
+      await request(app.getHttpServer()).get('/v1/faqs').set('X-Forwarded-For', clientIp).expect(200);
+    await request(app.getHttpServer()).get('/v1/faqs').set('X-Forwarded-For', clientIp).expect(429);
   });
 
   it.each([

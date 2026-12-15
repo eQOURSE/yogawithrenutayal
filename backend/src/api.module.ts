@@ -11,6 +11,7 @@ import { RateLimitModule } from './core/http/rate-limit/rate-limit.module';
 import { StaffModule } from './modules/staff/staff.module';
 import { AccessModule } from './modules/access/access.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { ContentModule } from './modules/content/content.module';
 
 /** Root module for the REST API process (main.api.ts). */
 @Module({
@@ -26,6 +27,7 @@ import { AuditModule } from './modules/audit/audit.module';
     StaffModule,
     AccessModule,
     AuditModule,
+    ContentModule,
     JobsCoreModule,
   ],
 })

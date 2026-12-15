@@ -44,5 +44,31 @@ describe('FR-130 migration 0006 content', () => {
     const before = await testDatabase.db.collection('policy_documents').indexes();
     await expect(runner.up()).resolves.toEqual([]);
     await expect(testDatabase.db.collection('policy_documents').indexes()).resolves.toEqual(before);
+
+    await expect(runner.down()).resolves.toContain('0006');
+    await expect(runner.down()).resolves.toContain('0005');
+  });
+
+  it('FR-130 treats already-existing content collections as idempotent', async () => {
+    const indexes = { createIndex: jest.fn().mockResolvedValue('index') };
+    const db = {
+      createCollection: jest.fn().mockRejectedValue({ code: 48 }),
+      collection: jest.fn().mockReturnValue(indexes),
+      dropCollection: jest.fn().mockRejectedValue({ code: 26 }),
+    } as never;
+
+    await expect((await import('./0006-content')).contentMigration.up(db)).resolves.toBeUndefined();
+    await expect((await import('./0006-content')).contentMigration.down(db)).resolves.toBeUndefined();
+    expect(indexes.createIndex).toHaveBeenCalled();
+  });
+
+  it('FR-130 propagates unexpected collection errors', async () => {
+    const db = {
+      createCollection: jest.fn().mockRejectedValue({ code: 1 }),
+      dropCollection: jest.fn().mockRejectedValue({ code: 1 }),
+    } as never;
+    const { contentMigration } = await import('./0006-content');
+    await expect(contentMigration.up(db)).rejects.toMatchObject({ code: 1 });
+    await expect(contentMigration.down(db)).rejects.toMatchObject({ code: 1 });
   });
 });
