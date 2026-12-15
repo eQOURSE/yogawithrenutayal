@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable, Inject, Optional } from '@nestjs/common';
+import { HttpStatus, Injectable, Inject } from '@nestjs/common';
 import type { Response } from 'express';
 import { ObjectId } from 'mongodb';
 import { Clock } from '../../core/clock/clock';
@@ -28,11 +28,10 @@ export class StaffService {
     private readonly transaction: TransactionRunner,
     private readonly clock: Clock,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
-    @Optional() private readonly audit?: AuditService,
+    private readonly audit: AuditService,
   ) {}
 
   async signIn(idToken: string, response: Response) {
-    const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
     const result = await this.transaction.run(async (session) => {
       const identity = await this.identity.verifyForExchange(idToken, 'staff-session', session);
       if (identity.signInProvider !== 'phone' && identity.signInProvider !== 'password') {
@@ -62,16 +61,15 @@ export class StaffService {
       };
       await this.repository.insertSession(staffSession, session);
       await this.repository.updateLastSignIn(staff._id, now, session);
-      if (auditEnabled)
-        await this.audit!.record(
-          {
-            action: 'staff.sign_in',
-            actor: { type: 'staff', staffId: staff._id },
-            target: { type: 'staff', id: staff._id.toHexString() },
-            metadata: { provider: identity.signInProvider },
-          },
-          session,
-        );
+      await this.audit.record(
+        {
+          action: 'staff.sign_in',
+          actor: { type: 'staff', staffId: staff._id },
+          target: { type: 'staff', id: staff._id.toHexString() },
+          metadata: { provider: identity.signInProvider },
+        },
+        session,
+      );
       return {
         rawToken,
         absoluteExpiresAt,
@@ -100,22 +98,19 @@ export class StaffService {
   }
 
   async signOut(principal: StaffPrincipal, response: Response) {
-    const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
     await this.transaction.run(async (session) => {
       await this.repository.updateSession(principal.sessionId, { revokedAt: this.clock.now() }, session);
-      if (auditEnabled) {
-        const staff = await this.repository.findById(new ObjectId(principal.staffId), session);
-        if (staff)
-          await this.audit!.record(
-            {
-              action: 'staff.sign_out',
-              actor: { type: 'staff', staffId: staff._id },
-              target: { type: 'staff', id: staff._id.toHexString() },
-              metadata: {},
-            },
-            session,
-          );
-      }
+      const staff = await this.repository.findById(new ObjectId(principal.staffId), session);
+      if (!staff) throw new AppError('STAFF_ACCESS_DENIED', 'Staff access denied', HttpStatus.FORBIDDEN);
+      await this.audit.record(
+        {
+          action: 'staff.sign_out',
+          actor: { type: 'staff', staffId: staff._id },
+          target: { type: 'staff', id: staff._id.toHexString() },
+          metadata: {},
+        },
+        session,
+      );
     });
     this.setCookie(response, '', new Date(0), true);
   }

@@ -12,41 +12,25 @@ export class AuditRepository {
     this.events = db.collection('audit_events');
     this.chain = db.collection<{ _id: 'head'; seq: number; hash: string }>('audit_chain');
   }
-  async isAvailable(): Promise<boolean> {
-    const events = (await this.db.listCollections({ name: 'audit_events' }).toArray()).length > 0;
-    const head = (await this.db.listCollections({ name: 'audit_chain' }).toArray()).length > 0;
-    return events && head && (await this.chain.countDocuments({ _id: 'head' })) > 0;
-  }
   head(session: ClientSession) {
     return this.chain
       .findOne({ _id: 'head' }, { session })
-      .then((head) => head ?? { _id: 'head' as const, seq: 0, hash: '0'.repeat(64) })
+      .then((head) => head)
       .catch((error: unknown) => {
-        if ((error as { code?: number }).code === 26)
-          return { _id: 'head' as const, seq: 0, hash: '0'.repeat(64) };
+        if ((error as { code?: number }).code === 26) return null;
         throw error;
       });
   }
   insert(event: Record<string, unknown>, session: ClientSession) {
-    return this.events
-      .insertOne(event, { session })
-      .then(() => undefined)
-      .catch((error: unknown) => {
-        if ((error as { code?: number }).code !== 26) throw error;
-      });
+    return this.events.insertOne(event, { session }).then(() => undefined);
   }
   async advanceHead(previousSeq: number, seq: number, hash: string, session: ClientSession) {
-    try {
-      const result = await this.chain.updateOne(
-        { _id: 'head', seq: previousSeq },
-        { $set: { seq, hash } },
-        { session },
-      );
-      return result.matchedCount === 1;
-    } catch (error) {
-      if ((error as { code?: number }).code === 26) return true;
-      throw error;
-    }
+    const result = await this.chain.updateOne(
+      { _id: 'head', seq: previousSeq },
+      { $set: { seq, hash } },
+      { session },
+    );
+    return result.matchedCount === 1;
   }
   async page(
     filter: Record<string, unknown>,

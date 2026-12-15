@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable, Optional } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
 import { AppError } from '../../core/errors/app-error';
 import { AccessService, roleNameKey } from './access.service';
@@ -13,8 +13,8 @@ export class RolesService {
   constructor(
     private readonly repository: RolesRepository,
     private readonly access: AccessService,
-    @Optional() private readonly transaction?: TransactionRunner,
-    @Optional() private readonly audit?: AuditService,
+    private readonly transaction: TransactionRunner,
+    private readonly audit: AuditService,
   ) {}
 
   catalogue() {
@@ -36,7 +36,6 @@ export class RolesService {
     if (await this.repository.findByNameKey(nameKey))
       throw new AppError('ROLE_NAME_TAKEN', 'Role name is already taken', HttpStatus.CONFLICT);
     const now = this.access.now();
-    const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
     const insert = {
       name,
       nameKey,
@@ -46,22 +45,19 @@ export class RolesService {
       createdAt: now,
       updatedAt: now,
     };
-    const role =
-      this.transaction && this.audit && auditEnabled
-        ? await this.transaction.run(async (session) => {
-            const created = await this.repository.insert(insert, session);
-            await this.audit!.record(
-              {
-                action: 'role.create',
-                actor: this.actor(principal),
-                target: { type: 'role', id: created._id.toHexString() },
-                metadata: { permissionCount: created.permissions.length },
-              },
-              session,
-            );
-            return created;
-          })
-        : await this.repository.insert(insert);
+    const role = await this.transaction.run(async (session) => {
+      const created = await this.repository.insert(insert, session);
+      await this.audit.record(
+        {
+          action: 'role.create',
+          actor: this.actor(principal),
+          target: { type: 'role', id: created._id.toHexString() },
+          metadata: { permissionCount: created.permissions.length },
+        },
+        session,
+      );
+      return created;
+    });
     return this.present(role);
   }
 
@@ -90,21 +86,18 @@ export class RolesService {
       permissions: permissions as PermissionKey[],
       updatedAt: this.access.now(),
     };
-    const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
-    if (this.transaction && this.audit && auditEnabled)
-      await this.transaction.run(async (session) => {
-        await this.repository.update(id, update, session);
-        await this.audit!.record(
-          {
-            action: 'role.update',
-            actor: this.actor(principal),
-            target: { type: 'role', id: id.toHexString() },
-            metadata: { permissionCount: permissions.length, changedFields: Object.keys(input).join(',') },
-          },
-          session,
-        );
-      });
-    else await this.repository.update(id, update);
+    await this.transaction.run(async (session) => {
+      await this.repository.update(id, update, session);
+      await this.audit.record(
+        {
+          action: 'role.update',
+          actor: this.actor(principal),
+          target: { type: 'role', id: id.toHexString() },
+          metadata: { permissionCount: permissions.length, changedFields: Object.keys(input).join(',') },
+        },
+        session,
+      );
+    });
     const updated = await this.repository.findById(id);
     if (!updated) throw new AppError('NOT_FOUND', 'Role not found', HttpStatus.NOT_FOUND);
     return this.present(updated);
@@ -127,21 +120,18 @@ export class RolesService {
       updatedAt: this.access.now(),
       status,
     };
-    const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
-    if (this.transaction && this.audit && auditEnabled)
-      await this.transaction.run(async (session) => {
-        await this.repository.update(id, update, session);
-        await this.audit!.record(
-          {
-            action: status === 'archived' ? 'role.archive' : 'role.restore',
-            actor: this.actor(principal),
-            target: { type: 'role', id: id.toHexString() },
-            metadata: { permissionCount: role.permissions.length },
-          },
-          session,
-        );
-      });
-    else await this.repository.update(id, update);
+    await this.transaction.run(async (session) => {
+      await this.repository.update(id, update, session);
+      await this.audit.record(
+        {
+          action: status === 'archived' ? 'role.archive' : 'role.restore',
+          actor: this.actor(principal),
+          target: { type: 'role', id: id.toHexString() },
+          metadata: { permissionCount: role.permissions.length },
+        },
+        session,
+      );
+    });
     const updated = await this.repository.findById(id);
     if (!updated) throw new AppError('NOT_FOUND', 'Role not found', HttpStatus.NOT_FOUND);
     return this.present(updated);

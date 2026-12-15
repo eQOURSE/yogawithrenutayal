@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable, Optional } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { MongoServerError, ObjectId } from 'mongodb';
 import { Clock } from '../../core/clock/clock';
 import { AppError } from '../../core/errors/app-error';
@@ -19,7 +19,7 @@ export class StaffManagementService {
     private readonly transaction: TransactionRunner,
     private readonly clock: Clock,
     private readonly access: AccessService,
-    @Optional() private readonly audit?: AuditService,
+    private readonly audit: AuditService,
   ) {}
 
   async list() {
@@ -86,22 +86,19 @@ export class StaffManagementService {
         createdAt: this.clock.now(),
         updatedAt: this.clock.now(),
       };
-      const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
-      const account = auditEnabled
-        ? await this.transaction.run(async (session) => {
-            const created = await this.repository.insertAccount(accountInput, session);
-            await this.audit!.record(
-              {
-                action: 'staff.invite',
-                actor: this.actor(principal),
-                target: { type: 'staff', id: created._id.toHexString() },
-                metadata: { roleCount: created.roleIds.length },
-              },
-              session,
-            );
-            return created;
-          })
-        : await this.repository.insertAccount(accountInput);
+      const account = await this.transaction.run(async (session) => {
+        const created = await this.repository.insertAccount(accountInput, session);
+        await this.audit.record(
+          {
+            action: 'staff.invite',
+            actor: this.actor(principal),
+            target: { type: 'staff', id: created._id.toHexString() },
+            metadata: { roleCount: created.roleIds.length },
+          },
+          session,
+        );
+        return created;
+      });
       return this.present(account);
     } catch (error) {
       if (error instanceof MongoServerError && error.code === 11000)
@@ -123,24 +120,21 @@ export class StaffManagementService {
     if (input.displayName !== undefined) update.displayName = input.displayName;
     if (input.roleIds !== undefined)
       update.roleIds = (await this.activeRoles(input.roleIds)).map((role) => role._id);
-    const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
-    if (auditEnabled)
-      await this.transaction.run(async (session) => {
-        await this.repository.updateAccount(account._id, update, session);
-        await this.audit!.record(
-          {
-            action: 'staff.update',
-            actor: this.actor(principal),
-            target: { type: 'staff', id: account._id.toHexString() },
-            metadata: {
-              roleCount: update.roleIds?.length ?? account.roleIds.length,
-              changedFields: Object.keys(input).join(','),
-            },
+    await this.transaction.run(async (session) => {
+      await this.repository.updateAccount(account._id, update, session);
+      await this.audit.record(
+        {
+          action: 'staff.update',
+          actor: this.actor(principal),
+          target: { type: 'staff', id: account._id.toHexString() },
+          metadata: {
+            roleCount: update.roleIds?.length ?? account.roleIds.length,
+            changedFields: Object.keys(input).join(','),
           },
-          session,
-        );
-      });
-    else await this.repository.updateAccount(account._id, update);
+        },
+        session,
+      );
+    });
     return this.present(await this.find(idValue));
   }
 
@@ -151,16 +145,15 @@ export class StaffManagementService {
     await this.transaction.run(async (session) => {
       await this.repository.updateAccount(account._id, { status: 'disabled', updatedAt: now }, session);
       const revoked = await this.repository.revokeSessions(account._id, now, session);
-      if (this.audit && (await this.audit.isAvailable()))
-        await this.audit.record(
-          {
-            action: 'staff.disable',
-            actor: this.actor(principal),
-            target: { type: 'staff', id: account._id.toHexString() },
-            metadata: { revokedSessions: revoked.modifiedCount },
-          },
-          session,
-        );
+      await this.audit.record(
+        {
+          action: 'staff.disable',
+          actor: this.actor(principal),
+          target: { type: 'staff', id: account._id.toHexString() },
+          metadata: { revokedSessions: revoked.modifiedCount },
+        },
+        session,
+      );
     });
     return this.present(await this.find(idValue));
   }
@@ -168,25 +161,22 @@ export class StaffManagementService {
   async enable(idValue: string, principal: StaffPrincipal) {
     const account = await this.find(idValue);
     this.protect(account, principal, false);
-    const auditEnabled = this.audit ? await this.audit.isAvailable() : false;
-    if (auditEnabled)
-      await this.transaction.run(async (session) => {
-        await this.repository.updateAccount(
-          account._id,
-          { status: 'active', updatedAt: this.clock.now() },
-          session,
-        );
-        await this.audit!.record(
-          {
-            action: 'staff.enable',
-            actor: this.actor(principal),
-            target: { type: 'staff', id: account._id.toHexString() },
-            metadata: {},
-          },
-          session,
-        );
-      });
-    else await this.repository.updateAccount(account._id, { status: 'active', updatedAt: this.clock.now() });
+    await this.transaction.run(async (session) => {
+      await this.repository.updateAccount(
+        account._id,
+        { status: 'active', updatedAt: this.clock.now() },
+        session,
+      );
+      await this.audit.record(
+        {
+          action: 'staff.enable',
+          actor: this.actor(principal),
+          target: { type: 'staff', id: account._id.toHexString() },
+          metadata: {},
+        },
+        session,
+      );
+    });
     return this.present(await this.find(idValue));
   }
 
