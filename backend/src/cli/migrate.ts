@@ -4,6 +4,7 @@ import { loadLocalEnvFile } from '../core/config/load-local-env';
 import { createMongoClient } from '../core/database/mongo-client';
 import { MIGRATIONS } from '../core/database/migrations';
 import { MigrationRunner } from '../core/database/migrations/migration-runner';
+import { formatCliFailure } from './cli-error';
 
 const USAGE = 'Usage: migrate <up | down [steps] | status>';
 
@@ -47,7 +48,7 @@ main(process.argv.slice(2)).then(
     process.exitCode = code;
   },
   (error: unknown) => {
-    process.stderr.write(`Migration failed: ${error instanceof Error ? error.message : 'unknown error'}\n`);
+    process.stderr.write(formatCliFailure('Migration failed', error));
     process.exitCode = 1;
   },
 );

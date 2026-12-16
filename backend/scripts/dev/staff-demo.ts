@@ -2,6 +2,7 @@ import { loadLocalEnvFile } from '../../src/core/config/load-local-env';
 import { loadConfig } from '../../src/core/config/config.schema';
 import { parseCliArgs } from '../../src/cli/cli-args';
 import { getStaffIdToken } from './staff-token';
+import { formatCliFailure } from '../../src/cli/cli-error';
 
 interface DemoDeps {
   tokenSource?: (email: string) => Promise<string>;
@@ -148,7 +149,7 @@ export function main(
       process.exitCode = code;
     },
     (error: unknown) => {
-      process.stderr.write(`${error instanceof Error ? error.message : 'Staff demo failed'}\n`);
+      process.stderr.write(formatCliFailure('Staff demo failed', error));
       process.exitCode = 1;
     },
   );

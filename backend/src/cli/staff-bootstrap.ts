@@ -10,6 +10,7 @@ import { AuditRepository } from '../modules/audit/audit.repository';
 import { AuditService } from '../modules/audit/audit.service';
 import { FirebaseUserAdmin, FirebaseUserAdminImpl } from '../platform/firebase/firebase-user-admin';
 import { parseCliArgs } from './cli-args';
+import { formatCliFailure } from './cli-error';
 
 export interface BootstrapInput {
   phone: string;
@@ -161,7 +162,7 @@ if (require.main === module)
       process.stdout.write(`Super Admin created: ${id}\n`);
     },
     (error: unknown) => {
-      process.stderr.write(`${error instanceof Error ? error.message : 'Bootstrap failed'}\n`);
+      process.stderr.write(formatCliFailure('Bootstrap failed', error));
       process.exitCode = 2;
     },
   );
