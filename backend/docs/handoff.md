@@ -1,4 +1,4 @@
-# Backend handoff: Task 12 complete
+# Backend handoff: Task 13 complete
 
 All backend sources are listed in [README.md](README.md). Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
 
@@ -24,12 +24,18 @@ Tasks 1–6a landed in `develop` through PR #5. Task 8 and Task 9 remain feature
 | 9. Staff sessions                               | `feature/FR-110-staff-sessions`            | implementation `f408560`; docs head `95b4153` |
 | 10. Roles and permissions                       | `feature/FR-109-roles-permissions`         | `737a2d9`                                     |
 | 11. Immutable audit log                         | `feature/FR-115-audit-log`                 | `7d09a75` + Step 5 docs commit                |
+| 12. FAQs and versioned policies                 | `feature/FR-128-faqs-policies`             | `b060322`                                     |
+| 13. Student registration and sessions           | `feature/FR-001-student-registration`      | pending PR                                    |
 
 Task 11 completed with 257 unit tests and 38 API tests (295 combined coverage tests). Combined coverage is 96.51% statements, 88.95% branches, 95.41% functions and 98.08% lines; audit coverage is 97.48% statements, 91.18% branches, 92.00% functions and 97.48% lines. Lint, typecheck, OpenAPI drift, full-history Gitleaks scanning and all test gates pass locally.
 
 Task 12 adds the content module for FR-128–FR-131 and FR-006. Public FAQ and policy reads are cached for five minutes and rate-limited; admin mutations require `content.manage`, CSRF, fresh re-authentication, and transactional audit records whose metadata contains no policy or FAQ text. Migration 0006 creates the category, FAQ, and policy-document collections with unique draft/current constraints. Published policy versions are immutable; new drafts are required for changes. The development seed creates two categories, four FAQs, and five placeholder policy documents and is safe to rerun only in dev/test.
 
 The Task 12 check run is 60 suites and 320 tests. Global coverage is 96.62% statements, 89.51% branches, 96.16% functions and 98.41% lines; the content-folder threshold is at least 90% for all four metrics. The required Phase 0 decision remains open for policy re-acceptance; the service contains a TODO and does not guess behavior.
+
+Task 13 implements FR-001, FR-002, FR-003, FR-004, FR-006 and FR-131. Student registration and sign-in accept only fresh Firebase phone identities, derive age from the injected IST clock, require current policy versions and parental consent for minors, and store an opaque SHA-256 session token. Each account has one session document; a later device sign-in atomically replaces it. Migration 0007 adds the student account, session and policy-acceptance collections. The public requirements route is cached for five minutes and both exchange routes have independent 10-per-15-minute limiters.
+
+The Task 13 check run is 64 suites and 354 tests. Global coverage is 96.66% statements, 89.60% branches, 96.70% functions and 98.33% lines; the students-folder threshold is at least 90% for all four metrics. The owner decisions for date of birth/IST-derived age and the three allowed gender values are recorded in `docs/decisions/phase-0-client-decisions.md`. Retried sign-in remains a Phase 0 TODO and playback-session revocation remains deferred to Task 24.
 
 ### Stack (exact pinned versions in `package.json`)
 

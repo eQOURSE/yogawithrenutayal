@@ -154,3 +154,17 @@ curl.exe -i -H "Cookie: __Host-staff_sid=<cookie>" http://127.0.0.1:<PORT>/v1/ad
 ```
 
 Published policy versions cannot be edited. Create or update a draft, then publish it; public reads expose the published body and version only. Check the resulting immutable audit entries with `npm run audit:verify`. Do not put phone numbers, email addresses, display names, tokens, or policy/FAQ text in audit metadata.
+
+## Student registration (Task 13)
+
+Use the Firebase Authentication Emulator for this manual demo; it keeps test phone identities local and avoids production credentials. Firebase documents connecting applications to the Auth Emulator at [Connect your app to the Authentication Emulator](https://firebase.google.com/docs/emulator-suite/connect_auth). Configure the Android/iOS development build to use the emulator, and set the backend's Firebase emulator/project settings in `backend/.env`.
+
+```powershell
+firebase emulators:start --only auth
+npm run migrate:up
+npm run start:api
+```
+
+In the app, create an emulator phone user, then open registration requirements and confirm the five current policy versions, the three allowed genders and the minimum age. Register an adult with a valid device id and all current required policy versions; confirm the response contains an opaque session token and that one `student_sessions` document exists. Sign in again with a second device id and confirm the same account still has one session document with an incremented generation. Register a minor once without parental consent (expect 400), then with the current parental-consent version (expect 201). Try a stale policy version, password-provider token, suspended account, and malformed device id; each must fail without echoing the token or personal fields.
+
+This demo uses emulator credentials only. Production Firebase credentials, phone numbers and policy text must not be committed or pasted into logs, tickets or chat.

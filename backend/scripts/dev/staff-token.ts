@@ -1,5 +1,6 @@
 import { loadLocalEnvFile } from '../../src/core/config/load-local-env';
 import { parseCliArgs } from '../../src/cli/cli-args';
+import { formatCliFailure } from '../../src/cli/cli-error';
 
 type FirebaseResponse = { idToken?: string; localId?: string; email?: string; error?: { message?: string } };
 const base = 'https://identitytoolkit.googleapis.com/v1';
@@ -71,6 +72,6 @@ export async function main(argv: string[]): Promise<void> {
 
 if (require.main === module)
   main(process.argv.slice(2)).catch((error: unknown) => {
-    process.stderr.write(`${error instanceof Error ? error.message : 'Dev helper failed'}\n`);
+    process.stderr.write(formatCliFailure('Dev helper failed', error));
     process.exitCode = 1;
   });

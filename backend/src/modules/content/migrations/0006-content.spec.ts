@@ -16,7 +16,11 @@ describe('FR-130 migration 0006 content', () => {
   it('FR-130 is registered and creates idempotent content collections and indexes', async () => {
     expect(MIGRATIONS.map((migration) => migration.version)).toContain('0006');
 
-    const runner = new MigrationRunner(testDatabase.db, MIGRATIONS, () => new Date('2026-01-01T00:00:00Z'));
+    const runner = new MigrationRunner(
+      testDatabase.db,
+      MIGRATIONS.filter((migration) => migration.version <= '0006'),
+      () => new Date('2026-01-01T00:00:00Z'),
+    );
     await expect(runner.up()).resolves.toContain('0006');
 
     const collectionNames = (await testDatabase.db.listCollections().toArray()).map(

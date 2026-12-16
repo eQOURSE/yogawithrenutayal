@@ -7,6 +7,7 @@ import { AuditService } from '../../src/modules/audit/audit.service';
 import { ContentRepository } from '../../src/modules/content/content.repository';
 import { ContentService } from '../../src/modules/content/content.service';
 import { TransactionRunner } from '../../src/core/database/transaction-runner';
+import { formatCliFailure } from '../../src/cli/cli-error';
 
 async function main(): Promise<number> {
   loadLocalEnvFile();
@@ -35,8 +36,8 @@ main().then(
   (code) => {
     process.exitCode = code;
   },
-  () => {
-    process.stderr.write('Content seed failed\n');
+  (error: unknown) => {
+    process.stderr.write(formatCliFailure('Content seed failed', error));
     process.exitCode = 1;
   },
 );

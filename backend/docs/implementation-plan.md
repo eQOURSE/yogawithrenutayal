@@ -75,7 +75,7 @@ Status: ✅ done · 📝 brief ready · ⏳ not started · 🔒 gated
 | 10  | Custom roles, permission catalogue, deny-by-default guard, startup check for undecorated routes, staff management        | 109, 114, 116     | ✅     |
 | 11  | Immutable audit log with hash chain, written inside transactions                                                         | 115–118           | ✅     |
 | 12  | FAQs and versioned policy documents                                                                                      | 128–131, 006      | ✅     |
-| 13  | Student registration and atomic single-session sign-in                                                                   | 001–004, 006, 131 |
+| 13  | Student registration and atomic single-session sign-in                                                                   | 001–004, 006, 131 | ✅     |
 | 14  | Student guard (session, Firebase uid, account state), profile, phone change                                              | 003, 005          |
 | 15  | Suspension and blocking with reasons                                                                                     | 112, 113          |
 | 16  | OTP-confirmed deletion, 30-day recovery, idempotent purge                                                                | 007–011           |
@@ -83,6 +83,8 @@ Status: ✅ done · 📝 brief ready · ⏳ not started · 🔒 gated
 Task 11 is complete. Its exit checks cover transactional writes for all listed staff and role actions, bootstrap concurrency and rollback, hash-chain verification and tamper detection, restricted read access with filters and cursor paging, immutable routing/repository surfaces, migration idempotence, PII exclusion, and the full coverage gate.
 
 Task 12 is complete. Its exit checks cover public FAQ and policy reads, admin lifecycle controls, immutable published policy versions, transactional audit events, migration 0006, development seed content, cache/rate-limit behavior, and the full content coverage gate.
+
+Task 13 is complete. Its exit checks cover phone-only registration and sign-in, IST age and minor-consent rules, current policy acceptance, one active student session with atomic device replacement, migration 0007, route-specific rate limits, redacted validation failures, and the full students coverage gate.
 
 ### Phase 2: video and premieres (🔒 Phase 1)
 

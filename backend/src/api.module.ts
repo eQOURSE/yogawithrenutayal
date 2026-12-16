@@ -12,6 +12,7 @@ import { StaffModule } from './modules/staff/staff.module';
 import { AccessModule } from './modules/access/access.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { ContentModule } from './modules/content/content.module';
+import { StudentModule } from './modules/students/student.module';
 
 /** Root module for the REST API process (main.api.ts). */
 @Module({
@@ -28,6 +29,7 @@ import { ContentModule } from './modules/content/content.module';
     AccessModule,
     AuditModule,
     ContentModule,
+    StudentModule,
     JobsCoreModule,
   ],
 })

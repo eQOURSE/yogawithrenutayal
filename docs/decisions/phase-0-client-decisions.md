@@ -23,6 +23,8 @@ The Phase 0 exit evidence is still pending and is tracked in [phase-0.md](phase-
 | Admin session | Sliding cookie session, renewed on activity, with an idle timeout of 7 days and an absolute maximum of 30 days, after which a fresh login is needed. Sensitive actions also need fresh authentication within 5 minutes. Multiple simultaneous sessions are allowed. This replaces the first answer ("always logged in") so that the `AGENTS.md` §5 rule for short-lived admin sessions holds. | FR-110, FR-111 |
 | Suspension and subscription | Suspension doesn't change subscriptions automatically. The admin decides per case, using the FR-047 manual adjustments (grant, extend, shorten, revoke) with a mandatory reason and an audit entry. | FR-112, FR-113, FR-047 |
 | Admin email and password login | Admin panel only: Firebase email and password sign-in in addition to mobile OTP. Students stay OTP-only. Included in Phase 1 (Task 9) by owner decision. Details: [CR-001](cr-001-admin-email-password-login.md). | FR-110 (changed) |
+| Student registration date of birth | Owner approval in chat on 16 December 2026: registration collects date of birth, not a number; age is derived from it in IST using the injected Clock. | FR-002 |
+| Student registration gender | Owner approval in chat on 16 December 2026: gender is one of `female`, `male` or `other`. | FR-002 |
 
 ## Risk note: parental consent
 

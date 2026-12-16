@@ -24,6 +24,10 @@ describe('log redaction (AGENTS.md §5: no PII in logs)', () => {
     ['private key', { credentials: { private_key: randomBytes(32).toString('base64url') } }],
     ['client email', { credentials: { client_email: 'staff-9876543210@example.test' } }],
     ['reauth token', { auth: { reauthToken: 'reauth-9876543210' } }],
+    ['full name', { fullName: 'Student Name 9876543210' }],
+    ['date of birth', { dateOfBirth: '2000-01-01-9876543210' }],
+    ['device name', { deviceName: 'Pixel 9876543210' }],
+    ['device id', { deviceId: 'device-9876543210' }],
   ])('redacts %s', (_label, obj) => {
     const out = logWith(obj);
     expect(out).toContain(REDACTED);

@@ -4,6 +4,7 @@ import { loadLocalEnvFile } from '../core/config/load-local-env';
 import { createMongoClient } from '../core/database/mongo-client';
 import { diagnosticDefinition } from '../jobs/diagnostic.job';
 import { JobQueue } from '../jobs/job-queue';
+import { formatCliFailure } from './cli-error';
 
 async function main(key?: string): Promise<number> {
   loadLocalEnvFile();
@@ -32,8 +33,8 @@ main(process.argv[2]).then(
   (code) => {
     process.exitCode = code;
   },
-  () => {
-    process.stderr.write('Diagnostic enqueue failed\n');
+  (error: unknown) => {
+    process.stderr.write(formatCliFailure('Diagnostic enqueue failed', error));
     process.exitCode = 1;
   },
 );

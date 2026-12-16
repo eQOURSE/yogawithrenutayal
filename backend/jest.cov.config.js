@@ -19,5 +19,6 @@ module.exports = {
     './src/modules/access/': { statements: 90, branches: 90, functions: 90, lines: 90 },
     './src/modules/audit/': { statements: 90, branches: 90, functions: 90, lines: 90 },
     './src/modules/content/': { statements: 90, branches: 90, functions: 90, lines: 90 },
+    './src/modules/students/': { statements: 90, branches: 90, functions: 90, lines: 90 },
   },
 };
