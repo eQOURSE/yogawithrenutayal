@@ -4,6 +4,7 @@ import { tokenExchangesMigration } from '../../../modules/identity/migrations/00
 import { staffMigration } from '../../../modules/staff/migrations/0003-staff';
 import { rolesMigration } from '../../../modules/staff/migrations/0004-roles';
 import { auditMigration } from '../../../modules/audit/migrations/0005-audit';
+import { contentMigration } from '../../../modules/content/migrations/0006-content';
 
 /**
  * Ordered migration registry. Append new migrations; never edit or reorder one that
@@ -15,4 +16,5 @@ export const MIGRATIONS: readonly Migration[] = [
   staffMigration,
   rolesMigration,
   auditMigration,
+  contentMigration,
 ];

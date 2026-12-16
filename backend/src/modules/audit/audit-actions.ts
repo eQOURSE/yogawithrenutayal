@@ -10,5 +10,18 @@ export const AUDIT_ACTIONS = [
   'staff.update',
   'staff.disable',
   'staff.enable',
+  'faq_category.create',
+  'faq_category.update',
+  'faq_category.archive',
+  'faq_category.restore',
+  'faq.create',
+  'faq.update',
+  'faq.publish',
+  'faq.unpublish',
+  'faq.archive',
+  'policy.draft_create',
+  'policy.draft_update',
+  'policy.draft_discard',
+  'policy.publish',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
