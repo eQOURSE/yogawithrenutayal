@@ -1,7 +1,7 @@
 import { AccessRouteCheck } from './access-route-check';
 import { ACCESS_METADATA, PublicAdminRoute, RequirePermission } from './access.decorators';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { RequestMethod } from '@nestjs/common';
+import { RequestMethod, SetMetadata } from '@nestjs/common';
 
 describe('AccessRouteCheck (FR-109)', () => {
   function check(controller: object, methods: string[]) {
@@ -79,5 +79,59 @@ describe('AccessRouteCheck (FR-109)', () => {
     const scanner = { scanFromPrototype: jest.fn() };
     const discovery = { getControllers: jest.fn().mockReturnValue([{ instance: undefined }]) };
     expect(() => new AccessRouteCheck(discovery as never, scanner as never).onModuleInit()).not.toThrow();
+  });
+
+  it('FR-003 rejects an undecorated non-admin route and duplicate declarations', () => {
+    class UndecoratedPublic {
+      route() {}
+    }
+    Reflect.defineMetadata(PATH_METADATA, 'health', UndecoratedPublic);
+    Reflect.defineMetadata(PATH_METADATA, 'live', UndecoratedPublic.prototype.route);
+    expect(() => check(new UndecoratedPublic(), ['route']).onModuleInit()).toThrow(
+      /UndecoratedPublic\.route.*no access declaration/,
+    );
+
+    class Duplicate {
+      route() {}
+    }
+    SetMetadata(ACCESS_METADATA, { type: 'student' })(
+      Duplicate.prototype,
+      'route',
+      Object.getOwnPropertyDescriptor(Duplicate.prototype, 'route')!,
+    );
+    PublicAdminRoute()(
+      Duplicate.prototype,
+      'route',
+      Object.getOwnPropertyDescriptor(Duplicate.prototype, 'route')!,
+    );
+    Reflect.defineMetadata(PATH_METADATA, 'admin', Duplicate);
+    Reflect.defineMetadata(PATH_METADATA, 'route', Duplicate.prototype.route);
+    expect(() => check(new Duplicate(), ['route']).onModuleInit()).toThrow(/multiple access declarations/);
+  });
+
+  it('FR-003 rejects student declarations under admin routes and admin declarations outside admin', () => {
+    class StudentUnderAdmin {
+      route() {}
+    }
+    SetMetadata(ACCESS_METADATA, { type: 'student' })(
+      StudentUnderAdmin.prototype,
+      'route',
+      Object.getOwnPropertyDescriptor(StudentUnderAdmin.prototype, 'route')!,
+    );
+    Reflect.defineMetadata(PATH_METADATA, 'admin', StudentUnderAdmin);
+    Reflect.defineMetadata(PATH_METADATA, 'route', StudentUnderAdmin.prototype.route);
+    expect(() => check(new StudentUnderAdmin(), ['route']).onModuleInit()).toThrow(/not allowed/);
+
+    class AdminOutside {
+      route() {}
+    }
+    RequirePermission('roles.manage')(
+      AdminOutside.prototype,
+      'route',
+      Object.getOwnPropertyDescriptor(AdminOutside.prototype, 'route')!,
+    );
+    Reflect.defineMetadata(PATH_METADATA, 'health', AdminOutside);
+    Reflect.defineMetadata(PATH_METADATA, 'route', AdminOutside.prototype.route);
+    expect(() => check(new AdminOutside(), ['route']).onModuleInit()).toThrow(/not allowed/);
   });
 });
