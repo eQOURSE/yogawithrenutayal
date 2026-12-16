@@ -2065,6 +2065,199 @@
           "Admin policies"
         ]
       }
+    },
+    "/v1/auth/student/registration-requirements": {
+      "get": {
+        "operationId": "StudentController_requirements_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequirementsDto_Output"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Published policies unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Student authentication"
+        ]
+      }
+    },
+    "/v1/auth/student/sessions": {
+      "post": {
+        "operationId": "StudentController_signIn_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDto_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Freshness or token failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Student sign-in method or account status denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Student is not registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Token replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Student authentication"
+        ]
+      }
+    },
+    "/v1/auth/student/registrations": {
+      "post": {
+        "operationId": "StudentController_register_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDto_Output"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid registration or parental consent required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Student sign-in method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Student or policy conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Published policies unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Student authentication"
+        ]
+      }
     }
   },
   "info": {
@@ -2191,10 +2384,18 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4096
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 80
           }
         },
         "required": [
-          "idToken"
+          "idToken",
+          "deviceId"
         ]
       },
       "SignInResponseDto_Output": {
@@ -3320,6 +3521,197 @@
           "discarded"
         ],
         "additionalProperties": false
+      },
+      "RequirementsDto_Output": {
+        "type": "object",
+        "properties": {
+          "policies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer",
+                  "exclusiveMinimum": true,
+                  "maximum": 9007199254740991,
+                  "minimum": 0
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "version",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "parentalConsent": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "version",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "genders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "female",
+                "male",
+                "other"
+              ]
+            }
+          },
+          "minimumAgeWithoutConsent": {
+            "type": "number",
+            "enum": [
+              18
+            ]
+          }
+        },
+        "required": [
+          "policies",
+          "parentalConsent",
+          "genders",
+          "minimumAgeWithoutConsent"
+        ],
+        "additionalProperties": false
+      },
+      "SessionDto_Output": {
+        "type": "object",
+        "properties": {
+          "sessionToken": {
+            "type": "string"
+          },
+          "student": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "suspended",
+                  "blocked",
+                  "pending_deletion"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "fullName",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "sessionGeneration": {
+            "type": "integer",
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sessionToken",
+          "student",
+          "sessionGeneration"
+        ],
+        "additionalProperties": false
+      },
+      "RegistrationDto": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "acceptedPolicies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "type",
+                "version"
+              ]
+            }
+          },
+          "parentalConsent": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "number"
+              },
+              "accepted": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "version",
+              "accepted"
+            ]
+          }
+        },
+        "required": [
+          "idToken",
+          "deviceId",
+          "fullName",
+          "email",
+          "dateOfBirth",
+          "gender",
+          "acceptedPolicies"
+        ]
       }
     }
   }

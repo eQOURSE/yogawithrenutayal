@@ -246,20 +246,35 @@ describe('Student registration and single-device sessions (FR-001, FR-002, FR-00
   });
 
   it('FR-003 replaces the old device session and increments generation', async () => {
+    const switchUid = `switch-${new ObjectId().toHexString()}`;
+    const switchPhone = '+919876543215';
+    const switchAccountId = new ObjectId();
+    await database.collection('student_accounts').insertOne({
+      _id: switchAccountId,
+      firebaseUid: switchUid,
+      phoneNumber: switchPhone,
+      fullName: 'Switch Student',
+      email: `${switchUid}@example.test`,
+      dateOfBirth: '2000-01-01',
+      gender: 'other',
+      status: 'active',
+      createdAt: clock.now(),
+      updatedAt: clock.now(),
+    });
     const token = `switch-${new ObjectId().toHexString()}`;
-    fake.register(token, identity({ uid, phoneNumber: phone }));
+    fake.register(token, identity({ uid: switchUid, phoneNumber: switchPhone }));
     await request(app.getHttpServer())
       .post('/v1/auth/student/sessions')
       .send({ idToken: token, deviceId: 'device-c-1234' })
       .expect(201);
     const second = `switch-2-${new ObjectId().toHexString()}`;
-    fake.register(second, identity({ uid, phoneNumber: phone }));
+    fake.register(second, identity({ uid: switchUid, phoneNumber: switchPhone }));
     const response = await request(app.getHttpServer())
       .post('/v1/auth/student/sessions')
       .send({ idToken: second, deviceId: 'device-d-1234' })
       .expect(201);
     expect(response.body.sessionGeneration).toBe(2);
-    expect(await database.collection('student_sessions').countDocuments()).toBe(1);
+    expect(await database.collection('student_sessions').countDocuments({ _id: switchAccountId })).toBe(1);
   });
 
   it('FR-003 and FR-004 rate-limit both public POST routes after ten requests', async () => {
@@ -278,17 +293,15 @@ describe('Student registration and single-device sessions (FR-001, FR-002, FR-00
     expect(sessionResponses.at(-1)?.status).toBe(429);
     const registrationResponses = await Promise.all(
       Array.from({ length: 11 }, () =>
-        request(app.getHttpServer())
-          .post('/v1/auth/student/registrations')
-          .send({
-            idToken: token,
-            deviceId: 'device-rate-123',
-            fullName: 'Rate Student',
-            email: 'rate@example.test',
-            dateOfBirth: '2000-01-01',
-            gender: 'female',
-            acceptedPolicies: [],
-          }),
+        request(app.getHttpServer()).post('/v1/auth/student/registrations').send({
+          idToken: token,
+          deviceId: 'device-rate-123',
+          fullName: 'Rate Student',
+          email: 'rate@example.test',
+          dateOfBirth: '2000-01-01',
+          gender: 'female',
+          acceptedPolicies: [],
+        }),
       ),
     );
     expect(registrationResponses.at(-1)?.status).toBe(429);
