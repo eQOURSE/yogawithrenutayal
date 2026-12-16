@@ -7,10 +7,12 @@ import {
   StaffListResponseDto,
   StaffListResponseSchema,
 } from '../../src/modules/staff/staff-management.controller';
+import { PublicRoute } from '../../src/modules/access/access.decorators';
 
 @Controller('schema-probe')
 class SchemaProbeController {
   @Get()
+  @PublicRoute()
   @ZodResponse({ status: 200, type: StaffListResponseDto })
   list(): z.infer<typeof StaffListResponseSchema> {
     return {

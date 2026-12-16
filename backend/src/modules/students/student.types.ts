@@ -27,11 +27,17 @@ export interface StudentSession {
   lastSeenAt: Date;
 }
 
+export interface StudentPrincipal {
+  accountId: string;
+  sessionGeneration: number;
+  firebaseUid: string;
+}
+
 export interface PolicyAcceptance {
   _id: ObjectId;
   accountId: ObjectId;
   type: string;
   version: number;
   acceptedAt: Date;
-  source: 'registration';
+  source: 'registration' | 'profile_update';
 }

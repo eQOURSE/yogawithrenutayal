@@ -19,7 +19,7 @@ import { z } from 'zod';
 import type { Request } from 'express';
 import { ApiErrorResponses } from '../../core/errors/error-response';
 import { RateLimit, RateLimitGuard } from '../../core/http/rate-limit/rate-limit';
-import { RequirePermission, SensitiveStaffAction } from '../access/access.decorators';
+import { PublicRoute, RequirePermission, SensitiveStaffAction } from '../access/access.decorators';
 import type { StaffPrincipal } from '../staff/staff.types';
 import { ContentService, POLICY_TYPES } from './content.service';
 
@@ -128,6 +128,7 @@ export class PublicContentController {
   constructor(private readonly service: ContentService) {}
 
   @Get('faqs')
+  @PublicRoute()
   @Header('Cache-Control', 'public, max-age=300')
   @RateLimit({ name: 'content-public', limit: 60, windowSeconds: 60 })
   @UseGuards(RateLimitGuard)
@@ -138,6 +139,7 @@ export class PublicContentController {
   }
 
   @Get('policies/current')
+  @PublicRoute()
   @Header('Cache-Control', 'public, max-age=300')
   @RateLimit({ name: 'content-public', limit: 60, windowSeconds: 60 })
   @UseGuards(RateLimitGuard)
@@ -148,6 +150,7 @@ export class PublicContentController {
   }
 
   @Get('policies/:type/current')
+  @PublicRoute()
   @Header('Cache-Control', 'public, max-age=300')
   @RateLimit({ name: 'content-public', limit: 60, windowSeconds: 60 })
   @UseGuards(RateLimitGuard)
@@ -162,6 +165,7 @@ export class PublicContentController {
   }
 
   @Get('policies/:type/versions/:version')
+  @PublicRoute()
   @Header('Cache-Control', 'public, max-age=300')
   @RateLimit({ name: 'content-public', limit: 60, windowSeconds: 60 })
   @UseGuards(RateLimitGuard)

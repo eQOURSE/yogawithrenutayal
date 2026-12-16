@@ -58,6 +58,11 @@ function harness() {
     insertAcceptances: jest.fn().mockResolvedValue(undefined),
     replaceSession: jest.fn().mockResolvedValue({ generation: 1 }),
     updateLastSignIn: jest.fn().mockResolvedValue({ matchedCount: 1 }),
+    findById: jest.fn().mockResolvedValue(account),
+    findAcceptance: jest.fn().mockResolvedValue(null),
+    updateProfile: jest.fn().mockResolvedValue({ matchedCount: 1 }),
+    updatePhone: jest.fn().mockResolvedValue({ matchedCount: 1 }),
+    deleteSession: jest.fn().mockResolvedValue({ deletedCount: 1 }),
   };
   const content = {
     findCurrentPolicy: jest.fn((type: string) =>
@@ -198,5 +203,104 @@ describe('StudentService', () => {
     h.repository.replaceSession.mockResolvedValueOnce({ generation: 1 });
     h.repository.updateLastSignIn.mockResolvedValueOnce({ matchedCount: 0 });
     await expect(h.service.signIn('token', 'device-01')).rejects.toMatchObject({ code: 'INVALID_STATE' });
+  });
+
+  it('FR-005 updates profiles transactionally and handles no-op and missing accounts', async () => {
+    const h = harness();
+    await expect(h.service.profile(h.account._id.toHexString())).resolves.toMatchObject({
+      fullName: 'Student Name',
+    });
+    h.repository.findById.mockResolvedValueOnce(null);
+    await expect(h.service.profile(h.account._id.toHexString())).rejects.toMatchObject({
+      code: 'STUDENT_SESSION_INVALID',
+    });
+    h.repository.findById.mockResolvedValueOnce(h.account);
+    await expect(h.service.updateProfile(h.account._id.toHexString(), {})).resolves.toMatchObject({
+      email: 'student@example.com',
+    });
+    await expect(
+      h.service.updateProfile(h.account._id.toHexString(), { email: 'new@example.com' }),
+    ).resolves.toMatchObject({ email: 'new@example.com' });
+    h.repository.updateProfile.mockResolvedValueOnce({ matchedCount: 0 });
+    await expect(
+      h.service.updateProfile(h.account._id.toHexString(), { fullName: 'Changed Name' }),
+    ).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    h.repository.findById.mockResolvedValueOnce(null);
+    await expect(
+      h.service.updateProfile(h.account._id.toHexString(), { fullName: 'Changed Name' }),
+    ).rejects.toMatchObject({ code: 'STUDENT_SESSION_INVALID' });
+  });
+
+  it('FR-006 enforces profile DOB consent and records the current version', async () => {
+    const h = harness();
+    h.account.dateOfBirth = '2010-01-01';
+    h.content.findCurrentPolicy.mockResolvedValueOnce(null);
+    await expect(
+      h.service.updateProfile(h.account._id.toHexString(), { fullName: 'Minor Name' }),
+    ).rejects.toMatchObject({ code: 'POLICIES_UNAVAILABLE' });
+    h.content.findCurrentPolicy.mockImplementation((type: string) =>
+      Promise.resolve(policies.find((policy) => policy.type === type) ?? null),
+    );
+    await expect(
+      h.service.updateProfile(h.account._id.toHexString(), { fullName: 'Minor Name' }),
+    ).rejects.toMatchObject({ code: 'PARENTAL_CONSENT_REQUIRED' });
+    await expect(
+      h.service.updateProfile(h.account._id.toHexString(), {
+        fullName: 'Minor Name',
+        parentalConsent: { accepted: true, version: 5 },
+      }),
+    ).rejects.toMatchObject({ code: 'POLICY_VERSION_STALE' });
+    await expect(
+      h.service.updateProfile(h.account._id.toHexString(), {
+        fullName: 'Minor Name',
+        parentalConsent: { accepted: true, version: 6 },
+      }),
+    ).resolves.toMatchObject({ fullName: 'Minor Name' });
+    expect(h.repository.insertAcceptances).toHaveBeenCalledWith(
+      [expect.objectContaining({ source: 'profile_update', version: 6 })],
+      expect.anything(),
+    );
+  });
+
+  it('FR-005 rejects invalid phone exchanges and rolls back conflicts', async () => {
+    const h = harness();
+    h.identityService.verifyForExchange.mockResolvedValueOnce(identity({ signInProvider: 'password' }));
+    await expect(h.service.changePhone(h.account._id.toHexString(), 'token')).rejects.toMatchObject({
+      code: 'STUDENT_SIGN_IN_METHOD_NOT_ALLOWED',
+    });
+    h.identityService.verifyForExchange.mockResolvedValueOnce(identity({ uid: 'other' }));
+    await expect(h.service.changePhone(h.account._id.toHexString(), 'token')).rejects.toMatchObject({
+      code: 'STUDENT_ACCESS_DENIED',
+    });
+    h.identityService.verifyForExchange.mockResolvedValueOnce(identity());
+    await expect(h.service.changePhone(h.account._id.toHexString(), 'token')).rejects.toMatchObject({
+      code: 'PHONE_UNCHANGED',
+    });
+    h.identityService.verifyForExchange.mockResolvedValueOnce(identity({ phoneNumber: '+911111111111' }));
+    h.repository.findByPhoneNumber.mockResolvedValueOnce(h.account);
+    await expect(h.service.changePhone(h.account._id.toHexString(), 'token')).rejects.toMatchObject({
+      code: 'PHONE_IN_USE',
+    });
+    h.repository.findByPhoneNumber.mockResolvedValueOnce(null);
+    h.identityService.verifyForExchange.mockResolvedValueOnce(identity({ phoneNumber: '+911111111111' }));
+    h.repository.updatePhone.mockResolvedValueOnce({ matchedCount: 0 });
+    await expect(h.service.changePhone(h.account._id.toHexString(), 'token')).rejects.toMatchObject({
+      code: 'INVALID_STATE',
+    });
+    h.identityService.verifyForExchange.mockResolvedValueOnce(identity({ phoneNumber: '+912222222222' }));
+    h.repository.updatePhone.mockRejectedValueOnce(
+      new MongoServerError({ message: 'duplicate', code: 11000 }),
+    );
+    await expect(h.service.changePhone(h.account._id.toHexString(), 'token')).rejects.toMatchObject({
+      code: 'PHONE_IN_USE',
+    });
+  });
+
+  it('FR-003 rejects missing sessions during logout', async () => {
+    const h = harness();
+    h.repository.deleteSession.mockResolvedValueOnce({ deletedCount: 0 });
+    await expect(h.service.logout(h.account._id.toHexString(), 'hash')).rejects.toMatchObject({
+      code: 'STUDENT_SESSION_INVALID',
+    });
   });
 });

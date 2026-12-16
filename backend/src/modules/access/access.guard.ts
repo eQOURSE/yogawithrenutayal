@@ -28,6 +28,7 @@ export class AccessGuard implements CanActivate {
     ]);
     if (!declaration) throw new AppError('PERMISSION_DENIED', 'Permission denied', HttpStatus.FORBIDDEN);
     if (declaration.type === 'public') return true;
+    if (declaration.type === 'student') return true;
     const principal = request.staff;
     if (!principal)
       throw new AppError('STAFF_SESSION_INVALID', 'Staff session is invalid', HttpStatus.UNAUTHORIZED);

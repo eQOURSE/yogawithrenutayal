@@ -83,17 +83,19 @@ describe('Student guard, profile, phone change and logout (FR-003, FR-005, FR-00
       createdAt: clock.now(),
       updatedAt: clock.now(),
     });
-    await database.collection('policy_documents').insertOne({
-      _id: new ObjectId(),
-      type: 'parental_consent',
-      version: 1,
-      title: 'Consent',
-      body: 'Consent',
-      status: 'published',
-      createdAt: clock.now(),
-      updatedAt: clock.now(),
-      publishedAt: clock.now(),
-    });
+    await database.collection('policy_documents').insertMany(
+      ['terms', 'privacy', 'refund', 'health_disclaimer', 'parental_consent'].map((type) => ({
+        _id: new ObjectId(),
+        type,
+        version: 1,
+        title: type,
+        body: type,
+        status: 'published',
+        createdAt: clock.now(),
+        updatedAt: clock.now(),
+        publishedAt: clock.now(),
+      })),
+    );
   });
 
   afterAll(async () => {
@@ -115,9 +117,13 @@ describe('Student guard, profile, phone change and logout (FR-003, FR-005, FR-00
   it.each([
     ['missing bearer', undefined, firebaseToken, 'STUDENT_SESSION_INVALID'],
     ['malformed bearer', 'Bearer bad token', firebaseToken, 'STUDENT_SESSION_INVALID'],
-    ['missing Firebase token', 'Bearer abcdefghijklmnop', undefined, 'ID_TOKEN_MISSING'],
-    ['invalid Firebase token', 'Bearer abcdefghijklmnop', 'unknown', 'ID_TOKEN_INVALID'],
+    ['missing Firebase token', 'valid-session', undefined, 'ID_TOKEN_MISSING'],
+    ['invalid Firebase token', 'valid-session', 'unknown', 'ID_TOKEN_INVALID'],
   ])('FR-003 guard rejects %s', async (_label, authorization, firebase, code) => {
+    if (authorization === 'valid-session') {
+      const signed = await signIn(`device-guard-${signInCount}`);
+      authorization = `Bearer ${signed.sessionToken}`;
+    }
     const testRequest = request(app.getHttpServer()).get('/v1/me');
     if (authorization) testRequest.set('Authorization', authorization);
     if (firebase) testRequest.set('X-Firebase-Token', firebase);
