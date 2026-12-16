@@ -48,14 +48,19 @@ describe('FR-128, FR-129 and FR-130 narrow content repository writes', () => {
       },
     ]);
 
-    const draftWrite = await (repository as any).updateDraftText?.(
+    const writes = repository as unknown as {
+      updateDraftText?: (id: ObjectId, text: { title: string; body: string }, now: Date) => Promise<boolean>;
+      publishDraft: (id: ObjectId, now: Date) => Promise<boolean>;
+      supersedePublished: (id: ObjectId, now: Date) => Promise<boolean>;
+    };
+    const draftWrite = await writes.updateDraftText?.(
       publishedId,
       { title: 'Changed', body: 'Changed' },
       now,
     );
-    const publishWrite = await (repository as any).publishDraft(publishedId, now);
-    const supersedeWrite = await (repository as any).supersedePublished(supersededId, now);
-    const deleteWrite = await repository.deleteDraft('terms');
+    const publishWrite = await writes.publishDraft(publishedId, now);
+    const supersedeWrite = await writes.supersedePublished(supersededId, now);
+    const deleteWrite = await repository.deleteDraft(publishedId);
 
     expect(draftWrite).toEqual(false);
     expect(publishWrite).toEqual(false);

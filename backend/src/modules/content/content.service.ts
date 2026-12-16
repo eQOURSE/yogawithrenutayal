@@ -130,26 +130,29 @@ export class ContentService {
 
   async updateCategory(idValue: string, input: { name?: string; order?: number }, principal: StaffPrincipal) {
     const id = objectId(idValue, 'Category not found');
-    const category = await this.repository.findCategory(id);
-    if (!category) throw new AppError('NOT_FOUND', 'Category not found', HttpStatus.NOT_FOUND);
-    const name = input.name === undefined ? category.name : cleanText(input.name).trim();
-    const order = input.order ?? category.order;
-    this.categoryInput(name, order);
+    const inputName = input.name === undefined ? undefined : cleanText(input.name).trim();
     const changedFields = Object.keys(input).filter(
       (field) => input[field as keyof typeof input] !== undefined,
     );
-    if (!changedFields.length || (name === category.name && order === category.order))
-      return this.category(category);
     try {
-      const updated = await this.transaction.run(async (session) => {
+      const result = await this.transaction.run(async (session) => {
+        const category = await this.repository.findCategory(id, session);
+        if (!category) throw new AppError('NOT_FOUND', 'Category not found', HttpStatus.NOT_FOUND);
+        const name = inputName ?? category.name;
+        const order = input.order ?? category.order;
+        this.categoryInput(name, order);
+        if (!changedFields.length || (name === category.name && order === category.order))
+          return { category, noop: true };
         const duplicate = await this.repository.findCategoryByNameKey(name.toLowerCase(), session);
         if (duplicate && !duplicate._id.equals(id))
           throw new AppError('CATEGORY_NAME_TAKEN', 'Category name is already taken', HttpStatus.CONFLICT);
-        await this.repository.updateCategory(
+        const update = await this.repository.updateCategory(
           id,
           { name, nameKey: name.toLowerCase(), order, updatedAt: this.clock.now() },
           session,
         );
+        if (update.matchedCount !== 1)
+          throw new AppError('INVALID_STATE', 'Category changed before update', HttpStatus.CONFLICT);
         await this.audit.record(
           {
             action: 'faq_category.update',
@@ -159,10 +162,11 @@ export class ContentService {
           },
           session,
         );
-        return this.repository.findCategory(id, session);
+        const updated = await this.repository.findCategory(id, session);
+        if (!updated) throw new AppError('NOT_FOUND', 'Category not found', HttpStatus.NOT_FOUND);
+        return { category: updated, noop: false };
       });
-      if (!updated) throw new AppError('NOT_FOUND', 'Category not found', HttpStatus.NOT_FOUND);
-      return this.category(updated);
+      return this.category(result.category);
     } catch (error) {
       return duplicateError(error, 'CATEGORY_NAME_TAKEN', 'Category name is already taken');
     }
@@ -224,24 +228,33 @@ export class ContentService {
     principal: StaffPrincipal,
   ) {
     const id = objectId(idValue, 'FAQ not found');
-    const faq = await this.repository.findFaq(id);
-    if (!faq) throw new AppError('NOT_FOUND', 'FAQ not found', HttpStatus.NOT_FOUND);
-    const categoryId = input.categoryId ? objectId(input.categoryId, 'Category not found') : faq.categoryId;
-    const question = input.question === undefined ? faq.question : cleanText(input.question).trim();
-    const answer = input.answer === undefined ? faq.answer : cleanText(input.answer);
-    const order = input.order ?? faq.order;
-    this.faqInput(question, answer, order);
     const changedFields = Object.keys(input);
-    if (!changedFields.length) return this.faq(faq);
     const updated = await this.transaction.run(async (session) => {
+      const faq = await this.repository.findFaq(id, session);
+      if (!faq) throw new AppError('NOT_FOUND', 'FAQ not found', HttpStatus.NOT_FOUND);
+      const categoryId = input.categoryId ? objectId(input.categoryId, 'Category not found') : faq.categoryId;
+      const question = input.question === undefined ? faq.question : cleanText(input.question).trim();
+      const answer = input.answer === undefined ? faq.answer : cleanText(input.answer);
+      const order = input.order ?? faq.order;
+      this.faqInput(question, answer, order);
+      if (
+        !changedFields.length ||
+        (categoryId.equals(faq.categoryId) &&
+          question === faq.question &&
+          answer === faq.answer &&
+          order === faq.order)
+      )
+        return faq;
       const category = await this.repository.findCategory(categoryId, session);
       if (!category || category.status !== 'active')
         throw new AppError('CATEGORY_NOT_FOUND', 'Category not found', HttpStatus.UNPROCESSABLE_ENTITY);
-      await this.repository.updateFaq(
+      const update = await this.repository.updateFaq(
         id,
         { categoryId, question, answer, order, updatedAt: this.clock.now() },
         session,
       );
+      if (update.matchedCount !== 1)
+        throw new AppError('INVALID_STATE', 'FAQ changed before update', HttpStatus.CONFLICT);
       await this.audit.record(
         {
           action: 'faq.update',
@@ -251,9 +264,10 @@ export class ContentService {
         },
         session,
       );
-      return this.repository.findFaq(id, session);
+      const result = await this.repository.findFaq(id, session);
+      if (!result) throw new AppError('NOT_FOUND', 'FAQ not found', HttpStatus.NOT_FOUND);
+      return result;
     });
-    if (!updated) throw new AppError('NOT_FOUND', 'FAQ not found', HttpStatus.NOT_FOUND);
     return this.faq(updated);
   }
 
@@ -327,23 +341,22 @@ export class ContentService {
 
   async updateDraft(typeValue: string, input: { title?: string; body?: string }, principal: StaffPrincipal) {
     const type = this.policyType(typeValue);
-    const draft = await this.repository.findDraft(type);
-    if (!draft) throw new AppError('POLICY_NOT_FOUND', 'Policy draft not found', HttpStatus.NOT_FOUND);
-    const title = input.title === undefined ? draft.title : cleanText(input.title).trim();
-    const body = input.body === undefined ? draft.body : cleanText(input.body);
-    this.policyInput(title, body, true);
     const changedFields = Object.keys(input);
-    if (!changedFields.length) return this.policyAdmin(draft);
     const updated = await this.transaction.run(async (session) => {
-      await this.repository.updateDraft(
+      const draft = await this.repository.findDraft(type, session);
+      if (!draft) throw new AppError('POLICY_NOT_FOUND', 'Policy draft not found', HttpStatus.NOT_FOUND);
+      const title = input.title === undefined ? draft.title : cleanText(input.title).trim();
+      const body = input.body === undefined ? draft.body : cleanText(input.body);
+      this.policyInput(title, body, true);
+      if (!changedFields.length || (title === draft.title && body === draft.body)) return draft;
+      const changed = await this.repository.updateDraftText(
         draft._id,
-        {
-          title,
-          body,
-          updatedAt: this.clock.now(),
-        },
+        { title, body },
+        this.clock.now(),
         session,
       );
+      if (!changed)
+        throw new AppError('INVALID_STATE', 'Policy draft changed before update', HttpStatus.CONFLICT);
       await this.audit.record(
         {
           action: 'policy.draft_update',
@@ -361,10 +374,12 @@ export class ContentService {
 
   async discardDraft(typeValue: string, principal: StaffPrincipal) {
     const type = this.policyType(typeValue);
-    const draft = await this.repository.findDraft(type);
-    if (!draft) return { discarded: false };
-    await this.transaction.run(async (session) => {
-      await this.repository.deleteDraft(type, session);
+    return this.transaction.run(async (session) => {
+      const draft = await this.repository.findDraft(type, session);
+      if (!draft) return { discarded: false };
+      const deleted = await this.repository.deleteDraft(draft._id, session);
+      if (!deleted)
+        throw new AppError('INVALID_STATE', 'Policy draft changed before discard', HttpStatus.CONFLICT);
       await this.audit.record(
         {
           action: 'policy.draft_discard',
@@ -374,8 +389,8 @@ export class ContentService {
         },
         session,
       );
+      return { discarded: true };
     });
-    return { discarded: true };
   }
 
   async publishDraft(typeValue: string, principal: StaffPrincipal) {
@@ -387,17 +402,18 @@ export class ContentService {
         this.policyInput(draft.title, draft.body, false);
         const current = await this.repository.findCurrentPolicy(type, session);
         const now = this.clock.now();
-        if (current)
-          await this.repository.supersedePublished(
-            current._id,
-            { status: 'superseded', updatedAt: now },
-            session,
-          );
-        await this.repository.publishDraft(
-          draft._id,
-          { status: 'published', publishedAt: now, updatedAt: now },
-          session,
-        );
+        if (current) {
+          const superseded = await this.repository.supersedePublished(current._id, now, session);
+          if (!superseded)
+            throw new AppError(
+              'INVALID_STATE',
+              'Published policy changed before publish',
+              HttpStatus.CONFLICT,
+            );
+        }
+        const published = await this.repository.publishDraft(draft._id, now, session);
+        if (!published)
+          throw new AppError('INVALID_STATE', 'Policy draft changed before publish', HttpStatus.CONFLICT);
         await this.audit.record(
           {
             action: 'policy.publish',
@@ -425,6 +441,9 @@ export class ContentService {
         { name: 'Practice guidance', order: 2 },
       ];
       const categories: FaqCategory[] = [];
+      let categoryCount = 0;
+      let faqCount = 0;
+      let policyCount = 0;
       for (const seed of categorySeeds) {
         let category = await this.repository.findCategoryByNameKey(seed.name.toLowerCase(), session);
         if (!category) {
@@ -441,6 +460,7 @@ export class ContentService {
             },
             session,
           );
+          categoryCount += 1;
         }
         categories.push(category);
       }
@@ -469,6 +489,7 @@ export class ContentService {
           },
           session,
         );
+        faqCount += 1;
         await this.audit.record(
           {
             action: 'faq.create',
@@ -506,6 +527,7 @@ export class ContentService {
           },
           session,
         );
+        policyCount += 1;
         await this.audit.record(
           {
             action: 'policy.publish',
@@ -516,17 +538,23 @@ export class ContentService {
           session,
         );
       }
-      return { categories: categories.length, faqs: 4, policies: POLICY_TYPES.length };
+      return { categories: categoryCount, faqs: faqCount, policies: policyCount };
     });
   }
 
   private async setCategoryStatus(idValue: string, status: FaqCategory['status'], principal: StaffPrincipal) {
     const id = objectId(idValue, 'Category not found');
-    const category = await this.repository.findCategory(id);
-    if (!category) throw new AppError('NOT_FOUND', 'Category not found', HttpStatus.NOT_FOUND);
-    if (category.status === status) return this.category(category);
     const updated = await this.transaction.run(async (session) => {
-      await this.repository.updateCategory(id, { status, updatedAt: this.clock.now() }, session);
+      const category = await this.repository.findCategory(id, session);
+      if (!category) throw new AppError('NOT_FOUND', 'Category not found', HttpStatus.NOT_FOUND);
+      if (category.status === status) return category;
+      const update = await this.repository.updateCategory(
+        id,
+        { status, updatedAt: this.clock.now() },
+        session,
+      );
+      if (update.matchedCount !== 1)
+        throw new AppError('INVALID_STATE', 'Category changed before status update', HttpStatus.CONFLICT);
       await this.audit.record(
         {
           action: status === 'archived' ? 'faq_category.archive' : 'faq_category.restore',
@@ -536,18 +564,24 @@ export class ContentService {
         },
         session,
       );
-      return this.repository.findCategory(id, session);
+      const result = await this.repository.findCategory(id, session);
+      if (!result) throw new AppError('NOT_FOUND', 'Category not found', HttpStatus.NOT_FOUND);
+      return result;
     });
-    if (!updated) throw new AppError('NOT_FOUND', 'Category not found', HttpStatus.NOT_FOUND);
     return this.category(updated);
   }
 
   private async setFaqStatus(idValue: string, status: FaqStatus, principal: StaffPrincipal) {
     const id = objectId(idValue, 'FAQ not found');
-    const faq = await this.repository.findFaq(id);
-    if (!faq) throw new AppError('NOT_FOUND', 'FAQ not found', HttpStatus.NOT_FOUND);
-    if (faq.status === status) return this.faq(faq);
     const updated = await this.transaction.run(async (session) => {
+      const faq = await this.repository.findFaq(id, session);
+      if (!faq) throw new AppError('NOT_FOUND', 'FAQ not found', HttpStatus.NOT_FOUND);
+      if (faq.status === status) return faq;
+      const allowed =
+        (status === 'published' && faq.status === 'draft') ||
+        (status === 'draft' && faq.status === 'published') ||
+        (status === 'archived' && (faq.status === 'draft' || faq.status === 'published'));
+      if (!allowed) throw new AppError('INVALID_STATE', 'Invalid FAQ status transition', HttpStatus.CONFLICT);
       if (status === 'published') {
         const category = await this.repository.findCategory(faq.categoryId, session);
         if (!category || category.status !== 'active')
@@ -555,7 +589,9 @@ export class ContentService {
       }
       const update: Partial<Faq> = { status, updatedAt: this.clock.now() };
       if (status === 'published') update.publishedAt = this.clock.now();
-      await this.repository.updateFaq(id, update, session);
+      const changed = await this.repository.updateFaq(id, update, session);
+      if (changed.matchedCount !== 1)
+        throw new AppError('INVALID_STATE', 'FAQ changed before status update', HttpStatus.CONFLICT);
       await this.audit.record(
         {
           action:
@@ -566,9 +602,10 @@ export class ContentService {
         },
         session,
       );
-      return this.repository.findFaq(id, session);
+      const result = await this.repository.findFaq(id, session);
+      if (!result) throw new AppError('NOT_FOUND', 'FAQ not found', HttpStatus.NOT_FOUND);
+      return result;
     });
-    if (!updated) throw new AppError('NOT_FOUND', 'FAQ not found', HttpStatus.NOT_FOUND);
     return this.faq(updated);
   }
 

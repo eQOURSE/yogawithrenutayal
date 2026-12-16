@@ -70,19 +70,19 @@ function setup() {
     findCategory: jest.fn(),
     findCategoryByNameKey: jest.fn(),
     insertCategory: jest.fn(),
-    updateCategory: jest.fn(),
+    updateCategory: jest.fn().mockResolvedValue({ matchedCount: 1 }),
     listFaqs: jest.fn().mockResolvedValue([]),
     findFaq: jest.fn(),
     insertFaq: jest.fn(),
-    updateFaq: jest.fn(),
+    updateFaq: jest.fn().mockResolvedValue({ matchedCount: 1 }),
     findDraft: jest.fn(),
     findMaxVersion: jest.fn(),
     insertPolicy: jest.fn(),
     updateDraft: jest.fn(),
-    supersedePublished: jest.fn(),
-    publishDraft: jest.fn(),
-    deleteDraft: jest.fn(),
-    updateDraftText: jest.fn(),
+    supersedePublished: jest.fn().mockResolvedValue(true),
+    publishDraft: jest.fn().mockResolvedValue(true),
+    deleteDraft: jest.fn().mockResolvedValue(true),
+    updateDraftText: jest.fn().mockResolvedValue(true),
   } as unknown as jest.Mocked<ContentRepository>;
   const transaction = {
     run: jest.fn(async (callback: (session: ClientSession) => Promise<unknown>) =>
@@ -264,7 +264,12 @@ describe('FR-128, FR-129, FR-130 and FR-131 content service', () => {
     });
     expect(audit.record).toHaveBeenCalled();
     repository.findCategoryByNameKey.mockResolvedValue(category());
-    repository.listFaqs.mockResolvedValue([faq({ question: 'How do I begin?' })]);
+    repository.listFaqs.mockResolvedValue([
+      faq({ question: 'How do I begin?' }),
+      faq({ question: 'How often should I practise?' }),
+      faq({ question: 'What should I bring?' }),
+      faq({ question: 'Can I practise when I am new?' }),
+    ]);
     repository.findCurrentPolicy.mockResolvedValue(policy({ status: 'published' }));
     await expect(service.seedDevContent()).resolves.toEqual({
       categories: 0,
@@ -316,7 +321,7 @@ describe('FR-128, FR-129, FR-130 and FR-131 content service', () => {
     const { service, repository, audit } = setup();
     const draft = policy();
     repository.findDraft.mockResolvedValue(draft);
-    repository.updateDraft.mockResolvedValue({ matchedCount: 0 } as never);
+    repository.updateDraftText.mockResolvedValue(false);
     repository.findPolicy.mockResolvedValue(policy({ status: 'published', body: 'Published body' }));
 
     await expect(service.updateDraft('terms', { body: 'Changed body' }, principal)).rejects.toMatchObject({
@@ -329,7 +334,7 @@ describe('FR-128, FR-129, FR-130 and FR-131 content service', () => {
   it('FR-130 rejects a discard when the draft was already published', async () => {
     const { service, repository, audit } = setup();
     repository.findDraft.mockResolvedValue(policy({ status: 'draft' }));
-    repository.deleteDraft.mockResolvedValue({ deletedCount: 0 } as never);
+    repository.deleteDraft.mockResolvedValue(false);
 
     await expect(service.discardDraft('terms', principal)).rejects.toMatchObject({ code: 'INVALID_STATE' });
     expect(audit.record).not.toHaveBeenCalled();
@@ -338,6 +343,7 @@ describe('FR-128, FR-129, FR-130 and FR-131 content service', () => {
   it('FR-129 rejects FAQ and category status writes that match nothing', async () => {
     const { service, repository, audit } = setup();
     repository.findFaq.mockResolvedValue(faq({ status: 'draft' }));
+    repository.findCategory.mockResolvedValue(category());
     repository.updateFaq.mockResolvedValue({ matchedCount: 0 } as never);
     await expect(service.publishFaq(faqId.toHexString(), principal)).rejects.toMatchObject({
       code: 'INVALID_STATE',
@@ -361,11 +367,11 @@ describe('FR-128, FR-129, FR-130 and FR-131 content service', () => {
     await expect(service.archiveFaq(faqId.toHexString(), principal)).resolves.toBeDefined();
 
     repository.findFaq.mockResolvedValue(faq({ status: 'draft' }));
-    await expect(service.unpublishFaq(faqId.toHexString(), principal)).rejects.toMatchObject({
-      code: 'INVALID_STATE',
+    await expect(service.unpublishFaq(faqId.toHexString(), principal)).resolves.toMatchObject({
+      status: 'draft',
     });
     repository.findFaq.mockResolvedValue(faq({ status: 'archived' }));
-    await expect(service.publishFaq(faqId.toHexString(), principal)).rejects.toMatchObject({
+    await expect(service.unpublishFaq(faqId.toHexString(), principal)).rejects.toMatchObject({
       code: 'INVALID_STATE',
     });
   });

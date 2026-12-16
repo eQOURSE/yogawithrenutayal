@@ -81,20 +81,41 @@ export class ContentRepository {
     return this.policies.insertOne(document, { session }).then(() => document);
   }
 
-  updateDraft(id: ObjectId, update: Partial<PolicyDocument>, session?: ClientSession) {
-    return this.policies.updateOne({ _id: id, status: 'draft' }, { $set: update }, { session });
+  async updateDraftText(
+    id: ObjectId,
+    text: { title: string; body: string },
+    now: Date,
+    session?: ClientSession,
+  ) {
+    const result = await this.policies.updateOne(
+      { _id: id, status: 'draft' },
+      { $set: { title: text.title, body: text.body, updatedAt: now } },
+      { session },
+    );
+    return result.matchedCount === 1;
   }
 
-  supersedePublished(id: ObjectId, update: Partial<PolicyDocument>, session?: ClientSession) {
-    return this.policies.updateOne({ _id: id, status: 'published' }, { $set: update }, { session });
+  async supersedePublished(id: ObjectId, now: Date, session?: ClientSession) {
+    const result = await this.policies.updateOne(
+      { _id: id, status: 'published' },
+      { $set: { status: 'superseded', updatedAt: now } },
+      { session },
+    );
+    return result.matchedCount === 1;
   }
 
-  publishDraft(id: ObjectId, update: Partial<PolicyDocument>, session?: ClientSession) {
-    return this.policies.updateOne({ _id: id, status: 'draft' }, { $set: update }, { session });
+  async publishDraft(id: ObjectId, now: Date, session?: ClientSession) {
+    const result = await this.policies.updateOne(
+      { _id: id, status: 'draft' },
+      { $set: { status: 'published', publishedAt: now, updatedAt: now } },
+      { session },
+    );
+    return result.matchedCount === 1;
   }
 
-  deleteDraft(type: PolicyType, session?: ClientSession) {
-    return this.policies.deleteOne({ type, status: 'draft' }, { session });
+  async deleteDraft(id: ObjectId, session?: ClientSession) {
+    const result = await this.policies.deleteOne({ _id: id, status: 'draft' }, { session });
+    return result.deletedCount === 1;
   }
 
   async publicFaqs() {
