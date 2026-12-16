@@ -2,6 +2,7 @@ import { AccessRouteCheck } from './access-route-check';
 import { ACCESS_METADATA, PublicAdminRoute, RequirePermission } from './access.decorators';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { RequestMethod, SetMetadata } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 
 describe('AccessRouteCheck (FR-109)', () => {
   function check(controller: object, methods: string[]) {
@@ -9,7 +10,7 @@ describe('AccessRouteCheck (FR-109)', () => {
       scanFromPrototype: jest.fn((_instance, _prototype, callback) => methods.forEach(callback)),
     };
     const discovery = { getControllers: jest.fn().mockReturnValue([{ instance: controller }]) };
-    return new AccessRouteCheck(discovery as never, scanner as never);
+    return new AccessRouteCheck(discovery as never, scanner as never, new Reflector());
   }
 
   it('rejects undecorated admin routes and invalid public paths', () => {
@@ -74,7 +75,9 @@ describe('AccessRouteCheck (FR-109)', () => {
     expect(() => check(new PublicRoute(), ['route']).onModuleInit()).toThrow(/no access declaration/);
     const scanner = { scanFromPrototype: jest.fn() };
     const discovery = { getControllers: jest.fn().mockReturnValue([{ instance: undefined }]) };
-    expect(() => new AccessRouteCheck(discovery as never, scanner as never).onModuleInit()).not.toThrow();
+    expect(() =>
+      new AccessRouteCheck(discovery as never, scanner as never, new Reflector()).onModuleInit(),
+    ).not.toThrow();
   });
 
   it('FR-003 rejects an undecorated non-admin route and duplicate declarations', () => {

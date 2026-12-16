@@ -9,7 +9,7 @@ import { createCsrfToken, hashStaffSessionToken, safeEqualText } from './staff.c
 import { StaffRepository } from './staff.repository';
 import { STAFF_IDLE_MS, STAFF_SESSION_COOKIE, STAFF_SLIDE_THROTTLE_MS } from './staff.types';
 import type { StaffPrincipal } from './staff.types';
-import { ACCESS_METADATA, type AccessDeclaration } from '../access/access.decorators';
+import { resolveAccessDeclaration } from '../access/access.decorators';
 import { isAdminRoute } from '../access/admin-route';
 
 export const STAFF_PRINCIPAL = Symbol('staff-principal');
@@ -26,10 +26,7 @@ export class StaffAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request & { staff?: StaffPrincipal }>();
     if (!isAdminRoute(context)) return true;
-    const declaration = this.reflector.getAllAndOverride<AccessDeclaration>(ACCESS_METADATA, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const declaration = resolveAccessDeclaration(this.reflector, context.getHandler(), context.getClass());
     if (declaration?.type === 'public') return true;
     const response = context.switchToHttp().getResponse<Response>();
     const cookieValue: unknown = (request as unknown as { cookies?: Record<string, unknown> }).cookies?.[

@@ -1,4 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
+import type { Reflector } from '@nestjs/core';
 import { ApiSecurity } from '@nestjs/swagger';
 import type { PermissionKey } from './permissions';
 
@@ -11,6 +12,18 @@ export type AccessDeclaration =
   | { type: 'self' }
   | { type: 'public'; scope: 'admin' | 'public' }
   | { type: 'student' };
+
+export function resolveAccessDeclaration(
+  reflector: Reflector,
+  handler: object,
+  controller: object,
+): AccessDeclaration | undefined {
+  const getAllAndOverride = reflector.getAllAndOverride.bind(reflector) as unknown as (
+    metadataKey: string | symbol,
+    targets: object[],
+  ) => unknown;
+  return getAllAndOverride(ACCESS_METADATA, [handler, controller]) as AccessDeclaration | undefined;
+}
 
 function accessDeclaration(declaration: AccessDeclaration) {
   return (target: object, key?: string | symbol, descriptor?: PropertyDescriptor) => {

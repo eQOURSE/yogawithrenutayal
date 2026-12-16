@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ObjectId } from 'mongodb';
+import { Reflector } from '@nestjs/core';
 import { FixedClock } from '../../core/clock/clock';
 import { AppError } from '../../core/errors/app-error';
 import { ACCESS_METADATA } from '../access/access.decorators';
@@ -38,6 +39,7 @@ function context(values: Record<string, string | undefined> = {}) {
   return {
     context: {
       getHandler: () => handler,
+      getClass: () => class TestController {},
       switchToHttp: () => ({ getRequest: () => request }),
     } as never,
     request,
@@ -53,7 +55,7 @@ function harness() {
   const identity = { verify: jest.fn().mockResolvedValue({ uid: 'uid-1' }) };
   const clock = new FixedClock(now);
   return {
-    guard: new StudentAuthGuard(identity, repository as never, clock),
+    guard: new StudentAuthGuard(identity, repository as never, clock, new Reflector()),
     repository,
     identity,
     clock,
@@ -63,7 +65,7 @@ function harness() {
 describe('StudentAuthGuard', () => {
   it('ignores routes without StudentAuth', async () => {
     const h = harness();
-    const ctx = { getHandler: () => ({}) } as never;
+    const ctx = { getHandler: () => ({}), getClass: () => class TestController {} } as never;
     await expect(h.guard.canActivate(ctx)).resolves.toBe(true);
     expect(h.identity.verify).not.toHaveBeenCalled();
   });

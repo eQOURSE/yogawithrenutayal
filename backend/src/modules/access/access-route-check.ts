@@ -1,13 +1,19 @@
 import { Injectable, OnModuleInit, RequestMethod } from '@nestjs/common';
-import { DiscoveryService, MetadataScanner } from '@nestjs/core';
+import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { ACCESS_DECLARATIONS_METADATA, ACCESS_METADATA, type AccessDeclaration } from './access.decorators';
+import {
+  ACCESS_DECLARATIONS_METADATA,
+  ACCESS_METADATA,
+  resolveAccessDeclaration,
+  type AccessDeclaration,
+} from './access.decorators';
 
 @Injectable()
 export class AccessRouteCheck implements OnModuleInit {
   constructor(
     private readonly discovery: DiscoveryService,
     private readonly scanner: MetadataScanner,
+    private readonly reflector: Reflector,
   ) {}
 
   onModuleInit(): void {
@@ -49,7 +55,7 @@ export class AccessRouteCheck implements OnModuleInit {
           throw new Error(
             `Route ${instance.constructor.name}.${methodName} has multiple access declarations`,
           );
-        const declaration = declarations[0];
+        const declaration = resolveAccessDeclaration(this.reflector, method, instance.constructor);
         if (!declaration)
           throw new Error(`Route ${instance.constructor.name}.${methodName} has no access declaration`);
         const adminPath = fullPath === '/v1/admin' || fullPath.startsWith('/v1/admin/');

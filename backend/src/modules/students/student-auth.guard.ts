@@ -1,9 +1,10 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import type { Request } from 'express';
+import { Reflector } from '@nestjs/core';
 import { AppError } from '../../core/errors/app-error';
 import { Clock } from '../../core/clock/clock';
-import { ACCESS_METADATA, type AccessDeclaration } from '../access/access.decorators';
+import { resolveAccessDeclaration } from '../access/access.decorators';
 import { IdentityVerifier } from '../identity/identity-verifier';
 import { StudentRepository } from './student.repository';
 import type { StudentPrincipal } from './student.types';
@@ -24,11 +25,11 @@ export class StudentAuthGuard implements CanActivate {
     private readonly identity: IdentityVerifier,
     private readonly repository: StudentRepository,
     private readonly clock: Clock,
+    private readonly reflector: Reflector,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const declaration = Reflect.getMetadata(ACCESS_METADATA, context.getHandler()) as
-      AccessDeclaration | undefined;
+    const declaration = resolveAccessDeclaration(this.reflector, context.getHandler(), context.getClass());
     if (declaration?.type !== 'student') return true;
 
     const request = context.switchToHttp().getRequest<Request & { student?: StudentPrincipal }>();
@@ -43,7 +44,8 @@ export class StudentAuthGuard implements CanActivate {
     let verified;
     try {
       verified = await this.identity.verify(firebaseToken, { checkRevoked: false });
-    } catch {
+    } catch (error) {
+      if (error instanceof AppError) throw error;
       throw new AppError('ID_TOKEN_INVALID', 'Firebase ID token is invalid', HttpStatus.UNAUTHORIZED);
     }
     const account = await this.repository.findByFirebaseUid(verified.uid);
