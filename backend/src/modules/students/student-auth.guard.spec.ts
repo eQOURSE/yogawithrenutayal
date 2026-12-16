@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { FixedClock } from '../../core/clock/clock';
+import { AppError } from '../../core/errors/app-error';
 import { ACCESS_METADATA } from '../access/access.decorators';
 import { StudentAuthGuard } from './student-auth.guard';
 
@@ -88,6 +89,25 @@ describe('StudentAuthGuard', () => {
     h.repository.findSession.mockResolvedValueOnce(null);
     c = context({ authorization: `Bearer ${rawToken}`, 'x-firebase-token': 'firebase' }).context;
     await expect(h.guard.canActivate(c)).rejects.toMatchObject({ code: 'STUDENT_SESSION_INVALID' });
+  });
+
+  it('FR-003 preserves identity errors and does not touch the session on outages', async () => {
+    const cases = [
+      ['ID_TOKEN_EXPIRED', 401],
+      ['ID_TOKEN_REVOKED', 401],
+      ['IDENTITY_UNAVAILABLE', 503],
+      ['ID_TOKEN_INVALID', 401],
+    ] as const;
+    for (const [code, status] of cases) {
+      const h = harness();
+      h.identity.verify.mockRejectedValueOnce(
+        code === 'ID_TOKEN_INVALID' ? new Error('invalid') : new AppError(code, code, status),
+      );
+      const ctx = context({ authorization: `Bearer ${rawToken}`, 'x-firebase-token': 'firebase' }).context;
+      await expect(h.guard.canActivate(ctx)).rejects.toMatchObject({ code, status });
+      expect(h.repository.findByFirebaseUid).not.toHaveBeenCalled();
+      expect(h.repository.findSession).not.toHaveBeenCalled();
+    }
   });
 
   it('rejects a replaced token and each denied account state', async () => {

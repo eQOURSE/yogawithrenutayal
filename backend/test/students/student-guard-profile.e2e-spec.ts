@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { Controller, Get, INestApplication } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
 import request from 'supertest';
 import type { Db } from 'mongodb';
@@ -9,6 +9,16 @@ import type { VerifiedIdentity } from '../../src/modules/identity/verified-ident
 import { createTestApp } from '../support/create-test-app';
 import { FakeIdentityVerifier } from '../support/fake-identity-verifier';
 import { mongoTestUri, uniqueDbName } from '../support/mongo';
+import { StudentAuth } from '../../src/modules/access/access.decorators';
+
+@Controller('student-guard-review-probe')
+@StudentAuth()
+class ClassLevelStudentProbeController {
+  @Get('class-protected')
+  probe() {
+    return { ok: true };
+  }
+}
 
 describe('Student guard, profile, phone change and logout (FR-003, FR-005, FR-006)', () => {
   let app: INestApplication;
@@ -61,6 +71,7 @@ describe('Student guard, profile, phone change and logout (FR-003, FR-005, FR-00
   beforeAll(async () => {
     ({ app, dropDatabase } = await createTestApp({
       config: { MONGODB_URI: mongoTestUri(), MONGODB_DB: uniqueDbName('student-guard') },
+      controllers: [ClassLevelStudentProbeController],
       override: (builder) => {
         fake = new FakeIdentityVerifier();
         return builder
@@ -128,6 +139,10 @@ describe('Student guard, profile, phone change and logout (FR-003, FR-005, FR-00
     if (authorization) testRequest.set('Authorization', authorization);
     if (firebase) testRequest.set('X-Firebase-Token', firebase);
     await testRequest.expect(401).expect((response) => expect(response.body.error.code).toBe(code));
+  });
+
+  it('FR-003 class-level StudentAuth rejects a request without tokens', async () => {
+    await request(app.getHttpServer()).get('/v1/student-guard-review-probe/class-protected').expect(401);
   });
 
   it('FR-005 updates profile fields and makes a no-op without a write', async () => {
