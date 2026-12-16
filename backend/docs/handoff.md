@@ -138,3 +138,11 @@ Both entry points call `loadLocalEnvFile()`, which reads `backend/.env` only if 
 - Deploy pipeline (Task 7).
 
 The user's uncommitted edits under `docs/` (the SRS, `phase-0.md` and `srs-signoff-plan.md`) belong to the user. Don't commit, revert or reformat them. The backend architecture document now lives in `backend/docs/backend-architecture.md`.
+
+### Task 14 — student guard and profile
+
+Task 14 implements FR-003, FR-005, FR-006 and FR-131. Every non-public API route now has an explicit access declaration and startup fails on missing, duplicate or misplaced declarations. Student routes use the global session guard: each request requires a valid bearer session and Firebase ID token, verifies the Firebase token without consuming it, matches Firebase uid and session/account state, and rejects replaced, suspended, blocked and pending-deletion sessions. Last-seen writes are filtered by the session token hash.
+
+The profile API exposes `GET/PATCH /v1/me`, phone exchange at `POST /v1/me/phone`, and current-session logout at `DELETE /v1/auth/student/sessions/current`. Profile decisions and writes run inside transactions with matched-count checks; DOB changes to a minor require the current parental-consent version and record `source: 'profile_update'` in the same transaction. Phone exchange requires a fresh sensitive Firebase verification, same uid, a phone provider and a changed unique phone number. Logout invalidation is deliberately scoped to the current session; broader device/session management remains a Task 36 TODO.
+
+The Task 14 check run is 67 coverage suites / 376 tests and 12 e2e suites / 72 tests. Global coverage is 96.48% statements, 89.59% branches, 96.73% functions and 98.02% lines; the students-folder branch threshold and all other configured folder thresholds pass. The implementation uses the approved Firebase emulator/test identity boundary and keeps phone, email, display name and tokens out of logs and response errors.
