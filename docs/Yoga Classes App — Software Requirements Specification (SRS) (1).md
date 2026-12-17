@@ -228,7 +228,7 @@ All promo codes are self-owned and managed entirely by the owner in the web admi
 | FR-109 | Super Admin can create custom roles and assign specific permissions. |
 | FR-110 | Admin authentication through Firebase mobile OTP, or Firebase email and password (CR-001). |
 | FR-111 | Multiple simultaneous devices permitted for admin users. |
-| FR-112 | Admin can temporarily suspend or permanently block student accounts with a mandatory reason. |
+| FR-112 | Admin can temporarily suspend or permanently block student accounts with a mandatory reason. Only the Super Admin can unblock, with fresh re-authentication and a mandatory reason (CR-002). |
 | FR-113 | Subscription validity during suspension is determined by admin on a case-by-case basis. |
 | FR-114 | Instructors and support staff operate through the admin web panel. No separate instructor app. |
 | FR-115 | Critical admin activities recorded in audit logs. |
