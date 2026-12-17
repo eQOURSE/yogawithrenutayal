@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { AppError } from '../../src/core/errors/app-error';
 import { createTestApp } from '../support/create-test-app';
 import { MemoryLogStream } from '../support/memory-log-stream';
+import { PublicRoute } from '../../src/modules/access/access.decorators';
 
 const ProbeSchema = z.object({
   name: z.string().min(1),
@@ -17,16 +18,19 @@ class ProbeDto extends createZodDto(ProbeSchema) {}
 @Controller('test-probe')
 class ProbeController {
   @Post('validated')
+  @PublicRoute()
   validated(@Body() body: ProbeDto): { ok: true; name: string } {
     return { ok: true, name: body.name };
   }
 
   @Get('boom')
+  @PublicRoute()
   boom(): never {
     throw new Error('secret internal detail');
   }
 
   @Get('app-error')
+  @PublicRoute()
   appError(): never {
     throw new AppError('PROBE_CONFLICT', 'Probe conflict', HttpStatus.CONFLICT, { field: 'x' });
   }

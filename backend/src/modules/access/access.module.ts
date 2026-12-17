@@ -12,9 +12,11 @@ import { StaffManagementService } from '../staff/staff-management.service';
 import { StaffManagementController } from '../staff/staff-management.controller';
 import { StaffAuthGuard } from '../staff/staff.guard';
 import { AuditModule } from '../audit/audit.module';
+import { StudentModule } from '../students/student.module';
+import { StudentAuthGuard } from '../students/student-auth.guard';
 
 @Module({
-  imports: [DiscoveryModule, IdentityModule, forwardRef(() => StaffModule), AuditModule],
+  imports: [DiscoveryModule, IdentityModule, forwardRef(() => StaffModule), AuditModule, StudentModule],
   controllers: [RolesController, StaffManagementController],
   providers: [
     RolesRepository,
@@ -25,6 +27,7 @@ import { AuditModule } from '../audit/audit.module';
     StaffManagementService,
     { provide: APP_GUARD, useExisting: StaffAuthGuard },
     { provide: APP_GUARD, useExisting: AccessGuard },
+    { provide: APP_GUARD, useExisting: StudentAuthGuard },
   ],
   exports: [RolesRepository, AccessService, AccessGuard, StaffManagementService],
 })

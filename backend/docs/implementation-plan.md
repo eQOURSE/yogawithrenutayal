@@ -76,7 +76,7 @@ Status: ✅ done · 📝 brief ready · ⏳ not started · 🔒 gated
 | 11  | Immutable audit log with hash chain, written inside transactions                                                         | 115–118           | ✅     |
 | 12  | FAQs and versioned policy documents                                                                                      | 128–131, 006      | ✅     |
 | 13  | Student registration and atomic single-session sign-in                                                                   | 001–004, 006, 131 | ✅     |
-| 14  | Student guard (session, Firebase uid, account state), profile, phone change                                              | 003, 005          |
+| 14  | Student guard (session, Firebase uid, account state), profile, phone change                                              | 003, 005          | ✅     |
 | 15  | Suspension and blocking with reasons                                                                                     | 112, 113          |
 | 16  | OTP-confirmed deletion, 30-day recovery, idempotent purge                                                                | 007–011           |
 

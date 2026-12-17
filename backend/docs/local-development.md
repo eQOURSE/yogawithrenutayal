@@ -168,3 +168,33 @@ npm run start:api
 In the app, create an emulator phone user, then open registration requirements and confirm the five current policy versions, the three allowed genders and the minimum age. Register an adult with a valid device id and all current required policy versions; confirm the response contains an opaque session token and that one `student_sessions` document exists. Sign in again with a second device id and confirm the same account still has one session document with an incremented generation. Register a minor once without parental consent (expect 400), then with the current parental-consent version (expect 201). Try a stale policy version, password-provider token, suspended account, and malformed device id; each must fail without echoing the token or personal fields.
 
 This demo uses emulator credentials only. Production Firebase credentials, phone numbers and policy text must not be committed or pasted into logs, tickets or chat.
+
+## Secret scanning
+
+Run the same ref-scoped command used by CI from the repository root:
+
+```powershell
+gitleaks git --redact --exit-code 1 --log-opts="--branches --remotes --tags" .
+```
+
+A plain `gitleaks git .` also scans editor-tool checkpoint refs, such as Cline's `refs/cline/*`, and can report example or test values that CI never sees because CI clones branch history only.
+
+## Student guard and profile (Task 14)
+
+Use the Firebase Authentication Emulator for the student flow. Start the emulator, apply migrations, and run the API:
+
+```powershell
+firebase emulators:start --only auth
+npm run migrate:up
+npm run start:api
+```
+
+Register a phone user and sign in from two emulated devices. Send the Firebase ID token in `X-Firebase-Token` and retain each opaque session token as `Authorization: Bearer <session-token>`. Confirm that the first device receives `401 SESSION_REPLACED` after the second device signs in, while the second device can call:
+
+```powershell
+curl.exe -i -H "Authorization: Bearer <session-token>" -H "X-Firebase-Token: <firebase-id-token>" http://127.0.0.1:<PORT>/v1/me
+curl.exe -i -X PATCH -H "Authorization: Bearer <session-token>" -H "X-Firebase-Token: <firebase-id-token>" -H "Content-Type: application/json" -d '{"fullName":"Updated Name"}' http://127.0.0.1:<PORT>/v1/me
+curl.exe -i -X DELETE -H "Authorization: Bearer <session-token>" -H "X-Firebase-Token: <firebase-id-token>" http://127.0.0.1:<PORT>/v1/auth/student/sessions/current
+```
+
+For a phone change, send a fresh Firebase phone ID token to `POST /v1/me/phone`; the token must belong to the same Firebase uid and a different phone number. For a date-of-birth change that makes the student a minor, include the current parental-consent version; the acceptance and profile update are committed together. Missing or malformed session headers, invalid Firebase tokens, suspended/blocked accounts and deleted sessions fail closed. The API never returns or logs session tokens, phone numbers, email addresses or display names in error details.

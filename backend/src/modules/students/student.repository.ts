@@ -23,6 +23,14 @@ export class StudentRepository {
     return this.accounts.findOne({ phoneNumber }, { session });
   }
 
+  findById(id: ObjectId, session?: ClientSession) {
+    return this.accounts.findOne({ _id: id }, { session });
+  }
+
+  findSession(accountId: ObjectId, session?: ClientSession) {
+    return this.sessions.findOne({ _id: accountId }, { session });
+  }
+
   insertAccount(account: Omit<StudentAccount, '_id'> & { _id?: ObjectId }, session?: ClientSession) {
     const document: StudentAccount = { ...account, _id: account._id ?? new ObjectId() };
     return this.accounts.insertOne(document, { session }).then(() => document);
@@ -30,6 +38,27 @@ export class StudentRepository {
 
   updateLastSignIn(id: ObjectId, now: Date, session?: ClientSession) {
     return this.accounts.updateOne({ _id: id }, { $set: { lastSignInAt: now, updatedAt: now } }, { session });
+  }
+
+  updateLastSeen(id: ObjectId, tokenHash: string, now: Date, session?: ClientSession) {
+    return this.sessions.updateOne({ _id: id, tokenHash }, { $set: { lastSeenAt: now } }, { session });
+  }
+
+  deleteSession(id: ObjectId, tokenHash: string, session?: ClientSession) {
+    return this.sessions.deleteOne({ _id: id, tokenHash }, { session });
+  }
+
+  updateProfile(
+    id: ObjectId,
+    update: Partial<Pick<StudentAccount, 'fullName' | 'email' | 'dateOfBirth' | 'gender'>>,
+    now: Date,
+    session?: ClientSession,
+  ) {
+    return this.accounts.updateOne({ _id: id }, { $set: { ...update, updatedAt: now } }, { session });
+  }
+
+  updatePhone(id: ObjectId, phoneNumber: string, now: Date, session?: ClientSession) {
+    return this.accounts.updateOne({ _id: id }, { $set: { phoneNumber, updatedAt: now } }, { session });
   }
 
   async replaceSession(
@@ -67,5 +96,9 @@ export class StudentRepository {
       _id: acceptance._id ?? new ObjectId(),
     }));
     return this.acceptances.insertMany(documents, { session });
+  }
+
+  findAcceptance(accountId: ObjectId, type: string, session?: ClientSession) {
+    return this.acceptances.findOne({ accountId, type }, { session });
   }
 }

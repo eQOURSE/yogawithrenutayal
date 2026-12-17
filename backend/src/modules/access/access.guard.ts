@@ -6,7 +6,7 @@ import { IdentityService } from '../identity/identity.service';
 import { StaffRepository } from '../staff/staff.repository';
 import type { StaffPrincipal } from '../staff/staff.types';
 import { AccessService } from './access.service';
-import { ACCESS_METADATA, SENSITIVE_METADATA, type AccessDeclaration } from './access.decorators';
+import { resolveAccessDeclaration, SENSITIVE_METADATA } from './access.decorators';
 import { Reflector } from '@nestjs/core';
 import { isAdminRoute } from './admin-route';
 
@@ -22,12 +22,10 @@ export class AccessGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request & { staff?: StaffPrincipal }>();
     if (!isAdminRoute(context)) return true;
-    const declaration = this.reflector.getAllAndOverride<AccessDeclaration>(ACCESS_METADATA, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const declaration = resolveAccessDeclaration(this.reflector, context.getHandler(), context.getClass());
     if (!declaration) throw new AppError('PERMISSION_DENIED', 'Permission denied', HttpStatus.FORBIDDEN);
     if (declaration.type === 'public') return true;
+    if (declaration.type === 'student') return true;
     const principal = request.staff;
     if (!principal)
       throw new AppError('STAFF_SESSION_INVALID', 'Staff session is invalid', HttpStatus.UNAUTHORIZED);

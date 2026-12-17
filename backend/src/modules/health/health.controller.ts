@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Clock } from '../../core/clock/clock';
 import { MONGO_DB } from '../../core/database/mongo.tokens';
 import { AppError } from '../../core/errors/app-error';
+import { PublicRoute } from '../access/access.decorators';
 
 const LiveResponseSchema = z.object({
   status: z.literal('ok'),
@@ -30,6 +31,7 @@ export class HealthController {
 
   /** Liveness: the process is up and serving HTTP. No dependency checks. */
   @Get('live')
+  @PublicRoute()
   @ZodResponse({ status: HttpStatus.OK, type: LiveResponseDto })
   live() {
     return { status: 'ok' as const, serverTime: this.clock.now().toISOString() };
@@ -37,6 +39,7 @@ export class HealthController {
 
   /** Readiness: dependencies needed to serve traffic answer. Used by deploy health checks. */
   @Get('ready')
+  @PublicRoute()
   @ZodResponse({ status: HttpStatus.OK, type: ReadyResponseDto })
   @ApiErrorResponses({
     status: HttpStatus.SERVICE_UNAVAILABLE,

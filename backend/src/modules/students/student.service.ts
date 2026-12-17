@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { MongoServerError, type ClientSession } from 'mongodb';
+import { MongoServerError, ObjectId, type ClientSession } from 'mongodb';
 import { Clock } from '../../core/clock/clock';
 import { IstCalendar } from '../../core/clock/ist-calendar';
 import { AppError } from '../../core/errors/app-error';
@@ -25,6 +25,9 @@ type RegistrationInput = {
   dateOfBirth: string;
   gender: string;
   acceptedPolicies: AcceptedPolicy[];
+  parentalConsent?: { version: number; accepted: boolean };
+};
+type ProfileInput = Partial<Pick<RegistrationInput, 'fullName' | 'email' | 'dateOfBirth' | 'gender'>> & {
   parentalConsent?: { version: number; accepted: boolean };
 };
 
@@ -166,6 +169,113 @@ export class StudentService {
     };
   }
 
+  async profile(accountId: string) {
+    const account = await this.repository.findById(new ObjectId(accountId));
+    if (!account)
+      throw new AppError('STUDENT_SESSION_INVALID', 'Student session is invalid', HttpStatus.UNAUTHORIZED);
+    return this.profileResponse(account);
+  }
+
+  async updateProfile(accountId: string, input: ProfileInput) {
+    const normalized = this.validateProfileInput(input);
+    return this.transaction.run(async (session) => {
+      const id = new ObjectId(accountId);
+      const account = await this.repository.findById(id, session);
+      if (!account)
+        throw new AppError('STUDENT_SESSION_INVALID', 'Student session is invalid', HttpStatus.UNAUTHORIZED);
+      this.assertAccountAllowed(account.status);
+      const update = Object.fromEntries(
+        Object.entries(normalized).filter(([key, value]) => key !== 'parentalConsent' && value !== undefined),
+      ) as Partial<Pick<StudentAccount, 'fullName' | 'email' | 'dateOfBirth' | 'gender'>>;
+      const changed = Object.entries(update).some(
+        ([key, value]) => account[key as keyof StudentAccount] !== value,
+      );
+      if (!changed) {
+        if (normalized.parentalConsent !== undefined && this.ageOn(account.dateOfBirth) >= 18)
+          throw new AppError('VALIDATION_FAILED', 'Invalid profile data', HttpStatus.BAD_REQUEST);
+        return this.profileResponse(account);
+      }
+      const resultingDob = update.dateOfBirth ?? account.dateOfBirth;
+      const age = this.ageOn(resultingDob);
+      let acceptance;
+      if (age < 18 && !(await this.hasAcceptance(accountId, 'parental_consent', session))) {
+        const parentalPolicy = await this.content.findCurrentPolicy('parental_consent', session);
+        if (!parentalPolicy)
+          throw new AppError(
+            'POLICIES_UNAVAILABLE',
+            'Required policies are unavailable',
+            HttpStatus.SERVICE_UNAVAILABLE,
+          );
+        const currentVersion = parentalPolicy.version;
+        if (!normalized.parentalConsent || normalized.parentalConsent.accepted !== true)
+          throw new AppError(
+            'PARENTAL_CONSENT_REQUIRED',
+            'Parental consent is required',
+            HttpStatus.BAD_REQUEST,
+          );
+        if (normalized.parentalConsent.version !== currentVersion)
+          throw new AppError(
+            'POLICY_VERSION_STALE',
+            'Required policy versions are stale',
+            HttpStatus.CONFLICT,
+            {
+              current: [{ type: 'parental_consent', version: currentVersion }],
+            },
+          );
+        acceptance = { type: 'parental_consent', version: currentVersion };
+      } else if (normalized.parentalConsent !== undefined && age >= 18) {
+        throw new AppError('VALIDATION_FAILED', 'Invalid profile data', HttpStatus.BAD_REQUEST);
+      }
+      const now = this.clock.now();
+      const result = await this.repository.updateProfile(id, update, now, session);
+      if (result.matchedCount !== 1)
+        throw new AppError('INVALID_STATE', 'Student changed during profile update', HttpStatus.CONFLICT);
+      if (acceptance)
+        await this.repository.insertAcceptances(
+          [{ ...acceptance, accountId: id, acceptedAt: now, source: 'profile_update' }],
+          session,
+        );
+      return this.profileResponse({ ...account, ...update, updatedAt: now });
+    });
+  }
+
+  async changePhone(accountId: string, idToken: string) {
+    return this.transaction.run(async (session) => {
+      const id = new ObjectId(accountId);
+      const account = await this.repository.findById(id, session);
+      if (!account)
+        throw new AppError('STUDENT_SESSION_INVALID', 'Student session is invalid', HttpStatus.UNAUTHORIZED);
+      this.assertAccountAllowed(account.status);
+      const identity = await this.identity.verifyForExchange(idToken, 'student-sensitive', session);
+      this.assertPhoneIdentity(identity);
+      if (identity.uid !== account.firebaseUid)
+        throw new AppError('STUDENT_ACCESS_DENIED', 'Student access is denied', HttpStatus.FORBIDDEN);
+      const phoneNumber = identity.phoneNumber!;
+      if (phoneNumber === account.phoneNumber)
+        throw new AppError('PHONE_UNCHANGED', 'Phone number is unchanged', HttpStatus.CONFLICT);
+      if (await this.repository.findByPhoneNumber(phoneNumber, session))
+        throw new AppError('PHONE_IN_USE', 'Phone number is already in use', HttpStatus.CONFLICT);
+      try {
+        const result = await this.repository.updatePhone(id, phoneNumber, this.clock.now(), session);
+        if (result.matchedCount !== 1)
+          throw new AppError('INVALID_STATE', 'Student changed during phone change', HttpStatus.CONFLICT);
+      } catch (error) {
+        if (error instanceof MongoServerError && error.code === 11000)
+          throw new AppError('PHONE_IN_USE', 'Phone number is already in use', HttpStatus.CONFLICT);
+        throw error;
+      }
+      return this.profileResponse({ ...account, phoneNumber });
+    });
+  }
+
+  async logout(accountId: string, sessionTokenHash: string) {
+    return this.transaction.run(async (session) => {
+      const result = await this.repository.deleteSession(new ObjectId(accountId), sessionTokenHash, session);
+      if (result.deletedCount !== 1)
+        throw new AppError('STUDENT_SESSION_INVALID', 'Student session is invalid', HttpStatus.UNAUTHORIZED);
+    });
+  }
+
   private async currentPolicies(session?: ClientSession) {
     const policies = new Map<
       ContentPolicyType,
@@ -191,6 +301,10 @@ export class StudentService {
       ContentPolicyType,
       NonNullable<Awaited<ReturnType<ContentRepository['findCurrentPolicy']>>>
     >;
+  }
+
+  private async hasAcceptance(accountId: string, type: string, session: ClientSession) {
+    return Boolean(await this.repository.findAcceptance(new ObjectId(accountId), type, session));
   }
 
   private assertAcceptedPolicies(
@@ -277,6 +391,32 @@ export class StudentService {
       throw new AppError('VALIDATION_FAILED', 'Invalid registration data', HttpStatus.BAD_REQUEST);
   }
 
+  private validateProfileInput(input: ProfileInput) {
+    const fullName = input.fullName === undefined ? undefined : cleanText(input.fullName).trim();
+    const email = input.email === undefined ? undefined : input.email.trim().toLowerCase();
+    const deviceName = undefined;
+    if (
+      (fullName !== undefined && (fullName.length < 2 || fullName.length > 100)) ||
+      (email !== undefined && (email.length > 254 || !/^\S+@\S+\.\S+$/.test(email)))
+    )
+      throw new AppError('VALIDATION_FAILED', 'Invalid profile data', HttpStatus.BAD_REQUEST);
+    if (input.dateOfBirth !== undefined) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dateOfBirth))
+        throw new AppError('VALIDATION_FAILED', 'Invalid profile data', HttpStatus.BAD_REQUEST);
+      try {
+        this.calendar.parseIstDay(input.dateOfBirth);
+      } catch {
+        throw new AppError('VALIDATION_FAILED', 'Invalid profile data', HttpStatus.BAD_REQUEST);
+      }
+      const today = this.calendar.istDayOf(this.clock.now());
+      if (input.dateOfBirth > today || input.dateOfBirth < '1900-01-01')
+        throw new AppError('VALIDATION_FAILED', 'Invalid profile data', HttpStatus.BAD_REQUEST);
+    }
+    if (input.gender !== undefined && !GENDERS.includes(input.gender as StudentGender))
+      throw new AppError('VALIDATION_FAILED', 'Invalid profile data', HttpStatus.BAD_REQUEST);
+    return { ...input, fullName, email, deviceName, gender: input.gender as StudentGender | undefined };
+  }
+
   private assertPhoneIdentity(identity: VerifiedIdentity) {
     if (identity.signInProvider !== 'phone' || !identity.phoneNumber)
       throw new AppError(
@@ -302,6 +442,19 @@ export class StudentService {
       sessionToken: rawToken,
       student: { id: account._id.toHexString(), fullName: account.fullName, status: account.status },
       sessionGeneration: generation,
+    };
+  }
+
+  private profileResponse(account: StudentAccount) {
+    return {
+      id: account._id.toHexString(),
+      phoneNumber: account.phoneNumber,
+      fullName: account.fullName,
+      email: account.email,
+      dateOfBirth: account.dateOfBirth,
+      gender: account.gender,
+      status: account.status,
+      createdAt: account.createdAt.toISOString(),
     };
   }
 }
