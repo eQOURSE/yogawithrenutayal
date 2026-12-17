@@ -29,14 +29,39 @@ describe('StudentPurgeDueJob (FR-011)', () => {
     expect(queue.enqueue).toHaveBeenCalledTimes(1);
   });
 
+  it('returns zero when the daily scan has no due accounts', async () => {
+    const repository = { dueForPurge: jest.fn().mockResolvedValue([]) };
+    const queue = { enqueue: jest.fn() };
+    const job = new StudentPurgeDueJob(repository as never, queue as never, new FixedClock('2026-12-17'));
+    await expect(job.handle({ day: '2026-12-17' })).resolves.toEqual({ day: '2026-12-17', enqueued: 0 });
+  });
+
+  it('stops safely when a full page contains a legacy pending record without purgeAfter', async () => {
+    const accounts = Array.from({ length: 100 }, () => ({ _id: new ObjectId() }));
+    const repository = { dueForPurge: jest.fn().mockResolvedValue(accounts) };
+    const queue = { enqueue: jest.fn().mockResolvedValue({ created: true }) };
+    const heartbeat = jest.fn().mockResolvedValue(undefined);
+    const job = new StudentPurgeDueJob(repository as never, queue as never, new FixedClock('2026-12-17'));
+    await expect(
+      (job.handle as unknown as (payload: { day: string }, ctx: unknown) => Promise<unknown>).call(
+        job,
+        { day: '2026-12-17' },
+        { heartbeat },
+      ),
+    ).resolves.toEqual({ day: '2026-12-17', enqueued: 100 });
+    expect(heartbeat).not.toHaveBeenCalled();
+  });
+
   it('FR-011 scans every batch, heartbeats between pages, and retries pending Firebase deletion', async () => {
     const accounts = Array.from({ length: 250 }, () => ({
       _id: new ObjectId(),
       status: 'pending_deletion' as const,
+      purgeAfter: new Date('2026-12-16T00:00:00.000Z'),
     }));
+    let callCount = 0;
     const repository = {
-      dueForPurge: jest.fn((now: Date, limit: number, cursor?: unknown) => {
-        const page = cursor ? Number((cursor as { page: number }).page) : 0;
+      dueForPurge: jest.fn((_now: Date, limit: number) => {
+        const page = callCount++;
         return Promise.resolve(accounts.slice(page * limit, (page + 1) * limit));
       }),
     };

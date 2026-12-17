@@ -45,9 +45,13 @@ describe('StudentRepository purge scan (FR-011)', () => {
     );
     expect(collection.find).toHaveBeenCalledWith(
       expect.objectContaining({
-        $or: expect.arrayContaining([
-          expect.objectContaining({ purgeAfter: { $gt: purgeAfter } }),
-          expect.objectContaining({ purgeAfter, _id: { $gt: id } }),
+        $and: expect.arrayContaining([
+          expect.objectContaining({
+            $or: expect.arrayContaining([
+              expect.objectContaining({ purgeAfter: { $gt: purgeAfter } }),
+              expect.objectContaining({ purgeAfter, _id: { $gt: id } }),
+            ]),
+          }),
         ]),
       }),
       { session: undefined },

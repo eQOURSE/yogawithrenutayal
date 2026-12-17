@@ -3,6 +3,8 @@ import { Db, ObjectId, type ClientSession, type Filter } from 'mongodb';
 import { MONGO_DB } from '../../core/database/mongo.tokens';
 import type { PolicyAcceptance, StudentAccount, StudentSession } from './student.types';
 
+export type PurgeCursor = { purgeAfter: Date; id: ObjectId };
+
 @Injectable()
 export class StudentRepository {
   private readonly accounts;
@@ -157,12 +159,27 @@ export class StudentRepository {
     );
   }
 
-  async dueForPurge(now: Date, limit: number, session?: ClientSession) {
-    return this.accounts
-      .find({ status: 'pending_deletion', purgeAfter: { $lte: now } }, { session })
-      .sort({ purgeAfter: 1, _id: 1 })
-      .limit(limit)
-      .toArray();
+  async dueForPurge(now: Date, limit: number, after?: PurgeCursor, session?: ClientSession) {
+    const dueFilter: Filter<StudentAccount> = {
+      $or: [
+        { status: 'pending_deletion', purgeAfter: { $lte: now } },
+        { status: 'purged', firebaseDeletionPending: true },
+      ],
+    };
+    const filter: Filter<StudentAccount> = after
+      ? {
+          $and: [
+            dueFilter,
+            {
+              $or: [
+                { purgeAfter: { $gt: after.purgeAfter } },
+                { purgeAfter: after.purgeAfter, _id: { $gt: after.id } },
+              ],
+            },
+          ],
+        }
+      : dueFilter;
+    return this.accounts.find(filter, { session }).sort({ purgeAfter: 1, _id: 1 }).limit(limit).toArray();
   }
 
   markPurged(id: ObjectId, now: Date, session?: ClientSession) {
@@ -177,7 +194,6 @@ export class StudentRepository {
           dateOfBirth: '',
           gender: '',
           deletionRequestedAt: '',
-          purgeAfter: '',
         },
       } as never,
       { session },

@@ -5,7 +5,7 @@ import { defineJob } from '../../jobs/job-definition';
 import type { JobHandler } from '../../jobs/job.types';
 import { JobQueue } from '../../jobs/job-queue';
 import { StudentPurgeService } from './student-purge.service';
-import { StudentRepository } from './student.repository';
+import { StudentRepository, type PurgeCursor } from './student.repository';
 
 const purgePayload = z.object({ accountId: z.string().regex(/^[0-9a-fA-F]{24}$/) });
 export const studentPurgeDefinition = defineJob({ type: 'student.purge', payload: purgePayload });
@@ -34,16 +34,26 @@ export class StudentPurgeDueJob implements JobHandler<z.infer<typeof duePayload>
     private readonly clock: Clock,
   ) {}
 
-  async handle(payload: z.infer<typeof duePayload>) {
-    const accounts = await this.repository.dueForPurge(this.clock.now(), 100);
+  async handle(payload: z.infer<typeof duePayload>, context?: { heartbeat(): Promise<void> }) {
+    const now = this.clock.now();
+    let cursor: PurgeCursor | undefined;
     let enqueued = 0;
-    for (const account of accounts) {
-      const result = await this.queue.enqueue(
-        studentPurgeDefinition,
-        { accountId: account._id.toHexString() },
-        { dedupeKey: `student.purge:${account._id.toHexString()}` },
-      );
-      if (result.created) enqueued++;
+    for (;;) {
+      const accounts = await this.repository.dueForPurge(now, 100, cursor);
+      if (accounts.length === 0) break;
+      for (const account of accounts) {
+        const result = await this.queue.enqueue(
+          studentPurgeDefinition,
+          { accountId: account._id.toHexString() },
+          { dedupeKey: `student.purge:${account._id.toHexString()}:${payload.day}` },
+        );
+        if (result.created) enqueued++;
+      }
+      if (accounts.length < 100) break;
+      const last = accounts[accounts.length - 1]!;
+      if (!last.purgeAfter) break;
+      cursor = { purgeAfter: last.purgeAfter, id: last._id };
+      await context?.heartbeat();
     }
     return { day: payload.day, enqueued };
   }
