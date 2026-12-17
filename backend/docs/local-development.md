@@ -198,3 +198,17 @@ curl.exe -i -X DELETE -H "Authorization: Bearer <session-token>" -H "X-Firebase-
 ```
 
 For a phone change, send a fresh Firebase phone ID token to `POST /v1/me/phone`; the token must belong to the same Firebase uid and a different phone number. For a date-of-birth change that makes the student a minor, include the current parental-consent version; the acceptance and profile update are committed together. Missing or malformed session headers, invalid Firebase tokens, suspended/blocked accounts and deleted sessions fail closed. The API never returns or logs session tokens, phone numbers, email addresses or display names in error details.
+
+## Student suspension (Task 15)
+
+Use a staff session with the appropriate permissions, a CSRF token, and a fresh `X-Reauth-Token` for each state-changing request. List students, inspect a detail record, suspend, lift, or permanently block:
+
+```powershell
+curl.exe -i -H "Cookie: __Host-staff_sid=<staff-cookie>" http://127.0.0.1:<PORT>/v1/admin/students?status=active&limit=25
+curl.exe -i -H "Cookie: __Host-staff_sid=<staff-cookie>" http://127.0.0.1:<PORT>/v1/admin/students/<student-id>
+curl.exe -i -X POST -H "Cookie: __Host-staff_sid=<staff-cookie>" -H "X-CSRF-Token: <csrf-token>" -H "X-Reauth-Token: <fresh-token>" -H "Content-Type: application/json" -d '{"reason":"Repeated policy violations","subscriptionNote":"Subscription remains unchanged"}' http://127.0.0.1:<PORT>/v1/admin/students/<student-id>/suspend
+curl.exe -i -X POST -H "Cookie: __Host-staff_sid=<staff-cookie>" -H "X-CSRF-Token: <csrf-token>" -H "X-Reauth-Token: <fresh-token>" -H "Content-Type: application/json" -d '{"reason":"Suspension review completed"}' http://127.0.0.1:<PORT>/v1/admin/students/<student-id>/lift-suspension
+curl.exe -i -X POST -H "Cookie: __Host-staff_sid=<staff-cookie>" -H "X-CSRF-Token: <csrf-token>" -H "X-Reauth-Token: <fresh-token>" -H "Content-Type: application/json" -d '{"reason":"Permanent block required"}' http://127.0.0.1:<PORT>/v1/admin/students/<student-id>/block
+```
+
+Suspension and blocking revoke the student's active session and write an immutable audit event in the same transaction. Blocking is permanent; no unblock route exists. The subscription note is informational and does not modify subscription data. Do not use real phone numbers, email addresses, tokens or production credentials in this demo.

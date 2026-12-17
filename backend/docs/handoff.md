@@ -149,6 +149,12 @@ The Task 14 check run is 67 coverage suites / 376 tests and 12 e2e suites / 72 t
 
 Student mobile error handling contract: `ID_TOKEN_EXPIRED` refreshes the Firebase token and retries once; `SESSION_REPLACED` signs out locally and shows “signed in on another device”; `IDENTITY_UNAVAILABLE` keeps the session and retries later; `STUDENT_SESSION_INVALID` signs out locally. Ordinary student requests verify Firebase tokens with `checkRevoked: false` and never consume them; session replacement is enforced by the server-side session record.
 
+### Task 15 — student suspension and blocking
+
+Task 15 implements FR-112, FR-113 and FR-115. Staff can list and inspect students and can suspend, lift a suspension, or permanently block an account. Every state change validates the current status and reason inside one transaction, revokes the student session in that transaction, and records `student.suspend`, `student.lift_suspension`, or `student.block` with the old/new status and a session-revoked flag. There is deliberately no unblock endpoint. Subscription records are not changed; the optional suspension subscription note is informational only and subscription adjustments remain a Task 28 concern.
+
+The Task 15 check run is 58 unit suites / 313 tests, 13 e2e suites / 78 tests, and 71 coverage suites / 391 tests. Global coverage is 96.49% statements, 89.79% branches, 96.38% functions and 98.00% lines; the students and access thresholds pass. Migration 0008 adds the status/createdAt and case-insensitive full-name indexes. The student admin list omits email and date of birth; audit reasons and events contain no phone, email, display name or token.
+
 ### Secret-scan gotcha
 
 The local equivalent of CI is:
