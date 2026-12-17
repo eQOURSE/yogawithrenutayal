@@ -169,6 +169,16 @@ In the app, create an emulator phone user, then open registration requirements a
 
 This demo uses emulator credentials only. Production Firebase credentials, phone numbers and policy text must not be committed or pasted into logs, tickets or chat.
 
+## Secret scanning
+
+Run the same ref-scoped command used by CI from the repository root:
+
+```powershell
+gitleaks git --redact --exit-code 1 --log-opts="--branches --remotes --tags" .
+```
+
+A plain `gitleaks git .` also scans editor-tool checkpoint refs, such as Cline's `refs/cline/*`, and can report example or test values that CI never sees because CI clones branch history only.
+
 ## Student guard and profile (Task 14)
 
 Use the Firebase Authentication Emulator for the student flow. Start the emulator, apply migrations, and run the API:

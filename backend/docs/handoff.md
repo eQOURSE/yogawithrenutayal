@@ -148,3 +148,13 @@ The profile API exposes `GET/PATCH /v1/me`, phone exchange at `POST /v1/me/phone
 The Task 14 check run is 67 coverage suites / 376 tests and 12 e2e suites / 72 tests. Global coverage is 96.48% statements, 89.59% branches, 96.73% functions and 98.02% lines; the students-folder branch threshold and all other configured folder thresholds pass. The implementation uses the approved Firebase emulator/test identity boundary and keeps phone, email, display name and tokens out of logs and response errors.
 
 Student mobile error handling contract: `ID_TOKEN_EXPIRED` refreshes the Firebase token and retries once; `SESSION_REPLACED` signs out locally and shows “signed in on another device”; `IDENTITY_UNAVAILABLE` keeps the session and retries later; `STUDENT_SESSION_INVALID` signs out locally. Ordinary student requests verify Firebase tokens with `checkRevoked: false` and never consume them; session replacement is enforced by the server-side session record.
+
+### Secret-scan gotcha
+
+The local equivalent of CI is:
+
+```powershell
+gitleaks git --redact --exit-code 1 --log-opts="--branches --remotes --tags" .
+```
+
+A plain `gitleaks git .` also scans editor-tool checkpoint refs, such as Cline's `refs/cline/*`, and can report findings that CI never sees. CI clones branch history only.
