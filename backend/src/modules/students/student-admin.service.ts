@@ -4,11 +4,12 @@ import { Clock } from '../../core/clock/clock';
 import { TransactionRunner } from '../../core/database/transaction-runner';
 import { AppError } from '../../core/errors/app-error';
 import { AuditService } from '../audit/audit.service';
+import { StaffRepository } from '../staff/staff.repository';
 import { StudentRepository } from './student.repository';
 import type { StudentAccount, StudentStatus } from './student.types';
 
 type Cursor = { createdAt: Date; id: ObjectId };
-type Transition = 'suspend' | 'lift_suspension' | 'block';
+type Transition = 'suspend' | 'lift_suspension' | 'block' | 'unblock';
 
 function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -25,6 +26,7 @@ export class StudentAdminService {
     private readonly transaction: TransactionRunner,
     private readonly clock: Clock,
     private readonly audit: AuditService,
+    private readonly staff: StaffRepository,
   ) {}
 
   async list(query: { status?: StudentStatus; phone?: string; q?: string; limit: number; cursor?: string }) {
@@ -70,6 +72,10 @@ export class StudentAdminService {
     return this.changeStatus('block', idValue, staffId, reason);
   }
 
+  unblock(idValue: string, staffId: string, reason: string) {
+    return this.changeStatus('unblock', idValue, staffId, reason);
+  }
+
   private async changeStatus(
     action: Transition,
     idValue: string,
@@ -89,20 +95,26 @@ export class StudentAdminService {
         suspend: 'student.suspend',
         lift_suspension: 'student.lift_suspension',
         block: 'student.block',
+        unblock: 'student.unblock',
       } as const
     )[action];
     return this.transaction.run(async (session) => {
+      if (action === 'unblock') {
+        const staff = await this.staff.findById(staffObjectId, session);
+        if (!staff?.isSuperAdmin)
+          throw new AppError('PERMISSION_DENIED', 'Permission denied', HttpStatus.FORBIDDEN);
+      }
       const account = await this.repository.findById(id, session);
       if (!account) throw new AppError('NOT_FOUND', 'Student not found', HttpStatus.NOT_FOUND);
       const fromStatus = account.status;
       const allowed =
         (action === 'suspend' && fromStatus === 'active') ||
         (action === 'lift_suspension' && fromStatus === 'suspended') ||
-        (action === 'block' && (fromStatus === 'active' || fromStatus === 'suspended'));
+        (action === 'block' && (fromStatus === 'active' || fromStatus === 'suspended')) ||
+        (action === 'unblock' && fromStatus === 'blocked');
       if (!allowed)
         throw new AppError('INVALID_STATE', 'Student state transition is invalid', HttpStatus.CONFLICT);
-      const toStatus =
-        action === 'suspend' ? 'suspended' : action === 'lift_suspension' ? 'active' : 'blocked';
+      const toStatus = action === 'suspend' ? 'suspended' : action === 'block' ? 'blocked' : 'active';
       const now = this.clock.now();
       const update = {
         status: toStatus,
@@ -116,7 +128,10 @@ export class StudentAdminService {
       const updated = await this.repository.updateStatus(id, fromStatus, update, session);
       if (updated.matchedCount !== 1)
         throw new AppError('INVALID_STATE', 'Student state transition is invalid', HttpStatus.CONFLICT);
-      const deleted = await this.repository.deleteSessionForAccount(id, session);
+      const deleted =
+        action === 'unblock'
+          ? { deletedCount: 0 }
+          : await this.repository.deleteSessionForAccount(id, session);
       const sessionRevoked = deleted.deletedCount === 1;
       // TODO(Task 28): subscription adjustments are separate (FR-047)
       await this.audit.record(

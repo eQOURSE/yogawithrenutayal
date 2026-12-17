@@ -297,7 +297,7 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
       .expect(201);
   });
 
-  it('FR-112 blocks active and suspended students and has no unblock route', async () => {
+  it('FR-112 blocks active and suspended students and rejects invalid unblock state', async () => {
     const active = await student();
     const suspended = await student('suspended');
     const admin = await adminSession();
@@ -311,9 +311,14 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
         .expect(200)
         .expect((response) => expect(response.body.status).toBe('blocked'));
     }
+    const activeUnblock = await student();
     await request(app.getHttpServer())
-      .post(`/v1/admin/students/${active.id.toHexString()}/unblock`)
-      .expect(404);
+      .post(`/v1/admin/students/${activeUnblock.id.toHexString()}/unblock`)
+      .set('Cookie', admin.cookie)
+      .set('X-CSRF-Token', admin.csrf)
+      .set('X-Reauth-Token', admin.reauth())
+      .send({ reason: 'Invalid state transition' })
+      .expect(409);
   });
 
   it('FR-112 rejects invalid transitions and reasons without changing state or auditing', async () => {

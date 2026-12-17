@@ -141,4 +141,19 @@ export class StudentAdminController {
   block(@Param('id') id: string, @Body() body: ReasonDto, @Req() request: { staff?: StaffPrincipal }) {
     return this.service.block(id, request.staff!.staffId, body.reason);
   }
+
+  @Post(':id/unblock')
+  @RequirePermission('students.suspend')
+  @SensitiveStaffAction()
+  @ZodResponse({ status: HttpStatus.OK, type: StudentDetailResponseDto })
+  @ApiErrorResponses(
+    { status: 400, description: 'Invalid reason' },
+    { status: 401, description: 'Staff session or reauthentication invalid' },
+    { status: 403, description: 'Permission denied' },
+    { status: 404, description: 'Student not found' },
+    { status: 409, description: 'Invalid state' },
+  )
+  unblock(@Param('id') id: string, @Body() body: ReasonDto, @Req() request: { staff?: StaffPrincipal }) {
+    return this.service.unblock(id, request.staff!.staffId, body.reason);
+  }
 }

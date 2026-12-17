@@ -33,11 +33,13 @@ describe('StudentAdminService (FR-112, FR-113, FR-115)', () => {
     };
     const transaction = { run: jest.fn((callback: (session: string) => unknown) => callback('session')) };
     const audit = { record: jest.fn().mockResolvedValue(undefined) };
+    const staff = { findById: jest.fn().mockResolvedValue({ isSuperAdmin: true }) };
     const service = new StudentAdminService(
       repository as never,
       transaction as never,
       new FixedClock('2026-12-17T00:00:00.000Z'),
       audit as never,
+      staff as never,
     );
     return { service, repository, transaction, audit };
   }

@@ -26,5 +26,6 @@ export const AUDIT_ACTIONS = [
   'student.suspend',
   'student.lift_suspension',
   'student.block',
+  'student.unblock',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
