@@ -1,0 +1,151 @@
+import { ObjectId } from 'mongodb';
+import { FixedClock } from '../../core/clock/clock';
+import { AppError } from '../../core/errors/app-error';
+import { StudentAdminService } from './student-admin.service';
+
+describe('StudentAdminService (FR-112, FR-113, FR-115)', () => {
+  const id = new ObjectId();
+  const staffId = new ObjectId().toHexString();
+  const account = {
+    _id: id,
+    firebaseUid: 'student-1',
+    phoneNumber: '+919876543210',
+    fullName: 'Student One',
+    email: 'student@example.test',
+    dateOfBirth: '2000-01-01',
+    gender: 'other' as const,
+    status: 'active' as const,
+    createdAt: new Date('2026-12-17T00:00:00.000Z'),
+    updatedAt: new Date('2026-12-17T00:00:00.000Z'),
+    lastSignInAt: undefined,
+  };
+
+  function setup(overrides: Record<string, unknown> = {}) {
+    const repository = {
+      list: jest.fn().mockResolvedValue([account]),
+      findById: jest.fn().mockResolvedValue(account),
+      findAcceptances: jest
+        .fn()
+        .mockResolvedValue([{ type: 'terms', version: 1, acceptedAt: account.createdAt, source: 'mobile' }]),
+      updateStatus: jest.fn().mockResolvedValue({ matchedCount: 1 }),
+      deleteSessionForAccount: jest.fn().mockResolvedValue({ deletedCount: 0 }),
+      ...overrides,
+    };
+    const transaction = { run: jest.fn((callback: (session: string) => unknown) => callback('session')) };
+    const audit = { record: jest.fn().mockResolvedValue(undefined) };
+    const staff = { findById: jest.fn().mockResolvedValue({ isSuperAdmin: true }) };
+    const service = new StudentAdminService(
+      repository as never,
+      transaction as never,
+      new FixedClock('2026-12-17T00:00:00.000Z'),
+      audit as never,
+      staff as never,
+    );
+    return { service, repository, transaction, audit };
+  }
+
+  it('FR-112 filters list, emits a cursor, and returns detail acceptances', async () => {
+    const { service, repository } = setup({ list: jest.fn().mockResolvedValue([account, account]) });
+    const listed = await service.list({ status: 'active', phone: account.phoneNumber, q: 'One+', limit: 1 });
+    expect(repository.list).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'active',
+        phoneNumber: account.phoneNumber,
+        fullName: expect.any(Object),
+      }),
+      1,
+      undefined,
+    );
+    expect(listed.nextCursor).toEqual(expect.any(String));
+    const detail = await service.detail(id.toHexString(), true);
+    expect(detail.acceptances).toHaveLength(1);
+    await expect(service.detail(id.toHexString(), false)).resolves.toMatchObject({ id: id.toHexString() });
+  });
+
+  it('FR-112 handles empty results, missing records, and invalid cursors', async () => {
+    const { service } = setup({
+      list: jest.fn().mockResolvedValue([]),
+      findById: jest.fn().mockResolvedValue(null),
+    });
+    await expect(service.list({ limit: 10 })).resolves.toEqual({ items: [] });
+    await expect(service.detail(id.toHexString(), false)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(service.list({ limit: 10, cursor: 'not-json' })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    const missingFields = Buffer.from(JSON.stringify({}), 'utf8').toString('base64url');
+    await expect(service.list({ limit: 10, cursor: missingFields })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    const invalidDate = Buffer.from(
+      JSON.stringify({ createdAt: 'not-a-date', id: id.toHexString() }),
+      'utf8',
+    ).toString('base64url');
+    await expect(service.list({ limit: 10, cursor: invalidDate })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    const validCursor = Buffer.from(
+      JSON.stringify({ createdAt: account.createdAt.toISOString(), id: id.toHexString() }),
+      'utf8',
+    ).toString('base64url');
+    await expect(service.list({ limit: 10, cursor: validCursor })).resolves.toEqual({ items: [] });
+    await expect(service.detail('bad-id', false)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('FR-112 rejects invalid reasons, state, and matched writes transactionally', async () => {
+    const { service, repository, audit } = setup({
+      updateStatus: jest.fn().mockResolvedValue({ matchedCount: 0 }),
+    });
+    await expect(service.suspend(id.toHexString(), staffId, '1234')).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    await expect(
+      service.suspend(id.toHexString(), staffId, 'valid reason', 'x'.repeat(501)),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    await expect(service.suspend(id.toHexString(), staffId, 'x'.repeat(500), 'note')).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    await expect(service.suspend(id.toHexString(), staffId, 'valid reason')).rejects.toMatchObject({
+      code: 'INVALID_STATE',
+    });
+    expect(repository.updateStatus).toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('FR-112 maps missing and rejected transactional transitions without auditing', async () => {
+    const missing = setup({ findById: jest.fn().mockResolvedValue(null) });
+    await expect(missing.service.block(id.toHexString(), staffId, 'Permanent block')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    const blocked = setup({ findById: jest.fn().mockResolvedValue({ ...account, status: 'blocked' }) });
+    await expect(
+      blocked.service.liftSuspension(id.toHexString(), staffId, 'Cannot lift block'),
+    ).rejects.toMatchObject({
+      code: 'INVALID_STATE',
+    });
+    expect(blocked.audit.record).not.toHaveBeenCalled();
+  });
+
+  it('FR-113 records no subscription change and supports a session-free block', async () => {
+    const { service, repository, audit } = setup({
+      findById: jest.fn().mockResolvedValue({ ...account, status: 'suspended' }),
+      deleteSessionForAccount: jest.fn().mockResolvedValue({ deletedCount: 0 }),
+    });
+    const result = await service.block(id.toHexString(), staffId, 'Permanent block');
+    expect(result.status).toBe('blocked');
+    expect(repository.deleteSessionForAccount).toHaveBeenCalled();
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ metadata: expect.objectContaining({ sessionRevoked: false }) }),
+      'session',
+    );
+  });
+
+  it('FR-115 rejects an invalid staff identifier before recording an event', async () => {
+    const { service, transaction } = setup();
+    await expect(service.block(id.toHexString(), 'bad-staff-id', 'Permanent block')).rejects.toBeInstanceOf(
+      AppError,
+    );
+    expect(transaction.run).not.toHaveBeenCalled();
+  });
+});
