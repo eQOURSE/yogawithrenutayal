@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Db, ObjectId, type ClientSession } from 'mongodb';
+import { Db, ObjectId, type ClientSession, type Filter } from 'mongodb';
 import { MONGO_DB } from '../../core/database/mongo.tokens';
 import type { PolicyAcceptance, StudentAccount, StudentSession } from './student.types';
 
@@ -100,5 +100,44 @@ export class StudentRepository {
 
   findAcceptance(accountId: ObjectId, type: string, session?: ClientSession) {
     return this.acceptances.findOne({ accountId, type }, { session });
+  }
+
+  list(filter: Filter<StudentAccount>, limit: number, cursor?: { createdAt: Date; id: ObjectId }) {
+    const query: Filter<StudentAccount> = cursor
+      ? {
+          ...filter,
+          $or: [
+            { createdAt: { $lt: cursor.createdAt } },
+            { createdAt: cursor.createdAt, _id: { $lt: cursor.id } },
+          ],
+        }
+      : filter;
+    return this.accounts
+      .find(query)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit + 1)
+      .toArray();
+  }
+
+  findAcceptances(accountId: ObjectId, session?: ClientSession) {
+    return this.acceptances
+      .find({ accountId }, { session, projection: { _id: 0, type: 1, version: 1, acceptedAt: 1, source: 1 } })
+      .sort({ acceptedAt: 1 })
+      .toArray();
+  }
+
+  updateStatus(
+    id: ObjectId,
+    fromStatus: StudentAccount['status'],
+    update: Pick<StudentAccount, 'status' | 'statusReason' | 'statusChangedAt' | 'statusChangedBy'> & {
+      subscriptionNote?: string;
+    },
+    session?: ClientSession,
+  ) {
+    return this.accounts.updateOne({ _id: id, status: fromStatus }, { $set: update }, { session });
+  }
+
+  deleteSessionForAccount(id: ObjectId, session?: ClientSession) {
+    return this.sessions.deleteOne({ _id: id }, { session });
   }
 }

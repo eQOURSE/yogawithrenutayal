@@ -47,7 +47,11 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
     return {
       cookie: response.headers['set-cookie']?.[0] ?? '',
       csrf: response.body.csrfToken as string,
-      reauth: token,
+      reauth: () => {
+        const reauth = `admin-reauth-${new ObjectId().toHexString()}`;
+        fake.register(reauth, identity(adminUid));
+        return reauth;
+      },
     };
   }
 
@@ -140,7 +144,7 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
       .post(`/v1/admin/students/${target.id.toHexString()}/suspend`)
       .set('Cookie', admin.cookie)
       .set('X-CSRF-Token', admin.csrf)
-      .set('X-Reauth-Token', admin.reauth)
+      .set('X-Reauth-Token', admin.reauth())
       .send({ reason: 'Repeated policy violations', subscriptionNote })
       .expect(200);
     expect(suspended.body).toMatchObject({ status: 'suspended', subscriptionNote });
@@ -163,7 +167,7 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
       .post(`/v1/admin/students/${target.id.toHexString()}/lift-suspension`)
       .set('Cookie', admin.cookie)
       .set('X-CSRF-Token', admin.csrf)
-      .set('X-Reauth-Token', admin.reauth)
+      .set('X-Reauth-Token', admin.reauth())
       .send({ reason: 'Suspension review completed' })
       .expect(200);
     await request(app.getHttpServer())
@@ -181,7 +185,7 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
         .post(`/v1/admin/students/${target.id.toHexString()}/block`)
         .set('Cookie', admin.cookie)
         .set('X-CSRF-Token', admin.csrf)
-        .set('X-Reauth-Token', admin.reauth)
+        .set('X-Reauth-Token', admin.reauth())
         .send({ reason: 'Permanent block required' })
         .expect(200)
         .expect((response) => expect(response.body.status).toBe('blocked'));
@@ -200,7 +204,7 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
       .post(`/v1/admin/students/${pending.id.toHexString()}/suspend`)
       .set('Cookie', admin.cookie)
       .set('X-CSRF-Token', admin.csrf)
-      .set('X-Reauth-Token', admin.reauth)
+      .set('X-Reauth-Token', admin.reauth())
       .send({ reason: 'Cannot suspend deletion flow' })
       .expect(409)
       .expect((response) => expect(response.body.error.code).toBe('INVALID_STATE'));
@@ -209,7 +213,7 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
       .post(`/v1/admin/students/${suspended.id.toHexString()}/suspend`)
       .set('Cookie', admin.cookie)
       .set('X-CSRF-Token', admin.csrf)
-      .set('X-Reauth-Token', admin.reauth)
+      .set('X-Reauth-Token', admin.reauth())
       .send({ reason: 'Repeated suspension' })
       .expect(409);
     for (const reason of [undefined, '1234', 'x'.repeat(501), '\u0000'.repeat(6)]) {
@@ -217,7 +221,7 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
         .post(`/v1/admin/students/${pending.id.toHexString()}/block`)
         .set('Cookie', admin.cookie)
         .set('X-CSRF-Token', admin.csrf)
-        .set('X-Reauth-Token', admin.reauth)
+        .set('X-Reauth-Token', admin.reauth())
         .send(reason === undefined ? {} : { reason })
         .expect(400);
     }
@@ -225,7 +229,7 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
       .post(`/v1/admin/students/not-an-object-id/suspend`)
       .set('Cookie', admin.cookie)
       .set('X-CSRF-Token', admin.csrf)
-      .set('X-Reauth-Token', admin.reauth)
+      .set('X-Reauth-Token', admin.reauth())
       .send({ reason: 'Invalid target' })
       .expect(404);
   });
@@ -236,7 +240,7 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
     await request(app.getHttpServer())
       .post(`/v1/admin/students/${target.id.toHexString()}/suspend`)
       .set('Cookie', admin.cookie)
-      .set('X-Reauth-Token', admin.reauth)
+      .set('X-Reauth-Token', admin.reauth())
       .send({ reason: 'Missing CSRF' })
       .expect(403);
     await request(app.getHttpServer())

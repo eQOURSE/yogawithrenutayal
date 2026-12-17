@@ -19,6 +19,6 @@ describe('FR-001, FR-003, FR-006 and FR-131 migration 0007 students', () => {
     await expect(database.db.listCollections({ name: 'student_sessions' }).hasNext()).resolves.toBe(true);
     await expect(database.db.listCollections({ name: 'policy_acceptances' }).hasNext()).resolves.toBe(true);
     await expect(runner.up()).resolves.toEqual([]);
-    await expect(runner.down()).resolves.toContain('0007');
+    await expect(runner.down(2)).resolves.toContain('0007');
   });
 });

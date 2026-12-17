@@ -1,5 +1,6 @@
 import { openTestDatabase } from '../../../../test/support/mongo';
 import { MIGRATIONS } from '../../../core/database/migrations';
+import { studentAdminMigration } from './0008-student-admin';
 
 describe('Student admin migration (FR-112)', () => {
   it('FR-112 registers migration 0008 and creates the student admin indexes idempotently', async () => {
@@ -16,6 +17,7 @@ describe('Student admin migration (FR-112)', () => {
           expect.objectContaining({ key: { fullName: 1 } }),
         ]),
       );
+      await studentAdminMigration.down(database.db);
     } finally {
       await database.drop();
     }

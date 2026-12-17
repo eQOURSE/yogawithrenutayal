@@ -23,5 +23,8 @@ export const AUDIT_ACTIONS = [
   'policy.draft_update',
   'policy.draft_discard',
   'policy.publish',
+  'student.suspend',
+  'student.lift_suspension',
+  'student.block',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

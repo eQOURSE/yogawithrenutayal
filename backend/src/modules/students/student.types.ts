@@ -15,6 +15,10 @@ export interface StudentAccount {
   createdAt: Date;
   updatedAt: Date;
   lastSignInAt?: Date;
+  statusReason?: string;
+  statusChangedAt?: Date;
+  statusChangedBy?: ObjectId;
+  subscriptionNote?: string;
 }
 
 export interface StudentSession {
