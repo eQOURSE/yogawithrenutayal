@@ -772,7 +772,8 @@
                 "active",
                 "suspended",
                 "blocked",
-                "pending_deletion"
+                "pending_deletion",
+                "purged"
               ]
             }
           },
@@ -1465,6 +1466,87 @@
         ]
       }
     },
+    "/v1/auth/student/recovery": {
+      "post": {
+        "operationId": "StudentController_recover_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDto_Output"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid recovery confirmation or device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Student sign-in method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recovery is not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Recovery window is closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Student authentication"
+        ]
+      }
+    },
     "/v1/auth/student/registrations": {
       "post": {
         "operationId": "StudentController_register_v1",
@@ -1617,6 +1699,92 @@
           },
           "409": {
             "description": "Policy or concurrent update conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "student-session": []
+          }
+        ],
+        "tags": [
+          "Student profile"
+        ]
+      }
+    },
+    "/v1/me/deletion": {
+      "post": {
+        "operationId": "StudentProfileController_requestDeletion_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionResponseDto_Output"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid deletion confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Freshness or session failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Student access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid account state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -3593,7 +3761,8 @@
                     "active",
                     "suspended",
                     "blocked",
-                    "pending_deletion"
+                    "pending_deletion",
+                    "purged"
                   ]
                 },
                 "createdAt": {
@@ -3632,6 +3801,16 @@
           "id": {
             "type": "string"
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended",
+              "blocked",
+              "pending_deletion",
+              "purged"
+            ]
+          },
           "phoneNumber": {
             "type": "string"
           },
@@ -3654,16 +3833,12 @@
               "other"
             ]
           },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "suspended",
-              "blocked",
-              "pending_deletion"
-            ]
-          },
           "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "purgedAt": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -3714,11 +3889,6 @@
         },
         "required": [
           "id",
-          "phoneNumber",
-          "fullName",
-          "email",
-          "dateOfBirth",
-          "gender",
           "status",
           "createdAt"
         ],
@@ -3954,7 +4124,8 @@
                   "active",
                   "suspended",
                   "blocked",
-                  "pending_deletion"
+                  "pending_deletion",
+                  "purged"
                 ]
               }
             },
@@ -3976,6 +4147,35 @@
           "sessionToken",
           "student",
           "sessionGeneration"
+        ],
+        "additionalProperties": false
+      },
+      "RecoveryDto": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "confirmation": {
+            "type": "string",
+            "enum": [
+              "RESTORE MY ACCOUNT"
+            ]
+          }
+        },
+        "required": [
+          "idToken",
+          "deviceId",
+          "confirmation"
         ],
         "additionalProperties": false
       },
@@ -4082,7 +4282,8 @@
               "active",
               "suspended",
               "blocked",
-              "pending_deletion"
+              "pending_deletion",
+              "purged"
             ]
           },
           "createdAt": {
@@ -4134,6 +4335,48 @@
             ]
           }
         },
+        "additionalProperties": false
+      },
+      "DeletionDto": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "confirmation": {
+            "type": "string",
+            "enum": [
+              "DELETE MY ACCOUNT"
+            ]
+          }
+        },
+        "required": [
+          "idToken",
+          "confirmation"
+        ],
+        "additionalProperties": false
+      },
+      "DeletionResponseDto_Output": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_deletion"
+            ]
+          },
+          "purgeAfter": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "status",
+          "purgeAfter"
+        ],
         "additionalProperties": false
       },
       "PhoneChangeDto": {

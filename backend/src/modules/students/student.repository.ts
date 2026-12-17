@@ -140,4 +140,62 @@ export class StudentRepository {
   deleteSessionForAccount(id: ObjectId, session?: ClientSession) {
     return this.sessions.deleteOne({ _id: id }, { session });
   }
+
+  updateDeletion(id: ObjectId, now: Date, purgeAfter: Date, session?: ClientSession) {
+    return this.accounts.updateOne(
+      { _id: id, status: 'active' },
+      { $set: { status: 'pending_deletion', deletionRequestedAt: now, purgeAfter, updatedAt: now } },
+      { session },
+    );
+  }
+
+  updateRecovery(id: ObjectId, now: Date, session?: ClientSession) {
+    return this.accounts.updateOne(
+      { _id: id, status: 'pending_deletion' },
+      { $set: { status: 'active', updatedAt: now }, $unset: { deletionRequestedAt: '', purgeAfter: '' } },
+      { session },
+    );
+  }
+
+  async dueForPurge(now: Date, limit: number, session?: ClientSession) {
+    return this.accounts
+      .find({ status: 'pending_deletion', purgeAfter: { $lte: now } }, { session })
+      .sort({ purgeAfter: 1, _id: 1 })
+      .limit(limit)
+      .toArray();
+  }
+
+  markPurged(id: ObjectId, now: Date, session?: ClientSession) {
+    return this.accounts.updateOne(
+      { _id: id, status: 'pending_deletion', purgeAfter: { $lte: now } },
+      {
+        $set: { status: 'purged', purgedAt: now, firebaseDeletionPending: true, updatedAt: now },
+        $unset: {
+          phoneNumber: '',
+          fullName: '',
+          email: '',
+          dateOfBirth: '',
+          gender: '',
+          deletionRequestedAt: '',
+          purgeAfter: '',
+        },
+      } as never,
+      { session },
+    );
+  }
+
+  findFirebaseDeletionPending(id: ObjectId, session?: ClientSession) {
+    return this.accounts.findOne(
+      { _id: id, status: 'purged', firebaseDeletionPending: true },
+      { session, projection: { firebaseUid: 1, firebaseDeletionPending: 1 } },
+    );
+  }
+
+  finishFirebaseDeletion(id: ObjectId, session?: ClientSession) {
+    return this.accounts.updateOne(
+      { _id: id, status: 'purged', firebaseDeletionPending: true },
+      { $unset: { firebaseUid: '', firebaseDeletionPending: '' } },
+      { session },
+    );
+  }
 }

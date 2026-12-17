@@ -1,6 +1,6 @@
 import type { ObjectId } from 'mongodb';
 
-export type StudentStatus = 'active' | 'suspended' | 'blocked' | 'pending_deletion';
+export type StudentStatus = 'active' | 'suspended' | 'blocked' | 'pending_deletion' | 'purged';
 export type StudentGender = 'female' | 'male' | 'other';
 
 export interface StudentAccount {
@@ -19,6 +19,10 @@ export interface StudentAccount {
   statusChangedAt?: Date;
   statusChangedBy?: ObjectId;
   subscriptionNote?: string;
+  deletionRequestedAt?: Date;
+  purgeAfter?: Date;
+  purgedAt?: Date;
+  firebaseDeletionPending?: boolean;
 }
 
 export interface StudentSession {

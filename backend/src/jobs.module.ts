@@ -5,6 +5,7 @@ import { MongoModule } from './core/database/mongo.module';
 import { LoggingModule } from './core/logging/logging.module';
 import { JobRunnerModule } from './jobs/job-runner.module';
 import { JobsCoreModule } from './jobs/jobs-core.module';
+import { StudentPurgeModule } from './modules/students/student-purge.module';
 
 /** Root module for the background job process (main.jobs.ts). No HTTP listener. */
 @Module({
@@ -15,6 +16,7 @@ import { JobsCoreModule } from './jobs/jobs-core.module';
     MongoModule.forProcess('yoga-jobs'),
     JobsCoreModule,
     JobRunnerModule,
+    StudentPurgeModule,
   ],
 })
 export class JobsModule {}

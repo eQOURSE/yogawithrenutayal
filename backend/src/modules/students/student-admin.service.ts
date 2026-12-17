@@ -49,7 +49,7 @@ export class StudentAdminService {
     const account = await this.repository.findById(id);
     if (!account) throw new AppError('NOT_FOUND', 'Student not found', HttpStatus.NOT_FOUND);
     const result = this.detailItem(account);
-    if (includeAcceptances) {
+    if (includeAcceptances && result.status !== 'purged') {
       result.acceptances = (await this.repository.findAcceptances(id)).map((acceptance) => ({
         type: acceptance.type,
         version: acceptance.version,
@@ -201,6 +201,14 @@ export class StudentAdminService {
   }
 
   private detailItem(account: StudentAccount) {
+    if (account.status === 'purged') {
+      return {
+        id: account._id.toHexString(),
+        status: 'purged' as const,
+        purgedAt: account.purgedAt?.toISOString() ?? account.updatedAt.toISOString(),
+        createdAt: account.createdAt.toISOString(),
+      };
+    }
     return {
       id: account._id.toHexString(),
       phoneNumber: account.phoneNumber,

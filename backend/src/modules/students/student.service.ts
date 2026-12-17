@@ -73,25 +73,57 @@ export class StudentService {
       const account = await this.repository.findByFirebaseUid(identity.uid, session);
       if (!account)
         throw new AppError('STUDENT_NOT_REGISTERED', 'Student is not registered', HttpStatus.NOT_FOUND);
-      this.assertAccountAllowed(account.status);
-      const rawToken = sessionToken();
-      const now = this.clock.now();
-      const storedSession = await this.repository.replaceSession(
-        account._id,
-        tokenHash(rawToken),
-        deviceId,
-        deviceName,
-        now,
-        session,
-      );
-      if (!storedSession)
-        throw new AppError('INVALID_STATE', 'Student session could not be created', HttpStatus.CONFLICT);
-      const updated = await this.repository.updateLastSignIn(account._id, now, session);
-      if (updated.matchedCount !== 1)
-        throw new AppError('INVALID_STATE', 'Student changed during sign-in', HttpStatus.CONFLICT);
+      this.assertAccountAllowed(account.status, account.purgeAfter);
       // TODO(Phase0): retried sign-in
       // TODO(Task 24): revoke playback sessions
-      return this.response(rawToken, account, storedSession.generation);
+      return this.createSession(account, deviceId, deviceName, session);
+    });
+  }
+
+  async requestDeletion(accountId: string, principalUid: string, idToken: string, confirmation: string) {
+    if (confirmation !== 'DELETE MY ACCOUNT')
+      throw new AppError('VALIDATION_FAILED', 'Invalid deletion confirmation', HttpStatus.BAD_REQUEST);
+    return this.transaction.run(async (session) => {
+      const identity = await this.identity.verifyForExchange(idToken, 'student-sensitive', session);
+      this.assertPhoneIdentity(identity);
+      if (identity.uid !== principalUid)
+        throw new AppError('STUDENT_ACCESS_DENIED', 'Student access is denied', HttpStatus.FORBIDDEN);
+      const id = new ObjectId(accountId);
+      const account = await this.repository.findById(id, session);
+      if (!account || account.firebaseUid !== principalUid)
+        throw new AppError('STUDENT_ACCESS_DENIED', 'Student access is denied', HttpStatus.FORBIDDEN);
+      if (account.status !== 'active')
+        throw new AppError('INVALID_STATE', 'Student state transition is invalid', HttpStatus.CONFLICT);
+      const now = this.clock.now();
+      const purgeAfter = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+      const updated = await this.repository.updateDeletion(id, now, purgeAfter, session);
+      if (updated.matchedCount !== 1)
+        throw new AppError('INVALID_STATE', 'Student changed during deletion', HttpStatus.CONFLICT);
+      const deleted = await this.repository.deleteSessionForAccount(id, session);
+      if (deleted.deletedCount !== 1)
+        throw new AppError('STUDENT_SESSION_INVALID', 'Student session is invalid', HttpStatus.UNAUTHORIZED);
+      // TODO(Task 28): subscription periods are untouched by deletion and purge (FR-010)
+      return { status: 'pending_deletion' as const, purgeAfter: purgeAfter.toISOString() };
+    });
+  }
+
+  async recover(idToken: string, deviceId: string, deviceName: string | undefined, confirmation: string) {
+    this.validateDevice(deviceId, deviceName);
+    if (confirmation !== 'RESTORE MY ACCOUNT')
+      throw new AppError('VALIDATION_FAILED', 'Invalid recovery confirmation', HttpStatus.BAD_REQUEST);
+    return this.transaction.run(async (session) => {
+      const identity = await this.identity.verifyForExchange(idToken, 'student-session', session);
+      this.assertPhoneIdentity(identity);
+      const account = await this.repository.findByFirebaseUid(identity.uid, session);
+      if (!account || account.status !== 'pending_deletion')
+        throw new AppError('RECOVERY_NOT_AVAILABLE', 'Recovery is not available', HttpStatus.CONFLICT);
+      const now = this.clock.now();
+      if (!account.purgeAfter || now.getTime() >= account.purgeAfter.getTime())
+        throw new AppError('RECOVERY_WINDOW_CLOSED', 'Recovery window is closed', HttpStatus.GONE);
+      const updated = await this.repository.updateRecovery(account._id, now, session);
+      if (updated.matchedCount !== 1)
+        throw new AppError('INVALID_STATE', 'Student changed during recovery', HttpStatus.CONFLICT);
+      return this.createSession({ ...account, status: 'active' }, deviceId, deviceName, session);
     });
   }
 
@@ -426,15 +458,42 @@ export class StudentService {
       );
   }
 
-  private assertAccountAllowed(status: StudentStatus) {
+  private assertAccountAllowed(status: StudentStatus, purgeAfter?: Date) {
     if (status === 'pending_deletion')
       throw new AppError(
         'STUDENT_PENDING_DELETION',
         'Student access is pending deletion',
         HttpStatus.FORBIDDEN,
+        purgeAfter ? { purgeAfter: purgeAfter.toISOString() } : undefined,
       );
-    if (status === 'suspended' || status === 'blocked')
+    if (status === 'suspended' || status === 'blocked' || status === 'purged')
       throw new AppError('STUDENT_ACCESS_DENIED', 'Student access is denied', HttpStatus.FORBIDDEN);
+  }
+
+  private async createSession(
+    account: StudentAccount,
+    deviceId: string,
+    deviceName: string | undefined,
+    session: ClientSession,
+  ) {
+    const rawToken = sessionToken();
+    const now = this.clock.now();
+    const storedSession = await this.repository.replaceSession(
+      account._id,
+      tokenHash(rawToken),
+      deviceId,
+      deviceName,
+      now,
+      session,
+    );
+    if (!storedSession)
+      throw new AppError('INVALID_STATE', 'Student session could not be created', HttpStatus.CONFLICT);
+    const updated = await this.repository.updateLastSignIn(account._id, now, session);
+    if (updated.matchedCount !== 1)
+      throw new AppError('INVALID_STATE', 'Student changed during sign-in', HttpStatus.CONFLICT);
+    // TODO(Phase0): retried sign-in
+    // TODO(Task 24): revoke playback sessions
+    return this.response(rawToken, account, storedSession.generation);
   }
 
   private response(rawToken: string, account: StudentAccount, generation: number) {

@@ -108,14 +108,13 @@ describe('Student deletion and recovery (FR-007, FR-008, FR-009, FR-010, FR-011)
     await request(app.getHttpServer())
       .post('/v1/me/deletion')
       .set('Authorization', `Bearer ${target.rawSession}`)
-      .set('X-Firebase-Token', target.token)
       .send({ idToken: target.token, confirmation: 'DELETE MY ACCOUNT' })
       .expect(401);
     const pending = await account('pending_deletion');
     await protectedRequest('/v1/me/deletion', pending.rawSession, pending.token)
       .send({ idToken: pending.token, confirmation: 'DELETE MY ACCOUNT' })
-      .expect(409)
-      .expect((response) => expect(response.body.error.code).toBe('INVALID_STATE'));
+      .expect(403)
+      .expect((response) => expect(response.body.error.code).toBe('STUDENT_PENDING_DELETION'));
   });
 
   it('FR-008 and FR-009 exposes purgeAfter on pending sign-in and restores with the same OTP', async () => {
@@ -126,7 +125,7 @@ describe('Student deletion and recovery (FR-007, FR-008, FR-009, FR-010, FR-011)
       .expect(403)
       .expect((response) => {
         expect(response.body.error.code).toBe('STUDENT_PENDING_DELETION');
-        expect(response.body.details).toEqual({ purgeAfter: target.purgeAfter.toISOString() });
+        expect(response.body.error.details).toEqual({ purgeAfter: target.purgeAfter.toISOString() });
       });
     const response = await request(app.getHttpServer())
       .post('/v1/auth/student/recovery')
@@ -141,8 +140,9 @@ describe('Student deletion and recovery (FR-007, FR-008, FR-009, FR-010, FR-011)
 
   it('FR-008 enforces the strict recovery boundary and FR-009 uses one error for unknown and active accounts', async () => {
     const target = await account('pending_deletion');
-    const boundary = new FixedClock(target.purgeAfter);
-    expect(boundary.now().getTime()).toBe(target.purgeAfter.getTime());
+    await database
+      .collection('student_accounts')
+      .updateOne({ _id: target.id }, { $set: { purgeAfter: clock.now() } });
     await request(app.getHttpServer())
       .post('/v1/auth/student/recovery')
       .send({ idToken: target.token, deviceId: 'device-5678', confirmation: 'RESTORE MY ACCOUNT' })

@@ -63,6 +63,9 @@ function harness() {
     updateProfile: jest.fn().mockResolvedValue({ matchedCount: 1 }),
     updatePhone: jest.fn().mockResolvedValue({ matchedCount: 1 }),
     deleteSession: jest.fn().mockResolvedValue({ deletedCount: 1 }),
+    updateDeletion: jest.fn().mockResolvedValue({ matchedCount: 1 }),
+    deleteSessionForAccount: jest.fn().mockResolvedValue({ deletedCount: 1 }),
+    updateRecovery: jest.fn().mockResolvedValue({ matchedCount: 1 }),
   };
   const content = {
     findCurrentPolicy: jest.fn((type: string) =>
@@ -301,6 +304,65 @@ describe('StudentService', () => {
     h.repository.deleteSession.mockResolvedValueOnce({ deletedCount: 0 });
     await expect(h.service.logout(h.account._id.toHexString(), 'hash')).rejects.toMatchObject({
       code: 'STUDENT_SESSION_INVALID',
+    });
+  });
+
+  it('FR-007 requests deletion only after fresh confirmation and removes the session', async () => {
+    const h = harness();
+    await expect(
+      h.service.requestDeletion(h.account._id.toHexString(), 'uid-1', 'token', 'DELETE MY ACCOUNT'),
+    ).resolves.toMatchObject({ status: 'pending_deletion' });
+    expect(h.repository.updateDeletion).toHaveBeenCalled();
+    expect(h.repository.deleteSessionForAccount).toHaveBeenCalled();
+    await expect(
+      h.service.requestDeletion(h.account._id.toHexString(), 'uid-1', 'token', 'no'),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    h.repository.deleteSessionForAccount.mockResolvedValueOnce({ deletedCount: 0 });
+    await expect(
+      h.service.requestDeletion(h.account._id.toHexString(), 'uid-1', 'token', 'DELETE MY ACCOUNT'),
+    ).rejects.toMatchObject({ code: 'STUDENT_SESSION_INVALID' });
+  });
+
+  it('FR-008 recovers inside the window and rejects unavailable or closed accounts', async () => {
+    const h = harness();
+    h.repository.findByFirebaseUid.mockResolvedValue({
+      ...h.account,
+      status: 'pending_deletion',
+      purgeAfter: new Date(now.getTime() + 60_000),
+    });
+    await expect(
+      h.service.recover('token', 'device-01', undefined, 'RESTORE MY ACCOUNT'),
+    ).resolves.toMatchObject({
+      sessionGeneration: 1,
+    });
+    h.repository.findByFirebaseUid.mockResolvedValue({ ...h.account, status: 'active' });
+    await expect(
+      h.service.recover('token', 'device-01', undefined, 'RESTORE MY ACCOUNT'),
+    ).rejects.toMatchObject({
+      code: 'RECOVERY_NOT_AVAILABLE',
+    });
+    h.repository.findByFirebaseUid.mockResolvedValue({
+      ...h.account,
+      status: 'pending_deletion',
+      purgeAfter: new Date(now.getTime()),
+    });
+    await expect(
+      h.service.recover('token', 'device-01', undefined, 'RESTORE MY ACCOUNT'),
+    ).rejects.toMatchObject({
+      code: 'RECOVERY_WINDOW_CLOSED',
+    });
+    h.repository.findByFirebaseUid.mockResolvedValue({
+      ...h.account,
+      status: 'pending_deletion',
+      purgeAfter: new Date(now.getTime() + 60_000),
+    });
+    h.repository.updateRecovery.mockResolvedValueOnce({ matchedCount: 0 });
+    await expect(
+      h.service.recover('token', 'device-01', undefined, 'RESTORE MY ACCOUNT'),
+    ).rejects.toMatchObject({
+      code: 'INVALID_STATE',
     });
   });
 });
