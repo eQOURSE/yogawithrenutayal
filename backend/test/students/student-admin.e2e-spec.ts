@@ -23,6 +23,9 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
   const clock = new FixedClock('2026-12-17T00:00:00.000Z');
   const adminUid = `admin-${new ObjectId().toHexString()}`;
   const adminId = new ObjectId();
+  const limitedUid = `limited-${new ObjectId().toHexString()}`;
+  const limitedId = new ObjectId();
+  const suspendRoleId = new ObjectId();
 
   function identity(uid: string, overrides: Partial<VerifiedIdentity> = {}): VerifiedIdentity {
     return {
@@ -50,6 +53,24 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
       reauth: () => {
         const reauth = `admin-reauth-${new ObjectId().toHexString()}`;
         fake.register(reauth, identity(adminUid));
+        return reauth;
+      },
+    };
+  }
+
+  async function limitedSession() {
+    const token = `limited-sign-in-${new ObjectId().toHexString()}`;
+    fake.register(token, identity(limitedUid));
+    const response = await request(app.getHttpServer())
+      .post('/v1/admin/auth/sessions')
+      .send({ idToken: token })
+      .expect(201);
+    return {
+      cookie: response.headers['set-cookie']?.[0] ?? '',
+      csrf: response.body.csrfToken as string,
+      reauth: () => {
+        const reauth = `limited-reauth-${new ObjectId().toHexString()}`;
+        fake.register(reauth, identity(limitedUid));
         return reauth;
       },
     };
@@ -107,6 +128,29 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
       createdAt: clock.now(),
       updatedAt: clock.now(),
     });
+    await database.collection('roles').insertOne({
+      _id: suspendRoleId,
+      name: 'Student suspension staff',
+      nameKey: 'student suspension staff',
+      description: 'Can suspend students but cannot unblock them',
+      permissions: ['students.suspend'],
+      status: 'active',
+      createdAt: clock.now(),
+      updatedAt: clock.now(),
+    });
+    await database.collection('staff_accounts').insertOne({
+      _id: limitedId,
+      firebaseUid: limitedUid,
+      phoneNumber: '+919876543211',
+      email: 'limited@example.test',
+      displayName: 'Limited Admin',
+      status: 'active',
+      isSuperAdmin: false,
+      isOwner: false,
+      roleIds: [suspendRoleId],
+      createdAt: clock.now(),
+      updatedAt: clock.now(),
+    });
   });
 
   afterAll(async () => {
@@ -134,6 +178,83 @@ describe('Student admin management (FR-112, FR-113, FR-115)', () => {
     );
     expect(JSON.stringify(response.body)).not.toContain('@example.test');
     expect(JSON.stringify(response.body)).not.toContain('dateOfBirth');
+  });
+
+  it('FR-112, FR-115 allows only the Super Admin to unblock a blocked student and audits it', async () => {
+    const target = await student('blocked');
+    const admin = await adminSession();
+    const unblocked = await request(app.getHttpServer())
+      .post(`/v1/admin/students/${target.id.toHexString()}/unblock`)
+      .set('Cookie', admin.cookie)
+      .set('X-CSRF-Token', admin.csrf)
+      .set('X-Reauth-Token', admin.reauth())
+      .send({ reason: 'Mistaken block reviewed' })
+      .expect(200);
+    expect(unblocked.body.status).toBe('active');
+    await request(app.getHttpServer())
+      .post('/v1/auth/student/sessions')
+      .send({ idToken: target.firebaseToken, deviceId: 'device-5678' })
+      .expect(201);
+    const event = await database.collection('audit_events').findOne({
+      action: 'student.unblock',
+      'target.id': target.id.toHexString(),
+    });
+    expect(event).toMatchObject({
+      metadata: { fromStatus: 'blocked', toStatus: 'active', sessionRevoked: false },
+    });
+  });
+
+  it('FR-112 rejects non-Super Admins, missing protections, invalid states, and invalid reasons', async () => {
+    const target = await student('blocked');
+    const limited = await limitedSession();
+    await request(app.getHttpServer())
+      .post(`/v1/admin/students/${target.id.toHexString()}/unblock`)
+      .set('Cookie', limited.cookie)
+      .set('X-CSRF-Token', limited.csrf)
+      .set('X-Reauth-Token', limited.reauth())
+      .send({ reason: 'Not allowed for staff' })
+      .expect(403)
+      .expect((response) => expect(response.body.error.code).toBe('PERMISSION_DENIED'));
+    const admin = await adminSession();
+    await request(app.getHttpServer())
+      .post(`/v1/admin/students/${target.id.toHexString()}/unblock`)
+      .set('Cookie', admin.cookie)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({ reason: 'Missing fresh auth' })
+      .expect(401)
+      .expect((response) => expect(response.body.error.code).toBe('REAUTH_REQUIRED'));
+    await request(app.getHttpServer())
+      .post(`/v1/admin/students/${target.id.toHexString()}/unblock`)
+      .set('Cookie', admin.cookie)
+      .set('X-Reauth-Token', admin.reauth())
+      .send({ reason: 'Missing csrf' })
+      .expect(403);
+    for (const status of ['active', 'suspended'] as const) {
+      const other = await student(status);
+      await request(app.getHttpServer())
+        .post(`/v1/admin/students/${other.id.toHexString()}/unblock`)
+        .set('Cookie', admin.cookie)
+        .set('X-CSRF-Token', admin.csrf)
+        .set('X-Reauth-Token', admin.reauth())
+        .send({ reason: 'Invalid state transition' })
+        .expect(409)
+        .expect((response) => expect(response.body.error.code).toBe('INVALID_STATE'));
+    }
+    for (const reason of [undefined, '1234', 'x'.repeat(501)]) {
+      await request(app.getHttpServer())
+        .post(`/v1/admin/students/${target.id.toHexString()}/unblock`)
+        .set('Cookie', admin.cookie)
+        .set('X-CSRF-Token', admin.csrf)
+        .set('X-Reauth-Token', admin.reauth())
+        .send(reason === undefined ? {} : { reason })
+        .expect(400);
+    }
+    expect(
+      await database.collection('audit_events').countDocuments({
+        action: 'student.unblock',
+        'target.id': target.id.toHexString(),
+      }),
+    ).toBe(0);
   });
 
   it('FR-112 suspends, revokes the session, audits, and blocks sign-in until lifted', async () => {
