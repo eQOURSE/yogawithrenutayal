@@ -13,11 +13,11 @@ describe('StudentPurgeDueJob (FR-011)', () => {
       new FixedClock('2026-12-17T00:00:00.000Z'),
     );
     await expect(job.handle({ day: '2026-12-17' })).resolves.toEqual({ day: '2026-12-17', enqueued: 1 });
-    expect(repository.dueForPurge).toHaveBeenCalledWith(new Date('2026-12-17T00:00:00.000Z'), 100);
+    expect(repository.dueForPurge).toHaveBeenCalledWith(new Date('2026-12-17T00:00:00.000Z'), 100, undefined);
     expect(queue.enqueue).toHaveBeenCalledWith(
       expect.anything(),
       { accountId: id.toHexString() },
-      { dedupeKey: `student.purge:${id.toHexString()}` },
+      { dedupeKey: `student.purge:${id.toHexString()}:2026-12-17` },
     );
   });
 
@@ -27,5 +27,38 @@ describe('StudentPurgeDueJob (FR-011)', () => {
     const job = new StudentPurgeDueJob(repository as never, queue as never, new FixedClock('2026-12-17'));
     await expect(job.handle({ day: '2026-12-17' })).resolves.toEqual({ day: '2026-12-17', enqueued: 0 });
     expect(queue.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('FR-011 scans every batch, heartbeats between pages, and retries pending Firebase deletion', async () => {
+    const accounts = Array.from({ length: 250 }, () => ({
+      _id: new ObjectId(),
+      status: 'pending_deletion' as const,
+    }));
+    const repository = {
+      dueForPurge: jest.fn((now: Date, limit: number, cursor?: unknown) => {
+        const page = cursor ? Number((cursor as { page: number }).page) : 0;
+        return Promise.resolve(accounts.slice(page * limit, (page + 1) * limit));
+      }),
+    };
+    const queue = { enqueue: jest.fn().mockResolvedValue({ created: true }) };
+    const heartbeat = jest.fn().mockResolvedValue(undefined);
+    const job = new StudentPurgeDueJob(
+      repository as never,
+      queue as never,
+      new FixedClock('2026-12-17T00:00:00.000Z'),
+    );
+    await expect(
+      (job.handle as unknown as (payload: { day: string }, ctx: unknown) => Promise<unknown>).call(
+        job,
+        { day: '2026-12-17' },
+        { heartbeat },
+      ),
+    ).resolves.toEqual({
+      day: '2026-12-17',
+      enqueued: 250,
+    });
+    expect(repository.dueForPurge).toHaveBeenCalledTimes(3);
+    expect(heartbeat).toHaveBeenCalledTimes(2);
+    expect(queue.enqueue).toHaveBeenCalledTimes(250);
   });
 });
