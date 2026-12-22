@@ -287,6 +287,56 @@ describe('Task 18 media administration', () => {
     }
   });
 
+  it('FR-093 rejects 12-character ids before looking up media, categories or difficulty levels', async () => {
+    const input = await fixture('Strict ID');
+    const invalidIds = ['zzzzzzzzzzzz', 'aaaaaaaaaaaa'];
+    const repository = testApp.app.get(MediaRepository);
+    const lookups = [
+      jest.spyOn(repository, 'detail'),
+      jest.spyOn(repository, 'findAsset'),
+      jest.spyOn(repository, 'findTaxonomy'),
+      jest.spyOn(repository, 'listMedia'),
+      jest.spyOn(repository, 'lockActiveTaxonomy'),
+    ];
+    const isValid = ObjectId.isValid.bind(ObjectId);
+    // API input must stay strict even if a BSON validator accepts legacy 12-character IDs.
+    const permissiveValidator = jest
+      .spyOn(ObjectId, 'isValid')
+      .mockImplementation(
+        (value) => (typeof value === 'string' && invalidIds.includes(value)) || isValid(value),
+      );
+    try {
+      for (const value of invalidIds) {
+        for (const response of [
+          await get(media + '/' + value),
+          await write('patch', media + '/' + value, { title: 'Updated lesson' }),
+          await write('patch', categories + '/' + value, { order: 2 }),
+          await write('patch', difficulties + '/' + value, { order: 2 }),
+          await write('post', categories + '/' + value + '/deactivate'),
+          await write('post', categories + '/' + value + '/reactivate'),
+          await write('post', difficulties + '/' + value + '/deactivate'),
+          await write('post', difficulties + '/' + value + '/reactivate'),
+          await get(media).query({ categoryId: value }),
+          await get(media).query({ difficultyId: value }),
+        ]) {
+          expect(response.status).toBe(404);
+          expect(response.body.error.code).toBe('NOT_FOUND');
+        }
+        for (const [key, code] of [
+          ['categoryId', 'CATEGORY_NOT_FOUND'],
+          ['difficultyId', 'DIFFICULTY_NOT_FOUND'],
+        ] as const) {
+          const response = await write('post', media, { ...input, [key]: value }).expect(422);
+          expect(response.body.error.code).toBe(code);
+        }
+      }
+      for (const lookup of lookups) expect(lookup).not.toHaveBeenCalled();
+    } finally {
+      permissiveValidator.mockRestore();
+      for (const lookup of lookups) lookup.mockRestore();
+    }
+  });
+
   it('FR-115 rolls back media and audit together and excludes user text from logs', async () => {
     const input = {
       ...(await fixture('Logging')),
