@@ -48,6 +48,7 @@ describe('staff management (FR-114)', () => {
       getUserByPhoneNumber: jest.fn().mockResolvedValue(undefined),
       createUser: jest.fn().mockResolvedValue({ uid: 'uid2' }),
       updateUser: jest.fn(),
+      deleteUser: jest.fn(),
     };
     const transaction = { run: jest.fn(async (fn: (session: object) => Promise<void>) => fn({})) };
     const clock = { now: jest.fn() };
@@ -213,6 +214,7 @@ describe('staff management (FR-114)', () => {
       getUserByPhoneNumber: jest.fn().mockResolvedValue({ uid: 'phone-uid' }),
       createUser: jest.fn(),
       updateUser: jest.fn(),
+      deleteUser: jest.fn(),
     };
     const access = { parseRoleId: jest.fn().mockReturnValue(new ObjectId()) };
     const service = new StaffManagementService(
@@ -299,6 +301,7 @@ describe('staff management (FR-114)', () => {
       getUserByPhoneNumber: jest.fn().mockResolvedValue(undefined),
       createUser: jest.fn(),
       updateUser: jest.fn(),
+      deleteUser: jest.fn(),
     };
     const access = { parseRoleId: jest.fn().mockReturnValue(new ObjectId()) };
     const service = new StaffManagementService(
@@ -361,6 +364,7 @@ describe('staff management (FR-114)', () => {
       getUserByPhoneNumber: jest.fn().mockResolvedValue(undefined),
       createUser: jest.fn(),
       updateUser: jest.fn(),
+      deleteUser: jest.fn(),
     };
     const access = { parseRoleId: jest.fn().mockReturnValue(new ObjectId()) };
     const service = new StaffManagementService(

@@ -58,7 +58,7 @@ describe('StudentAdminService (FR-112, FR-113, FR-115)', () => {
     );
     expect(listed.nextCursor).toEqual(expect.any(String));
     const detail = await service.detail(id.toHexString(), true);
-    expect(detail.acceptances).toHaveLength(1);
+    expect('acceptances' in detail ? detail.acceptances : undefined).toHaveLength(1);
     await expect(service.detail(id.toHexString(), false)).resolves.toMatchObject({ id: id.toHexString() });
   });
 
@@ -89,6 +89,26 @@ describe('StudentAdminService (FR-112, FR-113, FR-115)', () => {
     ).toString('base64url');
     await expect(service.list({ limit: 10, cursor: validCursor })).resolves.toEqual({ items: [] });
     await expect(service.detail('bad-id', false)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('FR-011 returns only non-PII fields for purged accounts', async () => {
+    const { service, repository } = setup({
+      findById: jest.fn().mockResolvedValue({
+        ...account,
+        status: 'purged',
+        phoneNumber: undefined,
+        fullName: undefined,
+        email: undefined,
+        purgedAt: new Date('2026-12-17T01:00:00.000Z'),
+      }),
+    });
+    await expect(service.detail(id.toHexString(), true)).resolves.toEqual({
+      id: id.toHexString(),
+      status: 'purged',
+      purgedAt: '2026-12-17T01:00:00.000Z',
+      createdAt: account.createdAt.toISOString(),
+    });
+    expect(repository.findAcceptances).not.toHaveBeenCalled();
   });
 
   it('FR-112 rejects invalid reasons, state, and matched writes transactionally', async () => {

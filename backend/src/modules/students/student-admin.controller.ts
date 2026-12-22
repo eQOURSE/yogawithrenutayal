@@ -10,7 +10,7 @@ import { StaffRepository } from '../staff/staff.repository';
 import type { StaffPrincipal } from '../staff/staff.types';
 import { StudentAdminService } from './student-admin.service';
 
-const StatusSchema = z.enum(['active', 'suspended', 'blocked', 'pending_deletion']);
+const StatusSchema = z.enum(['active', 'suspended', 'blocked', 'pending_deletion', 'purged']);
 const ListQuerySchema = z.object({
   status: StatusSchema.optional(),
   phone: z
@@ -39,7 +39,7 @@ const ListResponseSchema = z.object({
   items: z.array(ListItemSchema),
   nextCursor: z.string().optional(),
 });
-const DetailSchema = z.object({
+const PersonalDetailSchema = z.object({
   id: z.string(),
   phoneNumber: z.string(),
   fullName: z.string(),
@@ -57,6 +57,22 @@ const DetailSchema = z.object({
       z.object({ type: z.string(), version: z.number(), acceptedAt: z.iso.datetime(), source: z.string() }),
     )
     .optional(),
+});
+const DetailSchema = z.object({
+  id: z.string(),
+  status: StatusSchema,
+  phoneNumber: z.string().optional(),
+  fullName: z.string().optional(),
+  email: z.string().email().optional(),
+  dateOfBirth: z.string().optional(),
+  gender: z.enum(['female', 'male', 'other']).optional(),
+  createdAt: z.iso.datetime(),
+  purgedAt: z.iso.datetime().optional(),
+  statusReason: z.string().optional(),
+  statusChangedAt: z.iso.datetime().optional(),
+  statusChangedBy: z.string().optional(),
+  subscriptionNote: z.string().optional(),
+  acceptances: PersonalDetailSchema.shape.acceptances,
 });
 class StudentListResponseDto extends createZodDto(ListResponseSchema) {}
 class StudentDetailResponseDto extends createZodDto(DetailSchema) {}

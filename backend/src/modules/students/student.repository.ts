@@ -3,6 +3,8 @@ import { Db, ObjectId, type ClientSession, type Filter } from 'mongodb';
 import { MONGO_DB } from '../../core/database/mongo.tokens';
 import type { PolicyAcceptance, StudentAccount, StudentSession } from './student.types';
 
+export type PurgeCursor = { purgeAfter: Date; id: ObjectId };
+
 @Injectable()
 export class StudentRepository {
   private readonly accounts;
@@ -139,5 +141,77 @@ export class StudentRepository {
 
   deleteSessionForAccount(id: ObjectId, session?: ClientSession) {
     return this.sessions.deleteOne({ _id: id }, { session });
+  }
+
+  updateDeletion(id: ObjectId, now: Date, purgeAfter: Date, session?: ClientSession) {
+    return this.accounts.updateOne(
+      { _id: id, status: 'active' },
+      { $set: { status: 'pending_deletion', deletionRequestedAt: now, purgeAfter, updatedAt: now } },
+      { session },
+    );
+  }
+
+  updateRecovery(id: ObjectId, now: Date, session?: ClientSession) {
+    return this.accounts.updateOne(
+      { _id: id, status: 'pending_deletion' },
+      { $set: { status: 'active', updatedAt: now }, $unset: { deletionRequestedAt: '', purgeAfter: '' } },
+      { session },
+    );
+  }
+
+  async dueForPurge(now: Date, limit: number, after?: PurgeCursor, session?: ClientSession) {
+    const dueFilter: Filter<StudentAccount> = {
+      $or: [
+        { status: 'pending_deletion', purgeAfter: { $lte: now } },
+        { status: 'purged', firebaseDeletionPending: true },
+      ],
+    };
+    const filter: Filter<StudentAccount> = after
+      ? {
+          $and: [
+            dueFilter,
+            {
+              $or: [
+                { purgeAfter: { $gt: after.purgeAfter } },
+                { purgeAfter: after.purgeAfter, _id: { $gt: after.id } },
+              ],
+            },
+          ],
+        }
+      : dueFilter;
+    return this.accounts.find(filter, { session }).sort({ purgeAfter: 1, _id: 1 }).limit(limit).toArray();
+  }
+
+  markPurged(id: ObjectId, now: Date, session?: ClientSession) {
+    return this.accounts.updateOne(
+      { _id: id, status: 'pending_deletion', purgeAfter: { $lte: now } },
+      {
+        $set: { status: 'purged', purgedAt: now, firebaseDeletionPending: true, updatedAt: now },
+        $unset: {
+          phoneNumber: '',
+          fullName: '',
+          email: '',
+          dateOfBirth: '',
+          gender: '',
+          deletionRequestedAt: '',
+        },
+      } as never,
+      { session },
+    );
+  }
+
+  findFirebaseDeletionPending(id: ObjectId, session?: ClientSession) {
+    return this.accounts.findOne(
+      { _id: id, status: 'purged', firebaseDeletionPending: true },
+      { session, projection: { firebaseUid: 1, firebaseDeletionPending: 1 } },
+    );
+  }
+
+  finishFirebaseDeletion(id: ObjectId, session?: ClientSession) {
+    return this.accounts.updateOne(
+      { _id: id, status: 'purged', firebaseDeletionPending: true },
+      { $unset: { firebaseUid: '', firebaseDeletionPending: '' } },
+      { session },
+    );
   }
 }

@@ -213,3 +213,28 @@ curl.exe -i -X POST -H "Cookie: __Host-staff_sid=<staff-cookie>" -H "X-CSRF-Toke
 ```
 
 Suspension and blocking revoke the student's active session and write an immutable audit event in the same transaction. A Super Admin may unblock a blocked student with fresh re-authentication and a mandatory reason; the action is audited and does not modify subscription data. The subscription note is informational. Do not use real phone numbers, email addresses, tokens or production credentials in this demo.
+
+## Account deletion and recovery (Task 16)
+
+Use the Firebase Authentication Emulator and a disposable dev/test database. Apply migration 0009, start the API and jobs processes, and register a test student:
+
+```powershell
+firebase emulators:start --only auth
+npm run migrate:up
+npm run start:api
+npm run start:jobs
+```
+
+With the student session and a fresh Firebase ID token, request deletion. The body must contain the exact confirmation shown below; the response includes the recovery deadline and the current session is invalidated:
+
+```powershell
+curl.exe -i -X POST -H "Authorization: Bearer <session-token>" -H "X-Firebase-Token: <firebase-id-token>" -H "X-Reauth-Token: <fresh-token>" -H "Content-Type: application/json" -d '{"idToken":"<firebase-id-token>","confirmation":"DELETE MY ACCOUNT"}' http://127.0.0.1:<PORT>/v1/me/deletion
+```
+
+Before `purgeAfter`, use the public recovery endpoint with the exact confirmation `RESTORE MY ACCOUNT` and a new device id. At or after the deadline, recovery returns `410 RECOVERY_WINDOW_CLOSED`; register again instead. The daily purge dispatcher runs at 03:00 IST. To run one due account immediately in dev/test, use:
+
+```powershell
+npm run dev:purge-now '--' --account <student-account-id>
+```
+
+The helper is rejected outside `APP_ENV=dev|test`. Purging removes student personal data and sessions, retains audit/legal/financial records, deletes the Firebase user with retry-safe state, and exposes only the anonymised `purged` admin detail. Never use real phone numbers, email addresses, display names, tokens or production credentials in this demo.

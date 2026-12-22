@@ -14,6 +14,7 @@ export abstract class FirebaseUserAdmin {
   abstract getUserByPhoneNumber(phoneNumber: string): Promise<UserRecord | undefined>;
   abstract createUser(input: FirebaseUserInput): Promise<UserRecord>;
   abstract updateUser(uid: string, input: FirebaseUserInput): Promise<UserRecord>;
+  abstract deleteUser(uid: string): Promise<void>;
 }
 
 export class FirebaseUserAdminImpl extends FirebaseUserAdmin {
@@ -50,6 +51,15 @@ export class FirebaseUserAdminImpl extends FirebaseUserAdmin {
 
   updateUser(uid: string, input: FirebaseUserInput) {
     return this.getAuth().then((auth) => auth.updateUser(uid, input));
+  }
+
+  async deleteUser(uid: string): Promise<void> {
+    try {
+      await (await this.getAuth()).deleteUser(uid);
+    } catch (error) {
+      if (this.notFound(error)) return;
+      throw error;
+    }
   }
 
   private notFound(error: unknown): boolean {

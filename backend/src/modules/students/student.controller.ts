@@ -27,7 +27,7 @@ const SessionResponseSchema = z.object({
   student: z.object({
     id: z.string(),
     fullName: z.string(),
-    status: z.enum(['active', 'suspended', 'blocked', 'pending_deletion']),
+    status: z.enum(['active', 'suspended', 'blocked', 'pending_deletion', 'purged']),
   }),
   sessionGeneration: z.number().int().positive(),
 });
@@ -37,8 +37,13 @@ const RequirementsResponseSchema = z.object({
   genders: z.array(z.enum(['female', 'male', 'other'])),
   minimumAgeWithoutConsent: z.literal(18),
 });
+const DeletionResponseSchema = z.object({
+  status: z.literal('pending_deletion'),
+  purgeAfter: z.iso.datetime(),
+});
 class SessionDto extends createZodDto(SessionResponseSchema) {}
 class RequirementsDto extends createZodDto(RequirementsResponseSchema) {}
+class DeletionResponseDto extends createZodDto(DeletionResponseSchema) {}
 class SignInDto extends createZodDto(
   z.object({
     idToken: z.string().min(1).max(4096),
@@ -66,7 +71,7 @@ const ProfileSchema = z.object({
   email: z.string(),
   dateOfBirth: z.string(),
   gender: z.enum(['female', 'male', 'other']),
-  status: z.enum(['active', 'suspended', 'blocked', 'pending_deletion']),
+  status: z.enum(['active', 'suspended', 'blocked', 'pending_deletion', 'purged']),
   createdAt: z.iso.datetime(),
 });
 class ProfileResponseDto extends createZodDto(ProfileSchema) {}
@@ -82,6 +87,19 @@ class ProfileUpdateDto extends createZodDto(
     .strict(),
 ) {}
 class PhoneChangeDto extends createZodDto(z.object({ idToken: z.string().min(1).max(4096) })) {}
+class DeletionDto extends createZodDto(
+  z.object({ idToken: z.string().min(1).max(4096), confirmation: z.literal('DELETE MY ACCOUNT') }).strict(),
+) {}
+class RecoveryDto extends createZodDto(
+  z
+    .object({
+      idToken: z.string().min(1).max(4096),
+      deviceId: z.string(),
+      deviceName: z.string().max(80).optional(),
+      confirmation: z.literal('RESTORE MY ACCOUNT'),
+    })
+    .strict(),
+) {}
 
 type StudentRequest = Request & { student?: StudentPrincipal };
 
@@ -120,6 +138,22 @@ export class StudentController {
   )
   signIn(@Body() body: SignInDto) {
     return this.service.signIn(body.idToken, body.deviceId, body.deviceName);
+  }
+
+  @Post('recovery')
+  @PublicRoute()
+  @RateLimit({ name: 'student-recovery', limit: 5, windowSeconds: 900 })
+  @UseGuards(RateLimitGuard)
+  @ZodResponse({ status: HttpStatus.CREATED, type: SessionDto })
+  @ApiErrorResponses(
+    { status: 400, description: 'Invalid recovery confirmation or device' },
+    { status: 403, description: 'Student sign-in method not allowed' },
+    { status: 409, description: 'Recovery is not available' },
+    { status: 410, description: 'Recovery window is closed' },
+    { status: 429, description: 'Rate limited' },
+  )
+  recover(@Body() body: RecoveryDto) {
+    return this.service.recover(body.idToken, body.deviceId, body.deviceName, body.confirmation);
   }
 
   @Post('registrations')
@@ -161,6 +195,27 @@ export class StudentProfileController {
   )
   updateProfile(@Body() body: ProfileUpdateDto, @Req() request: StudentRequest) {
     return this.service.updateProfile(request.student!.accountId, body);
+  }
+
+  @Post('me/deletion')
+  @StudentAuth()
+  @RateLimit({ name: 'student-deletion', limit: 5, windowSeconds: 900 })
+  @UseGuards(RateLimitGuard)
+  @ZodResponse({ status: HttpStatus.OK, type: DeletionResponseDto })
+  @ApiErrorResponses(
+    { status: 400, description: 'Invalid deletion confirmation' },
+    { status: 401, description: 'Freshness or session failure' },
+    { status: 403, description: 'Student access denied' },
+    { status: 409, description: 'Invalid account state' },
+    { status: 429, description: 'Rate limited' },
+  )
+  requestDeletion(@Body() body: DeletionDto, @Req() request: StudentRequest) {
+    return this.service.requestDeletion(
+      request.student!.accountId,
+      request.student!.firebaseUid,
+      body.idToken,
+      body.confirmation,
+    );
   }
 
   @Post('me/phone')

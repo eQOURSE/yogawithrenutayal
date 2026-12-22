@@ -5,11 +5,10 @@ import { DiagnosticJob } from './diagnostic.job';
 import { JobRegistry } from './job-registry';
 import { JobRunner } from './job-runner';
 import { JobsCoreModule } from './jobs-core.module';
-import { RecurringScheduler } from './scheduler';
 
 @Module({
   imports: [JobsCoreModule],
-  providers: [JobRegistry, JobRunner, RecurringScheduler, DiagnosticJob],
+  providers: [JobRunner, DiagnosticJob],
 })
 export class JobRunnerModule implements OnApplicationBootstrap, BeforeApplicationShutdown {
   constructor(
