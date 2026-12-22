@@ -28,5 +28,15 @@ export const AUDIT_ACTIONS = [
   'student.block',
   'student.unblock',
   'student.purge',
+  'video_category.create',
+  'video_category.update',
+  'video_category.deactivate',
+  'video_category.reactivate',
+  'difficulty.create',
+  'difficulty.update',
+  'difficulty.deactivate',
+  'difficulty.reactivate',
+  'media.create',
+  'media.update',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

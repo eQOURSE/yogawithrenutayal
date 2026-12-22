@@ -1,0 +1,111 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Db, ObjectId, type ClientSession, type Document, type Filter } from 'mongodb';
+import { MONGO_DB } from '../../core/database/mongo.tokens';
+import {
+  taxonomyCollections,
+  type MediaAsset,
+  type MediaReferences,
+  type Taxonomy,
+  type TaxonomyDocument,
+} from './media.types';
+
+const references: Document[] = [
+  {
+    $lookup: {
+      from: taxonomyCollections.video_category,
+      localField: 'categoryId',
+      foreignField: '_id',
+      as: 'category',
+    },
+  },
+  { $unwind: '$category' },
+  {
+    $lookup: {
+      from: taxonomyCollections.difficulty,
+      localField: 'difficultyId',
+      foreignField: '_id',
+      as: 'difficulty',
+    },
+  },
+  { $unwind: '$difficulty' },
+];
+
+@Injectable()
+export class MediaRepository {
+  constructor(@Inject(MONGO_DB) private readonly db: Db) {}
+
+  private get assets() {
+    return this.db.collection<MediaAsset>('media_assets');
+  }
+
+  private taxonomy(kind: Taxonomy) {
+    return this.db.collection<TaxonomyDocument>(taxonomyCollections[kind]);
+  }
+
+  listTaxonomy(kind: Taxonomy) {
+    return this.taxonomy(kind).find().sort({ order: 1, nameKey: 1 }).toArray();
+  }
+
+  findTaxonomy(kind: Taxonomy, _id: ObjectId, session: ClientSession) {
+    return this.taxonomy(kind).findOne({ _id }, { session });
+  }
+
+  insertTaxonomy(kind: Taxonomy, doc: TaxonomyDocument, session: ClientSession) {
+    return this.taxonomy(kind).insertOne(doc, { session });
+  }
+
+  async updateTaxonomy(
+    kind: Taxonomy,
+    _id: ObjectId,
+    changes: Partial<TaxonomyDocument>,
+    session: ClientSession,
+  ) {
+    const result = await this.taxonomy(kind).updateOne({ _id }, { $set: changes }, { session });
+    return result.matchedCount === 1;
+  }
+
+  async lockActiveTaxonomy(kind: Taxonomy, _id: ObjectId, session: ClientSession) {
+    const collection = this.taxonomy(kind);
+    // An actual write makes a concurrent state change conflict with this transaction.
+    // Removing the marker in the same transaction keeps it out of persisted metadata.
+    const lock = await collection.updateOne(
+      { _id, status: 'active' },
+      { $set: { mediaWriteLock: true } },
+      { session },
+    );
+    if (lock.matchedCount !== 1) return false;
+    const cleared = await collection.updateOne({ _id }, { $unset: { mediaWriteLock: '' } }, { session });
+    return cleared.matchedCount === 1;
+  }
+
+  listMedia(filter: Filter<MediaAsset>, limit: number) {
+    return this.assets
+      .aggregate<Omit<MediaAsset, 'description'> & MediaReferences>([
+        { $match: filter },
+        { $sort: { createdAt: -1, _id: -1 } },
+        { $limit: limit },
+        { $project: { description: 0 } },
+        ...references,
+      ])
+      .toArray();
+  }
+
+  detail(_id: ObjectId, session?: ClientSession) {
+    return this.assets
+      .aggregate<MediaAsset & MediaReferences>([{ $match: { _id } }, ...references], { session })
+      .next();
+  }
+
+  findAsset(_id: ObjectId, session: ClientSession) {
+    return this.assets.findOne({ _id }, { session });
+  }
+
+  insertAsset(doc: MediaAsset, session: ClientSession) {
+    return this.assets.insertOne(doc, { session });
+  }
+
+  async updateAsset(_id: ObjectId, changes: Partial<MediaAsset>, session: ClientSession) {
+    const result = await this.assets.updateOne({ _id }, { $set: changes }, { session });
+    return result.matchedCount === 1;
+  }
+}

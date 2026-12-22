@@ -156,6 +156,13 @@ describe('Task 18 media administration', () => {
     expect((await write('post', media, body).expect(422)).body.error.code).toBe(code);
     expect((await write('patch', url, { title: 'Changed lesson' }).expect(422)).body.error.code).toBe(code);
     expect((await get(url).expect(200)).body).toEqual(created.body);
+    expect(
+      (
+        await get(media)
+          .query({ [key]: body[key] })
+          .expect(200)
+      ).body.items,
+    ).toEqual([expect.objectContaining({ id: created.body.id })]);
   });
 
   it('FR-093 FR-094 FR-098 creates stable library items, filters, pages and edits metadata', async () => {
@@ -231,6 +238,14 @@ describe('Task 18 media administration', () => {
     expect((await write('patch', path, replacement).expect(200)).body).toEqual(edited.body);
     expect(await events()).toEqual(before);
     expect(before.at(-1)?.action).toBe('media.update');
+    const archivedAt = clock.now();
+    await db
+      .collection('media_assets')
+      .updateOne({ _id: new ObjectId(ids[0]) }, { $set: { archivedAt, durationSeconds: 90 } });
+    expect((await get(path).expect(200)).body).toMatchObject({
+      archivedAt: archivedAt.toISOString(),
+      durationSeconds: 90,
+    });
   });
 
   it('FR-094 validates lengths, ids, cursors and unknown parameters', async () => {
@@ -247,7 +262,14 @@ describe('Task 18 media administration', () => {
     ]) {
       await write('post', media, { ...body, ...invalid }).expect(400);
     }
+    await get(categories).query({ unknown: true }).expect(400);
     await get(media + '/bad-id').expect(404);
+    const missing = new ObjectId().toHexString();
+    await get(media + '/' + missing).expect(404);
+    await write('patch', categories + '/' + missing, { name: 'Missing category' }).expect(404);
+    await write('post', difficulties + '/' + missing + '/deactivate').expect(404);
+    const malformedCursor = Buffer.from('{"id":"invalid"}').toString('base64url');
+    await get(media).query({ cursor: malformedCursor }).expect(400);
     await write('patch', media + '/' + new ObjectId().toHexString(), body).expect(404);
     for (const query of [
       { cursor: 'bad' },
