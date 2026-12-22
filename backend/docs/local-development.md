@@ -238,3 +238,39 @@ npm run dev:purge-now '--' --account <student-account-id>
 ```
 
 The helper is rejected outside `APP_ENV=dev|test`. Purging removes student personal data and sessions, retains audit/legal/financial records, deletes the Firebase user with retry-safe state, and exposes only the anonymised `purged` admin detail. Never use real phone numbers, email addresses, display names, tokens or production credentials in this demo.
+
+## Media library (Task 18)
+
+Use `APP_ENV=dev` or `APP_ENV=test` with a bootstrapped owner. Follow the staff bootstrap steps above if the database is new. The seed records the owner's staff ID as creator and audits with the CLI actor. It creates three categories, three difficulty levels, and three assets titled `DEV PLACEHOLDER` on the first run against an empty library. A repeat reports zero new items.
+
+From `backend/`:
+
+```powershell
+npm run migrate:up
+npm run dev:seed-media
+# In another window, from backend:
+npm run start:api
+```
+
+Sign in as the owner or with a staff account that has `media.manage`. Set `$staffEmail` to that account's email and replace `<PORT>` with the API port. The sign-in sequence captures the cookie and CSRF token in PowerShell variables.
+
+```powershell
+$baseUrl = 'http://127.0.0.1:<PORT>'
+$env:DEV_STAFF_PASSWORD = Read-Host 'Staff password'
+try {
+  $idToken = npm run --silent dev:staff-token '--' --email $staffEmail
+  $requestBody = @{ idToken = $idToken } | ConvertTo-Json -Compress
+  $signIn = $requestBody | curl.exe -fsS -i -H 'Content-Type: application/json' --data-binary '@-' "$baseUrl/v1/admin/auth/sessions"
+  $cookieHeader = $signIn | Select-String '^Set-Cookie:\s*(__Host-staff_sid=[^;]+)' | Select-Object -First 1
+  $cookie = $cookieHeader.Matches[0].Groups[1].Value
+  $csrf = ($signIn | Select-Object -Last 1 | ConvertFrom-Json).csrfToken
+  curl.exe -fsS -H "Cookie: $cookie" -H "X-CSRF-Token: $csrf" "$baseUrl/v1/admin/media"
+} finally {
+  Remove-Item Env:DEV_STAFF_PASSWORD -ErrorAction SilentlyContinue
+  Remove-Variable idToken, requestBody, signIn, cookieHeader, cookie, csrf -ErrorAction SilentlyContinue
+}
+
+npm run audit:verify
+```
+
+On a clean dev library, the list returns three items with `processingStatus: awaiting_upload`. The audit verifier prints the number of verified events.
