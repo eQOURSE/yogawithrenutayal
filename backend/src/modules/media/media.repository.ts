@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Db, ObjectId, type ClientSession, type Document, type Filter } from 'mongodb';
+import type { StaffAccount } from '../staff/staff.types';
 import { MONGO_DB } from '../../core/database/mongo.tokens';
 import {
   taxonomyCollections,
@@ -48,6 +49,19 @@ export class MediaRepository {
 
   findTaxonomy(kind: Taxonomy, _id: ObjectId, session: ClientSession) {
     return this.taxonomy(kind).findOne({ _id }, { session });
+  }
+
+  findTaxonomyByName(kind: Taxonomy, nameKey: string, session: ClientSession) {
+    return this.taxonomy(kind).findOne({ nameKey }, { session });
+  }
+
+  findBootstrappedOwner(session: ClientSession) {
+    return this.db
+      .collection<StaffAccount>('staff_accounts')
+      .findOne<Pick<StaffAccount, '_id'>>(
+        { isOwner: true, isSuperAdmin: true },
+        { session, projection: { _id: 1 } },
+      );
   }
 
   insertTaxonomy(kind: Taxonomy, doc: TaxonomyDocument, session: ClientSession) {

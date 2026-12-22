@@ -23,6 +23,11 @@ const taxonomyErrors = {
   video_category: { duplicate: 'CATEGORY_NAME_TAKEN', missing: 'CATEGORY_NOT_FOUND' },
   difficulty: { duplicate: 'DIFFICULTY_NAME_TAKEN', missing: 'DIFFICULTY_NOT_FOUND' },
 };
+const seedPresets = [
+  { category: 'Hatha', difficulty: 'Beginner', key: '000000000000000000000a18' },
+  { category: 'Vinyasa', difficulty: 'Intermediate', key: '000000000000000000000b18' },
+  { category: 'Pranayama', difficulty: 'Advanced', key: '000000000000000000000c18' },
+];
 type Actor = AuditRecordInput['actor'];
 
 function notFound() {
@@ -294,6 +299,64 @@ export class MediaService {
         session,
       );
       return this.readDetail(key, session);
+    });
+  }
+
+  seedDevMedia() {
+    return this.transaction.run(async (session) => {
+      const owner = await this.repository.findBootstrappedOwner(session);
+      if (!owner)
+        throw new AppError('DEV_MEDIA_OWNER_REQUIRED', 'Bootstrap the staff owner before seeding media', 409);
+      const actor = { type: 'cli' } as const;
+      const counts = { categories: 0, difficulties: 0, assets: 0 };
+
+      for (const [order, preset] of seedPresets.entries()) {
+        let category = await this.repository.findTaxonomyByName(
+          'video_category',
+          preset.category.toLowerCase(),
+          session,
+        );
+        if (!category) {
+          category = await this.insertTaxonomy(
+            'video_category',
+            { name: preset.category, order },
+            actor,
+            session,
+          );
+          counts.categories++;
+        }
+        let difficulty = await this.repository.findTaxonomyByName(
+          'difficulty',
+          preset.difficulty.toLowerCase(),
+          session,
+        );
+        if (!difficulty) {
+          difficulty = await this.insertTaxonomy(
+            'difficulty',
+            { name: preset.difficulty, order },
+            actor,
+            session,
+          );
+          counts.difficulties++;
+        }
+        const key = new ObjectId(preset.key);
+        if (await this.repository.findAsset(key, session)) continue;
+        await this.insertAsset(
+          {
+            title: `DEV PLACEHOLDER - ${preset.category}`,
+            description: 'DEV PLACEHOLDER',
+            instructorName: 'DEV PLACEHOLDER',
+            categoryId: category._id,
+            difficultyId: difficulty._id,
+          },
+          actor,
+          owner._id,
+          session,
+          key,
+        );
+        counts.assets++;
+      }
+      return counts;
     });
   }
 

@@ -1,15 +1,20 @@
 import { spawnSync } from 'node:child_process';
-import { Collection, ObjectId, type Db } from 'mongodb';
+import { Collection, ObjectId, type MongoClient, type Db } from 'mongodb';
 import request from 'supertest';
 import { Clock, FixedClock } from '../../src/core/clock/clock';
 import { MIGRATIONS } from '../../src/core/database/migrations';
-import { MONGO_DB } from '../../src/core/database/mongo.tokens';
+import { MONGO_CLIENT, MONGO_DB } from '../../src/core/database/mongo.tokens';
+import { TransactionRunner } from '../../src/core/database/transaction-runner';
+import { MigrationRunner } from '../../src/core/database/migrations/migration-runner';
+import { AuditRepository } from '../../src/modules/audit/audit.repository';
+import { MediaRepository } from '../../src/modules/media/media.repository';
+import { MediaService } from '../../src/modules/media/media.service';
 import { buildOpenApiDocument } from '../../src/app/openapi';
 import { AuditService } from '../../src/modules/audit/audit.service';
 import { IdentityVerifier } from '../../src/modules/identity/identity-verifier';
 import { createTestApp, type TestApp } from '../support/create-test-app';
 import { FakeIdentityVerifier } from '../support/fake-identity-verifier';
-import { mongoTestUri } from '../support/mongo';
+import { mongoTestUri, uniqueDbName } from '../support/mongo';
 
 function barrier() {
   let release!: () => void;
@@ -454,7 +459,16 @@ describe('Task 18 media administration', () => {
         ['node_modules/ts-node/dist/bin.js', '--transpile-only', 'scripts/dev/seed-media.ts'],
         {
           encoding: 'utf8',
-          env: { ...process.env, APP_ENV, MONGODB_URI: mongoTestUri(), MONGODB_DB: db.databaseName },
+          env: {
+            ...process.env,
+            APP_ENV,
+            MONGODB_URI: mongoTestUri(),
+            MONGODB_DB: db.databaseName,
+            FIREBASE_PROJECT_ID: 'yoga-test',
+            FIREBASE_CREDENTIALS_JSON: '',
+            FIREBASE_AUTH_EMULATOR_HOST: '',
+            STAFF_CSRF_SECRET: 'test-only-'.repeat(4),
+          },
         },
       );
     const production = run('prod');
@@ -477,5 +491,23 @@ describe('Task 18 media administration', () => {
     const seedEvents = (await events()).slice(before);
     expect(seedEvents).toHaveLength(9);
     expect(seedEvents.every((event) => event.actor.type === 'cli')).toBe(true);
-  });
+    const client = testApp.app.get<MongoClient>(MONGO_CLIENT);
+    const seedDb = client.db(uniqueDbName('media-seed-owner'));
+    const seed = new MediaService(
+      new MediaRepository(seedDb),
+      new TransactionRunner(client),
+      clock,
+      new AuditService(new AuditRepository(seedDb), clock),
+    );
+    try {
+      await new MigrationRunner(seedDb, MIGRATIONS, () => clock.now()).up();
+      await expect(seed.seedDevMedia()).rejects.toMatchObject({ code: 'DEV_MEDIA_OWNER_REQUIRED' });
+      if (!owner) throw new Error('Expected staff owner fixture');
+      await seedDb.collection('staff_accounts').insertOne(owner);
+      expect(await seed.seedDevMedia()).toEqual({ categories: 3, difficulties: 3, assets: 3 });
+      expect(await seed.seedDevMedia()).toEqual({ categories: 0, difficulties: 0, assets: 0 });
+    } finally {
+      await seedDb.dropDatabase();
+    }
+  }, 30_000);
 });
