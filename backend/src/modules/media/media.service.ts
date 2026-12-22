@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { MongoServerError, ObjectId, type ClientSession, type Filter } from 'mongodb';
 import { z } from 'zod';
 import { Clock } from '../../core/clock/clock';
+import { parseObjectId } from '../../core/database/base-repository';
 import { TransactionRunner } from '../../core/database/transaction-runner';
 import { AppError } from '../../core/errors/app-error';
 import type { AuditAction } from '../audit/audit-actions';
@@ -35,8 +36,9 @@ function notFound() {
 }
 
 function id(value: string, error = notFound()) {
-  if (!ObjectId.isValid(value)) throw error;
-  return new ObjectId(value);
+  const parsed = parseObjectId(value);
+  if (!parsed) throw error;
+  return parsed;
 }
 
 function missingReference(kind: Taxonomy) {
