@@ -95,8 +95,8 @@ Task 16 is complete. Its exit checks cover OTP-confirmed deletion, the 30-day re
 | #   | Task                                                                                                | FRs                              |
 | --- | --------------------------------------------------------------------------------------------------- | -------------------------------- |
 | 17  | CDK staging infrastructure: S3 prefixes, CloudFront OAC, launch template, IAM                       | —                                |
-| 18  | Categories, difficulty levels, media metadata, thumbnails                                           | 093–095, 098                     |
-| 19  | Resumable S3 multipart upload up to 8 GB with MP4 signature check                                   | 100, 101, 103                    |
+| 18  | ✅ Categories, difficulty levels and media metadata. Thumbnails moved to Task 19.                   | 093–095, 098                     |
+| 19  | Resumable S3 multipart upload up to 8 GB with MP4 signature check and thumbnail upload              | 094, 100, 101, 103               |
 | 20  | FFmpeg encoder worker and image. Review the parked `feature/FR-102-hls-packaging` branch.           | 102, 107                         |
 | 21  | Encoding orchestration through `EncoderLauncher`, heartbeat sweeper, retries, 30-day source cleanup | 102–104                          |
 | 22  | Premiere days: schedule, bulk, replace, cancel, guarded deletion, `FallbackSelector` stub           | 013, 022, 023, 096–098, 105, 106 |

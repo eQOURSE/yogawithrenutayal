@@ -1,0 +1,87 @@
+import { createZodDto } from 'nestjs-zod';
+import { z } from 'zod';
+
+function text(min: number, max: number, multiline = false) {
+  return z
+    .string()
+    .overwrite((value) =>
+      Array.from(value)
+        .filter(
+          (character) =>
+            (multiline && (character === '\n' || character === '\t')) || !/\p{Cc}/u.test(character),
+        )
+        .join('')
+        .trim(),
+    )
+    .min(min)
+    .max(max);
+}
+
+export const processingStatus = z.enum(['awaiting_upload', 'uploading', 'processing', 'ready', 'failed']);
+const taxonomyStatus = z.enum(['active', 'inactive']);
+const order = z.number().int().nonnegative();
+const categoryInput = z.strictObject({ name: text(2, 60), order });
+const difficultyInput = z.strictObject({ name: text(2, 40), order });
+
+export class VideoCategoryInputDto extends createZodDto(categoryInput) {}
+export class VideoCategoryPatchDto extends createZodDto(categoryInput.partial()) {}
+export class DifficultyInputDto extends createZodDto(difficultyInput) {}
+export class DifficultyPatchDto extends createZodDto(difficultyInput.partial()) {}
+
+const taxonomy = z.object({
+  id: z.string(),
+  name: z.string(),
+  order,
+  status: taxonomyStatus,
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export class TaxonomyDto extends createZodDto(taxonomy) {}
+export class TaxonomyListDto extends createZodDto(z.array(taxonomy)) {}
+
+export const mediaInput = z.strictObject({
+  title: text(3, 150),
+  description: text(0, 5000, true),
+  categoryId: z.string(),
+  difficultyId: z.string(),
+  instructorName: text(2, 100),
+});
+export class MediaInputDto extends createZodDto(mediaInput) {}
+export class MediaPatchDto extends createZodDto(mediaInput.partial()) {}
+
+const mediaQuery = z.strictObject({
+  categoryId: z.string().optional(),
+  difficultyId: z.string().optional(),
+  processingStatus: processingStatus.optional(),
+  q: text(2, 100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  cursor: z.string().min(1).max(160).optional(),
+});
+export class MediaQueryDto extends createZodDto(mediaQuery) {}
+export type MediaQuery = z.output<typeof mediaQuery>;
+
+const reference = z.object({ id: z.string(), name: z.string() });
+const mediaItem = z.object({
+  id: z.string(),
+  title: z.string(),
+  category: reference,
+  difficulty: reference,
+  instructorName: z.string(),
+  processingStatus,
+  durationSeconds: z.number().nonnegative().optional(),
+  createdAt: z.iso.datetime(),
+});
+export class MediaListDto extends createZodDto(
+  z.object({
+    items: z.array(mediaItem),
+    nextCursor: z.string().optional(),
+  }),
+) {}
+export class MediaDetailDto extends createZodDto(
+  mediaItem.extend({
+    description: z.string(),
+    updatedAt: z.iso.datetime(),
+    createdBy: z.string(),
+    archivedAt: z.iso.datetime().optional(),
+  }),
+) {}

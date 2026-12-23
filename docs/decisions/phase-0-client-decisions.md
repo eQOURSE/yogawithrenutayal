@@ -25,6 +25,10 @@ The Phase 0 exit evidence is still pending and is tracked in [phase-0.md](phase-
 | Admin email and password login | Admin panel only: Firebase email and password sign-in in addition to mobile OTP. Students stay OTP-only. Included in Phase 1 (Task 9) by owner decision. Details: [CR-001](cr-001-admin-email-password-login.md). | FR-110 (changed) |
 | Student registration date of birth | Owner approval in chat on 16 December 2026: registration collects date of birth, not a number; age is derived from it in IST using the injected Clock. | FR-002 |
 | Student registration gender | Owner approval in chat on 16 December 2026: gender is one of `female`, `male` or `other`. | FR-002 |
+| Premiere fallback | Owner approval in chat, 22 December 2026. When no premiere is scheduled for an IST day, play the next video from an admin-maintained fallback list, rotating in list order. Derived rule, pending owner confirmation: the fallback video is chosen once per IST day, the first time it is needed, and is the same for every student that day. | FR-023 |
+| No playable video | Owner approval in chat, 22 December 2026. If neither a scheduled premiere nor a playable fallback video exists, the API returns `PREMIERE_UNAVAILABLE` and the app shows a "today's session isn't available" message. | FR-023 |
+| Device-transfer cutoff | Owner approval in chat, 22 December 2026. Target: immediate. The backend revokes the old device's playback authorisation at the moment of the new sign-in. The app stops playback as soon as it receives or detects revocation. Video already buffered on the old device may play until then, so the observed cutoff is measured in the Phase 0 device tests. | FR-003, FR-015, FR-021 |
+| Free-video controls | Owner approval in chat, 22 December 2026. The YouTube player's seek, playback speed and quality controls meet FR-030 and FR-107. | FR-026–033, FR-107 |
 
 ## Risk note: parental consent
 

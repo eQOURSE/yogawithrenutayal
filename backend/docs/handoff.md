@@ -1,4 +1,4 @@
-# Backend handoff: Task 13 complete
+# Backend handoff: Task 18 complete
 
 All backend sources are listed in [README.md](README.md). Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
 
@@ -9,7 +9,7 @@ All backend sources are listed in [README.md](README.md). Read this file, then [
 
 ## What exists
 
-Tasks 1–6a landed in `develop` through PR #5. Task 8 and Task 9 remain feature branches pending review.
+Task 16 landed in `develop` through PR #15. Task 18 is implemented on `feature/FR-093-media-library` and is pending review.
 
 | Task                                            | Branch / PR                                | Squash or head commit                         |
 | ----------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
@@ -26,6 +26,8 @@ Tasks 1–6a landed in `develop` through PR #5. Task 8 and Task 9 remain feature
 | 11. Immutable audit log                         | `feature/FR-115-audit-log`                 | `7d09a75` + Step 5 docs commit                |
 | 12. FAQs and versioned policies                 | `feature/FR-128-faqs-policies`             | `b060322`                                     |
 | 13. Student registration and sessions           | `feature/FR-001-student-registration`      | pending PR                                    |
+| 16. Account deletion, recovery and purge        | PR #15                                     | `f213b0e`                                     |
+| 18. Media library metadata                      | `feature/FR-093-media-library`             | See [Task 18](tasks/task-18-media-library.md) |
 
 Task 11 completed with 257 unit tests and 38 API tests (295 combined coverage tests). Combined coverage is 96.51% statements, 88.95% branches, 95.41% functions and 98.08% lines; audit coverage is 97.48% statements, 91.18% branches, 92.00% functions and 97.48% lines. Lint, typecheck, OpenAPI drift, full-history Gitleaks scanning and all test gates pass locally.
 
@@ -36,6 +38,14 @@ The Task 12 check run is 60 suites and 320 tests. Global coverage is 96.62% stat
 Task 13 implements FR-001, FR-002, FR-003, FR-004, FR-006 and FR-131. Student registration and sign-in accept only fresh Firebase phone identities, derive age from the injected IST clock, require current policy versions and parental consent for minors, and store an opaque SHA-256 session token. Each account has one session document; a later device sign-in atomically replaces it. Migration 0007 adds the student account, session and policy-acceptance collections. The public requirements route is cached for five minutes and both exchange routes have independent 10-per-15-minute limiters.
 
 The Task 13 check run is 64 suites and 354 tests. Global coverage is 96.66% statements, 89.60% branches, 96.70% functions and 98.33% lines; the students-folder threshold is at least 90% for all four metrics. The owner decisions for date of birth/IST-derived age and the three allowed gender values are recorded in `docs/decisions/phase-0-client-decisions.md`. Retried sign-in remains a Phase 0 TODO and playback-session revocation remains deferred to Task 24.
+
+Task 18 implements FR-093, FR-094, FR-095, FR-098 and FR-115. The media module owns the admin metadata API and migration `0010-media`. The catalogue uses cursor pagination and title text search. Each route requires `media.manage`, and mutations use the existing staff CSRF guard. Deactivation hides a category or difficulty from create and edit pickers. Existing videos retain their references. Media writes lock and validate both active references inside the transaction. Task 22 can reuse the stable media ID for any number of scheduled days.
+
+Task 18 writes `awaiting_upload`. Tasks 19–21 own `uploading`, `processing`, `ready` and `failed` under FR-103. The service contains `TODO(Task 19)` for thumbnail upload through object storage. Task 22 owns guarded deletion, and Task 25 owns the separate YouTube catalogue.
+
+Audit actions are `video_category.create`, `video_category.update`, `video_category.deactivate`, `video_category.reactivate`, `difficulty.create`, `difficulty.update`, `difficulty.deactivate`, `difficulty.reactivate`, `media.create` and `media.update`. Each event commits with its mutation and contains IDs and changed-field names. The dev/test seed writes the bootstrapped owner's staff ID in `createdBy` and uses the `cli` audit actor.
+
+Task 18 verification passed 80 suites and 431 tests (335 unit and 96 API tests). Global coverage was 96.39% statements, 89.92% branches, 96.07% functions and 97.72% lines. Media coverage was 98.92% statements, 95.83% branches, 100% functions and 99.60% lines.
 
 ### Stack (exact pinned versions in `package.json`)
 
