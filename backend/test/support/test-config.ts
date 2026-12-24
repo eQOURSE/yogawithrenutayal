@@ -23,6 +23,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     JOBS_BACKOFF_MAX_MS: 3_600_000,
     JOBS_SHUTDOWN_GRACE_MS: 25_000,
     JOBS_AUTOSTART: false,
+    DEV_ENTITLE_ALL_STUDENTS: false,
     ...overrides,
   };
 }

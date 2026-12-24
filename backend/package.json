@@ -26,7 +26,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest --config jest.config.js",
     "test:e2e": "jest --config jest.e2e.config.js --runInBand",
-    "test:cov": "jest --config jest.cov.config.js --coverage --runInBand",
+    "test:cov": "jest --config jest.cov.config.js --coverage --runInBand --coverageReporters=text-summary --coverageReporters=lcov --coverageReporters=json-summary && ts-node --transpile-only scripts/check-premiere-coverage.ts",
     "openapi:export": "ts-node --transpile-only scripts/export-openapi.ts",
     "migrate:up": "ts-node --transpile-only src/cli/migrate.ts up",
     "migrate:down": "ts-node --transpile-only src/cli/migrate.ts down",
@@ -37,6 +37,7 @@
     "dev:staff-token": "ts-node --transpile-only scripts/dev/staff-token.ts",
     "dev:staff-demo": "ts-node --transpile-only scripts/dev/staff-demo.ts",
     "dev:seed-media": "ts-node --transpile-only scripts/dev/seed-media.ts",
+    "dev:seed-premiere": "ts-node --transpile-only scripts/dev/seed-premiere.ts",
     "dev:seed-content": "ts-node --transpile-only scripts/dev/seed-content.ts",
     "dev:purge-now": "ts-node --transpile-only scripts/dev/purge-now.ts",
     "audit:verify": "ts-node --transpile-only src/cli/audit-verify.ts"

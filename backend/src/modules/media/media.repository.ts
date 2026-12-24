@@ -114,6 +114,35 @@ export class MediaRepository {
     return this.assets.findOne({ _id }, { session });
   }
 
+  findAssets(ids: ObjectId[], session: ClientSession) {
+    return this.assets.find({ _id: { $in: ids } }, { session }).toArray();
+  }
+
+  async markDeleted(_id: ObjectId, deletedAt: Date, deletedBy: ObjectId, session: ClientSession) {
+    const result = await this.assets.updateOne(
+      { _id, deletedAt: { $exists: false } },
+      { $set: { deletedAt, deletedBy } },
+      { session },
+    );
+    if (result.matchedCount !== 1 || result.modifiedCount !== 1)
+      throw new Error('Media deletion did not complete');
+  }
+
+  async lockPlayable(_id: ObjectId, session: ClientSession) {
+    // The actual write conflicts with any concurrent deletion of this asset.
+    const lock = await this.assets.updateOne(
+      { _id, processingStatus: 'ready', deletedAt: { $exists: false } },
+      { $set: { premiereWriteLock: true } },
+      { session },
+    );
+    if (lock.matchedCount !== 1) return null;
+    if (lock.modifiedCount !== 1) throw new Error('Media write lock was not acquired');
+    const cleared = await this.assets.updateOne({ _id }, { $unset: { premiereWriteLock: '' } }, { session });
+    if (cleared.matchedCount !== 1 || cleared.modifiedCount !== 1)
+      throw new Error('Media write lock was not cleared');
+    return this.findAsset(_id, session);
+  }
+
   insertAsset(doc: MediaAsset, session: ClientSession) {
     return this.assets.insertOne(doc, { session });
   }
