@@ -12,6 +12,7 @@ module.exports = {
   coverageReporters: ['text-summary', 'lcov'],
   coverageThreshold: {
     './src/modules/media/': { statements: 90, branches: 90, functions: 90, lines: 90 },
+    './src/modules/premieres/': { statements: 90, branches: 90, functions: 90, lines: 90 },
     global: { statements: 80, branches: 80, functions: 80, lines: 80 },
     './src/modules/identity/': { statements: 90, branches: 90, functions: 90, lines: 90 },
     './src/platform/firebase/': { statements: 90, branches: 90, functions: 90, lines: 90 },
