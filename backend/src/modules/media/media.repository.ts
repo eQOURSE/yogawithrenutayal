@@ -118,6 +118,16 @@ export class MediaRepository {
     return this.assets.find({ _id: { $in: ids } }, { session }).toArray();
   }
 
+  async markDeleted(_id: ObjectId, deletedAt: Date, deletedBy: ObjectId, session: ClientSession) {
+    const result = await this.assets.updateOne(
+      { _id, deletedAt: { $exists: false } },
+      { $set: { deletedAt, deletedBy } },
+      { session },
+    );
+    if (result.matchedCount !== 1 || result.modifiedCount !== 1)
+      throw new Error('Media deletion did not complete');
+  }
+
   async lockPlayable(_id: ObjectId, session: ClientSession) {
     // The actual write conflicts with any concurrent deletion of this asset.
     const lock = await this.assets.updateOne(

@@ -2,6 +2,7 @@ import {
   applyDecorators,
   Body,
   Controller,
+  Delete,
   Get,
   HttpStatus,
   Param,
@@ -10,17 +11,19 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { ApiSecurity, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { ObjectId } from 'mongodb';
 import { ZodResponse } from 'nestjs-zod';
+import { AppError } from '../../core/errors/app-error';
 import { ApiErrorResponses } from '../../core/errors/error-response';
-import { RequirePermission } from '../access/access.decorators';
+import { RequirePermission, SensitiveStaffAction } from '../access/access.decorators';
 import type { StaffPrincipal } from '../staff/staff.types';
 import {
   VideoCategoryInputDto,
   VideoCategoryPatchDto,
   DifficultyInputDto,
   DifficultyPatchDto,
+  MediaDeleteInputDto,
   MediaDetailDto,
   MediaInputDto,
   MediaListDto,
@@ -29,6 +32,7 @@ import {
   TaxonomyDto,
   TaxonomyListDto,
 } from './media.schemas';
+import { MediaDeletionService } from './media-deletion.service';
 import { MediaService } from './media.service';
 
 type StaffRequest = { staff: StaffPrincipal };
@@ -151,7 +155,10 @@ export class DifficultyController {
 @Controller('admin/media')
 @RequirePermission('media.manage')
 export class MediaController {
-  constructor(private readonly service: MediaService) {}
+  constructor(
+    private readonly service: MediaService,
+    private readonly deletion: MediaDeletionService,
+  ) {}
 
   @Get()
   @ApiSecurity('staff-session')
@@ -181,8 +188,36 @@ export class MediaController {
   @Patch(':id')
   @MediaMutation()
   @ZodResponse({ status: HttpStatus.OK, type: MediaDetailDto })
-  @MediaErrors(validation, missing, invalidReference, unavailable)
+  @MediaErrors(
+    validation,
+    missing,
+    { status: 409, description: 'MEDIA_DELETED' },
+    invalidReference,
+    unavailable,
+  )
   update(@Param('id') id: string, @Body() input: MediaPatchDto, @Req() request: StaffRequest) {
     return this.service.update(id, input, actor(request));
+  }
+
+  @Delete(':id')
+  @SensitiveStaffAction()
+  @ApiOperation({ security: [{ 'staff-session': [], 'csrf-token': [], 'reauth-token': [] }] })
+  @ZodResponse({ status: HttpStatus.OK, type: MediaDetailDto })
+  @ApiErrorResponses(
+    validation,
+    missing,
+    unavailable,
+    { status: 401, description: 'Staff session or reauthentication invalid' },
+    { status: 403, description: 'Permission denied or CSRF token missing or invalid' },
+    { status: 409, description: 'MEDIA_IN_USE or MEDIA_IN_FALLBACK_LIST' },
+  )
+  delete(
+    @Param('id') id: string,
+    @Req() request: StaffRequest,
+    @Body() _body: MediaDeleteInputDto,
+    @Query() query: Record<string, unknown>,
+  ) {
+    if (Object.keys(query).length) throw new AppError('VALIDATION_FAILED', 'Unexpected media query', 400);
+    return this.deletion.delete(id, actor(request).staffId);
   }
 }

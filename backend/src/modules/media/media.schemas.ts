@@ -48,6 +48,7 @@ export const mediaInput = z.strictObject({
 });
 export class MediaInputDto extends createZodDto(mediaInput) {}
 export class MediaPatchDto extends createZodDto(mediaInput.partial()) {}
+export class MediaDeleteInputDto extends createZodDto(z.strictObject({}).default({})) {}
 
 const mediaQuery = z.strictObject({
   categoryId: z.string().optional(),
@@ -56,6 +57,10 @@ const mediaQuery = z.strictObject({
   q: text(2, 100).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
   cursor: z.string().min(1).max(160).optional(),
+  includeDeleted: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
 });
 export class MediaQueryDto extends createZodDto(mediaQuery) {}
 export type MediaQuery = z.output<typeof mediaQuery>;
@@ -70,6 +75,7 @@ const mediaItem = z.object({
   processingStatus,
   durationSeconds: z.number().nonnegative().optional(),
   createdAt: z.iso.datetime(),
+  deletedAt: z.iso.datetime().optional(),
 });
 export class MediaListDto extends createZodDto(
   z.object({

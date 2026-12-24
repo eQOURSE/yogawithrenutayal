@@ -38,6 +38,7 @@ export const AUDIT_ACTIONS = [
   'difficulty.reactivate',
   'media.create',
   'media.update',
+  'media.delete',
   'premiere.schedule',
   'premiere.replace',
   'premiere.cancel',

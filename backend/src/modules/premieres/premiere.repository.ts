@@ -86,6 +86,14 @@ export class PremiereRepository {
     );
   }
 
+  async upcomingDaysForMedia(mediaId: ObjectId, today: IstDay, session: ClientSession) {
+    const days = await this.days
+      .find({ mediaId, status: 'scheduled', istDay: { $gte: today } }, { session, projection: { istDay: 1 } })
+      .sort({ istDay: 1 })
+      .toArray();
+    return days.map(({ istDay }) => istDay);
+  }
+
   async insertDay(day: PremiereDay, session: ClientSession) {
     const result = await this.days.insertOne(day, { session });
     requireWrite(result.acknowledged);

@@ -365,7 +365,7 @@ describe('Task 18 media administration', () => {
     expect((await events()).slice(initial.length).map((event) => event.action)).toEqual(['media.create']);
   });
 
-  it('FR-093 guards every admin route and exposes no student or deletion route', async () => {
+  it('FR-093 and FR-105 guard every admin media route and expose no student media list', async () => {
     const id = new ObjectId().toHexString();
     for (const [method, path] of [
       ...[categories, difficulties].flatMap(
@@ -382,6 +382,7 @@ describe('Task 18 media administration', () => {
       ['get', media + '/' + id],
       ['post', media],
       ['patch', media + '/' + id],
+      ['delete', media + '/' + id],
     ] as const) {
       await server()[method](path).expect(401);
       await server()[method](path).set('Cookie', viewerCookie).expect(403);
@@ -392,7 +393,7 @@ describe('Task 18 media administration', () => {
       .delete(media + '/' + id)
       .set('Cookie', cookie)
       .set('X-CSRF-Token', csrf)
-      .expect(404);
+      .expect(401);
   });
 
   it('FR-093 migration 0010 registers the media indexes and reruns cleanly', async () => {

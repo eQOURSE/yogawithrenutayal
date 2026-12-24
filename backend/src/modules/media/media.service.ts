@@ -74,6 +74,7 @@ function listItem(asset: Omit<MediaAsset, 'description'> & MediaReferences) {
     processingStatus: asset.processingStatus,
     durationSeconds: asset.durationSeconds,
     createdAt: asset.createdAt.toISOString(),
+    deletedAt: asset.deletedAt?.toISOString(),
   };
 }
 
@@ -162,6 +163,7 @@ export class MediaService {
 
   async list(query: MediaQuery) {
     const filter: Filter<MediaAsset> = {};
+    if (!query.includeDeleted) filter.deletedAt = { $exists: false };
     if (query.categoryId !== undefined) filter.categoryId = id(query.categoryId);
     if (query.difficultyId !== undefined) filter.difficultyId = id(query.difficultyId);
     if (query.processingStatus) filter.processingStatus = query.processingStatus;
@@ -196,8 +198,8 @@ export class MediaService {
     }
   }
 
-  detail(value: string) {
-    return this.readDetail(id(value));
+  detail(value: string, session?: ClientSession) {
+    return this.readDetail(id(value), session);
   }
 
   private async readDetail(key: ObjectId, session?: ClientSession) {
@@ -263,6 +265,8 @@ export class MediaService {
     return this.transaction.run(async (session) => {
       const asset = await this.repository.findAsset(key, session);
       if (!asset) throw notFound();
+      if (asset.deletedAt !== undefined)
+        throw new AppError('MEDIA_DELETED', 'Deleted media cannot be edited', 409);
       const current = {
         title: asset.title,
         description: asset.description,

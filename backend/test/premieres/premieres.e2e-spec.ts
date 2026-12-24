@@ -53,14 +53,19 @@ describe('Task 22 premiere scheduling', () => {
   const schedule = (istDay: string, mediaId = first) => write('post', admin, { istDay, mediaId });
   const cancel = (istDay: string) => write('post', `${admin}/${istDay}/cancel`);
   const list = (...ids: string[]) => write('put', `${admin}/fallback`, { mediaIds: ids });
-  const remove = (id: string) => write('delete', `${media}/${id}`).set('X-Reauth-Token', 'premiere-owner');
+  let reauthCount = 0;
+  const remove = (id: string) => {
+    const token = `premiere-reauth-${++reauthCount}`;
+    register('premiere-owner', '+919000000083', token);
+    return write('delete', `${media}/${id}`).set('X-Reauth-Token', token);
+  };
   const status = (http: number, code: string) => (res: request.Response) => {
     expect(res.status).toBe(http);
     expect(res.body.error.code).toBe(code);
   };
 
-  function register(uid: string, phoneNumber: string) {
-    fake.register(uid, {
+  function register(uid: string, phoneNumber: string, token = uid) {
+    fake.register(token, {
       uid,
       phoneNumber,
       signInProvider: 'phone',
@@ -164,7 +169,6 @@ describe('Task 22 premiere scheduling', () => {
 
   beforeEach(async () => {
     clock.set(instant);
-    register('premiere-owner', '+919000000083');
     allowed = true;
     for (const collection of [
       'premiere_days',
@@ -432,6 +436,17 @@ describe('Task 22 premiere scheduling', () => {
     expect(await picks().find().toArray()).toEqual(previousPicks);
     expect(await events()).toEqual(after);
     expect(after.at(-1)?.action).toBe('media.delete');
+    await schedule(tomorrow, second).expect(201);
+    await write('patch', `${admin}/${tomorrow}`, { mediaId: first }).expect(
+      status(422, 'MEDIA_NOT_PLAYABLE'),
+    );
+    await write('patch', `${admin}/${tomorrow}`, { mediaId: 'invalid' }).expect(
+      status(422, 'MEDIA_NOT_PLAYABLE'),
+    );
+    await write('patch', `${admin}/2026-12-25`, { mediaId: first }).expect(status(404, 'NOT_FOUND'));
+    await list(first).expect(status(422, 'MEDIA_NOT_PLAYABLE'));
+    await list('invalid').expect(status(422, 'MEDIA_NOT_PLAYABLE'));
+    await server().get(`${admin}/fallback`).set('Cookie', cookie).expect(200, { items: [] });
   });
 
   it('FR-115 rolls back the schedules and earlier audit event if an audit write fails in bulk', async () => {
@@ -534,6 +549,9 @@ describe('Task 22 premiere scheduling', () => {
       }),
     );
     expect(paths[`${media}/{id}`]?.delete?.responses['409']).toBeDefined();
+    expect(paths[`${media}/{id}`]?.delete?.security).toEqual([
+      { 'staff-session': [], 'csrf-token': [], 'reauth-token': [] },
+    ]);
   });
 
   it('FR-105 serializes a delete paused at its repository read against an upcoming schedule', async () => {
