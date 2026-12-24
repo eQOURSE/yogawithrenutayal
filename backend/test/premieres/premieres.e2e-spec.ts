@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { seedPremiere } from '../../scripts/dev/seed-premiere';
 import { configSchema } from '../../src/core/config/config.schema';
 import { MediaRepository } from '../../src/modules/media/media.repository';
 import { MediaService } from '../../src/modules/media/media.service';
 import { mongoTestUri } from '../support/mongo';
+import { testConfig } from '../support/test-config';
 import { ObjectId, type Db } from 'mongodb';
 import request from 'supertest';
 import { Clock, FixedClock } from '../../src/core/clock/clock';
@@ -642,26 +643,28 @@ describe('Task 22 premiere scheduling', () => {
   it('FR-096 seeds once after the placeholder media, is idempotent, and rejects production and missing media', async () => {
     const file = 'scripts/dev/seed-premiere.ts';
     expect(existsSync(file)).toBe(true);
-    const run = (APP_ENV: string) =>
-      spawnSync(process.execPath, ['node_modules/ts-node/dist/bin.js', '--transpile-only', file], {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          APP_ENV,
-          MONGODB_URI: mongoTestUri(),
-          MONGODB_DB: db.databaseName,
-          FIREBASE_PROJECT_ID: 'yoga-test',
-          FIREBASE_CREDENTIALS_JSON: '',
-          FIREBASE_AUTH_EMULATOR_HOST: '',
-          STAFF_CSRF_SECRET: 'test-only-'.repeat(4),
-        },
-      });
-    expect(run('prod').stderr).toContain('only available in dev or test');
-    expect(run('test').stderr).toContain('dev:seed-media');
+    const config = testConfig({ MONGODB_URI: mongoTestUri(), MONGODB_DB: db.databaseName });
+    await expect(seedPremiere({ ...config, APP_ENV: 'prod' }, clock)).rejects.toMatchObject({
+      code: 'DEV_PREMIERE_ENV_REQUIRED',
+      message: 'Premiere seed is only available in dev or test',
+    });
+    await expect(seedPremiere(config, clock)).rejects.toMatchObject({
+      code: 'DEV_PREMIERE_MEDIA_REQUIRED',
+      message: expect.stringContaining('dev:seed-media'),
+    });
     await app.app.get(MediaService).seedDevMedia();
     try {
-      expect(run('test').stdout).toContain('Readied 3 media, updated 1 fallback list, scheduled 2 days');
-      expect(run('test').stdout).toContain('Readied 0 media, updated 0 fallback lists, scheduled 0 days');
+      const before = (await events()).length;
+      await expect(seedPremiere(config, clock)).resolves.toEqual({
+        readied: 3,
+        fallbackLists: 1,
+        scheduled: 2,
+      });
+      await expect(seedPremiere(config, clock)).resolves.toEqual({
+        readied: 0,
+        fallbackLists: 0,
+        scheduled: 0,
+      });
       expect(
         await assets().countDocuments({
           title: /^DEV PLACEHOLDER - /,
@@ -669,7 +672,12 @@ describe('Task 22 premiere scheduling', () => {
           durationSeconds: 600,
         }),
       ).toBe(3);
-      expect(await days().countDocuments()).toBe(2);
+      expect((await days().distinct('istDay')).sort()).toEqual(['2026-12-24', '2026-12-25']);
+      expect((await events()).slice(before).map((event) => (event.actor as { type: string }).type)).toEqual([
+        'cli',
+        'cli',
+        'cli',
+      ]);
     } finally {
       await assets().deleteMany({ title: /^DEV PLACEHOLDER - / });
     }

@@ -24,11 +24,11 @@ const taxonomyErrors = {
   video_category: { duplicate: 'CATEGORY_NAME_TAKEN', missing: 'CATEGORY_NOT_FOUND' },
   difficulty: { duplicate: 'DIFFICULTY_NAME_TAKEN', missing: 'DIFFICULTY_NOT_FOUND' },
 };
-const seedPresets = [
+export const DEV_MEDIA_PRESETS = [
   { category: 'Hatha', difficulty: 'Beginner', key: '000000000000000000000a18' },
   { category: 'Vinyasa', difficulty: 'Intermediate', key: '000000000000000000000b18' },
   { category: 'Pranayama', difficulty: 'Advanced', key: '000000000000000000000c18' },
-];
+] as const;
 type Actor = AuditRecordInput['actor'];
 
 function notFound() {
@@ -316,7 +316,7 @@ export class MediaService {
       const actor = { type: 'cli' } as const;
       const counts = { categories: 0, difficulties: 0, assets: 0 };
 
-      for (const [order, preset] of seedPresets.entries()) {
+      for (const [order, preset] of DEV_MEDIA_PRESETS.entries()) {
         let category = await this.repository.findTaxonomyByName(
           'video_category',
           preset.category.toLowerCase(),

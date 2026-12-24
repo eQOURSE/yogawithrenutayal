@@ -37,6 +37,7 @@
     "dev:staff-token": "ts-node --transpile-only scripts/dev/staff-token.ts",
     "dev:staff-demo": "ts-node --transpile-only scripts/dev/staff-demo.ts",
     "dev:seed-media": "ts-node --transpile-only scripts/dev/seed-media.ts",
+    "dev:seed-premiere": "ts-node --transpile-only scripts/dev/seed-premiere.ts",
     "dev:seed-content": "ts-node --transpile-only scripts/dev/seed-content.ts",
     "dev:purge-now": "ts-node --transpile-only scripts/dev/purge-now.ts",
     "audit:verify": "ts-node --transpile-only src/cli/audit-verify.ts"
