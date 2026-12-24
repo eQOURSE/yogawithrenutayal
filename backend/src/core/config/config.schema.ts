@@ -52,12 +52,23 @@ export const configSchema = z
     JOBS_BACKOFF_BASE_MS: z.coerce.number().int().min(1000).max(3_600_000).default(30_000),
     JOBS_BACKOFF_MAX_MS: z.coerce.number().int().default(3_600_000),
     JOBS_SHUTDOWN_GRACE_MS: z.coerce.number().int().min(0).max(120_000).default(25_000),
+    DEV_ENTITLE_ALL_STUDENTS: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     JOBS_AUTOSTART: z
       .enum(['true', 'false'])
       .default('true')
       .transform((value) => value === 'true'),
   })
   .superRefine((config, ctx) => {
+    if (config.DEV_ENTITLE_ALL_STUDENTS && config.APP_ENV !== 'dev' && config.APP_ENV !== 'test') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DEV_ENTITLE_ALL_STUDENTS'],
+        message: 'is only allowed in dev and test',
+      });
+    }
     if (config.JOBS_BACKOFF_MAX_MS < config.JOBS_BACKOFF_BASE_MS) {
       ctx.addIssue({
         code: 'custom',

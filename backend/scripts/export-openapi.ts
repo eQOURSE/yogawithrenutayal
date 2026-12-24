@@ -14,6 +14,7 @@ async function main(): Promise<void> {
   process.env.FIREBASE_PROJECT_ID ??= 'yoga-test';
   process.env.STAFF_CSRF_SECRET ??= 'test-only-staff-csrf-secret-0123456789012345';
   process.env.JOBS_AUTOSTART ??= 'false';
+  process.env.DEV_ENTITLE_ALL_STUDENTS ??= 'false';
   process.env.MONGODB_SERVER_SELECTION_TIMEOUT_MS ??= '500';
 
   const app = await NestFactory.create<NestExpressApplication>(ApiModule, {

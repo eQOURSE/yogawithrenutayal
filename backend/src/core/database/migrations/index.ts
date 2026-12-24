@@ -1,4 +1,5 @@
 import { mediaMigration } from '../../../modules/media/migrations/0010-media';
+import { premieresMigration } from '../../../modules/premieres/migrations/0011-premieres';
 import { jobsMigration } from '../../../jobs/migrations/0001-jobs';
 import type { Migration } from './migration-runner';
 import { tokenExchangesMigration } from '../../../modules/identity/migrations/0002-token-exchanges';
@@ -25,4 +26,5 @@ export const MIGRATIONS: readonly Migration[] = [
   studentAdminMigration,
   deletionMigration,
   mediaMigration,
+  premieresMigration,
 ];

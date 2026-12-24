@@ -8,5 +8,6 @@ import { MediaService } from './media.service';
   imports: [AuditModule],
   controllers: [VideoCategoryController, DifficultyController, MediaController],
   providers: [MediaRepository, MediaService],
+  exports: [MediaRepository],
 })
 export class MediaModule {}

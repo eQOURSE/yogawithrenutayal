@@ -31,6 +31,8 @@ export interface MediaAsset extends MediaFields {
   processingStatus: z.infer<typeof processingStatus>;
   durationSeconds?: number;
   archivedAt?: Date;
+  deletedAt?: Date;
+  deletedBy?: ObjectId;
   createdAt: Date;
   updatedAt: Date;
   createdBy: ObjectId;

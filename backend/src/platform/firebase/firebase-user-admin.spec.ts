@@ -38,6 +38,7 @@ const config = (credentials?: string): AppConfig => ({
   JOBS_BACKOFF_MAX_MS: 2000,
   JOBS_SHUTDOWN_GRACE_MS: 1000,
   JOBS_AUTOSTART: false,
+  DEV_ENTITLE_ALL_STUDENTS: false,
 });
 
 describe('FirebaseUserAdmin (FR-110, FR-114)', () => {

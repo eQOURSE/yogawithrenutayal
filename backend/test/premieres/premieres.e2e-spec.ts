@@ -35,6 +35,7 @@ describe('Task 22 premiere scheduling', () => {
   let viewer: string;
   let csrf: string;
   let allowed: boolean | undefined;
+  let studentSession: string | undefined;
   const server = () => request(app.app.getHttpServer());
   const assets = () => db.collection('media_assets');
   const days = () => db.collection('premiere_days');
@@ -70,16 +71,24 @@ describe('Task 22 premiere scheduling', () => {
     });
   }
 
-  async function today(path = current) {
+  async function signInStudent() {
     register('premiere-student', '+919000000085');
-    const login = await server()
-      .post('/v1/auth/student/sessions')
-      .send({ idToken: 'premiere-student', deviceId: 'premiere-test-device' })
-      .expect(201);
+    if (!studentSession) {
+      const login = await server()
+        .post('/v1/auth/student/sessions')
+        .send({ idToken: 'premiere-student', deviceId: 'premiere-test-device' })
+        .expect(201);
+      studentSession = login.body.sessionToken as string;
+    }
+    return studentSession;
+  }
+
+  async function today(path = current) {
+    const session = await signInStudent();
     return () =>
       server()
         .get(path)
-        .set('Authorization', `Bearer ${login.body.sessionToken}`)
+        .set('Authorization', `Bearer ${session}`)
         .set('X-Firebase-Token', 'premiere-student');
   }
 
@@ -581,11 +590,7 @@ describe('Task 22 premiere scheduling', () => {
     }
     const config = configSchema.parse({ ...base, APP_ENV: 'dev', DEV_ENTITLE_ALL_STUDENTS: 'true' });
     expect(config).toHaveProperty('DEV_ENTITLE_ALL_STUDENTS', true);
-    register('premiere-student', '+919000000085');
-    const login = await server()
-      .post('/v1/auth/student/sessions')
-      .send({ idToken: 'premiere-student', deviceId: 'premiere-test-device' })
-      .expect(201);
+    const session = await signInStudent();
     for (const enabled of [false, true]) {
       const branch = await createTestApp({
         skipMigrations: true,
@@ -600,7 +605,7 @@ describe('Task 22 premiere scheduling', () => {
       const get = () =>
         request(branch.app.getHttpServer())
           .get(current)
-          .set('Authorization', `Bearer ${login.body.sessionToken}`)
+          .set('Authorization', `Bearer ${session}`)
           .set('X-Firebase-Token', 'premiere-student');
       try {
         await get().expect(

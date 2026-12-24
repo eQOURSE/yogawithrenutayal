@@ -38,5 +38,9 @@ export const AUDIT_ACTIONS = [
   'difficulty.reactivate',
   'media.create',
   'media.update',
+  'premiere.schedule',
+  'premiere.replace',
+  'premiere.cancel',
+  'premiere_fallback.update',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

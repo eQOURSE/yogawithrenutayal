@@ -44,6 +44,7 @@ const config = (overrides: Partial<AppConfig> = {}): AppConfig => ({
   JOBS_BACKOFF_MAX_MS: 3_600_000,
   JOBS_SHUTDOWN_GRACE_MS: 25_000,
   JOBS_AUTOSTART: false,
+  DEV_ENTITLE_ALL_STUDENTS: false,
   FIREBASE_PROJECT_ID: 'yoga-test',
   AUTH_FRESHNESS_SECONDS: 300,
   STAFF_CSRF_SECRET: 'test-only-staff-csrf-secret-0123456789012345',
