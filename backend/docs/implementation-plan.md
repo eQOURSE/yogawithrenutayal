@@ -45,7 +45,7 @@ See `docs/decisions/phase-0-client-decisions.md` and `docs/decisions/cr-001-admi
 ## Open decisions (implement as `TODO(Phase0)` stubs)
 
 - **Accounts:** retried sign-in behaviour.
-- **Premiere and playback:** premiere fallback (FR-023). Backgrounding and restart. Revocation transport and credential lifetime.
+- **Premiere and playback:** backgrounding and restart. Revocation transport and credential lifetime.
 - **Billing:** plan period length. GST inclusive or exclusive. Checkout channel per platform. Payment after promo reservation expiry. IST basis for the three-day refund window. Google Play UCB reporting.
 - **Attendance and operations:** failed playback opens. Streak grace window. Partial days. Qualifying outages and who they cover. Notification groups. Metric definitions.
 
@@ -92,30 +92,30 @@ Task 16 is complete. Its exit checks cover OTP-confirmed deletion, the 30-day re
 
 ### Phase 2: video and premieres (🔒 Phase 1)
 
-| #   | Task                                                                                                | FRs                              |
-| --- | --------------------------------------------------------------------------------------------------- | -------------------------------- |
-| 17  | CDK staging infrastructure: S3 prefixes, CloudFront OAC, launch template, IAM                       | —                                |
-| 18  | ✅ Categories, difficulty levels and media metadata. Thumbnails moved to Task 19.                   | 093–095, 098                     |
-| 19  | Resumable S3 multipart upload up to 8 GB with MP4 signature check and thumbnail upload              | 094, 100, 101, 103               |
-| 20  | FFmpeg encoder worker and image. Review the parked `feature/FR-102-hls-packaging` branch.           | 102, 107                         |
-| 21  | Encoding orchestration through `EncoderLauncher`, heartbeat sweeper, retries, 30-day source cleanup | 102–104                          |
-| 22  | Premiere days: schedule, bulk, replace, cancel, guarded deletion, `FallbackSelector` stub           | 013, 022, 023, 096–098, 105, 106 |
-| 23  | Playback sessions, server offset, CloudFront signed cookies, renew, progress                        | 012, 014–021, 025                |
-| 24  | Revoke playback on device transfer, notifier job                                                    | 003, 015                         |
-| 25  | Free YouTube catalogue                                                                              | 026–033, 099                     |
+| #   | Task                                                                                                                                                                                                       | FRs                                        |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 17  | CDK staging infrastructure: S3 prefixes, CloudFront OAC, launch template, IAM                                                                                                                              | —                                          |
+| 18  | ✅ Categories, difficulty levels and media metadata. Thumbnails moved to Task 19.                                                                                                                          | 093–095, 098                               |
+| 19  | Resumable S3 multipart upload up to 8 GB with MP4 signature check and thumbnail upload                                                                                                                     | 094, 100, 101, 103                         |
+| 20  | FFmpeg encoder worker and image. Review the parked `feature/FR-102-hls-packaging` branch.                                                                                                                  | 102, 107                                   |
+| 21  | Encoding orchestration through `EncoderLauncher`, heartbeat sweeper, retries, 30-day source cleanup                                                                                                        | 102–104                                    |
+| 22  | ✅ [Premiere scheduling, fallback rotation, today's premiere, and guarded deletion](tasks/task-22-premiere-scheduling.md)                                                                                  | 013, 015, 022, 023, 096–098, 105, 106, 115 |
+| 23  | Playback sessions, server offset, CloudFront signed cookies, renewal, and progress. Pause playback on devices using an older premiere revision and direct the app to the free YouTube catalogue (Task 25). | 012, 014–021, 025                          |
+| 24  | Revoke playback on device transfer and add the notifier job. Notify devices playing an older premiere revision so they pause playback and the app opens the free YouTube catalogue (Task 25).              | 003, 015                                   |
+| 25  | Free YouTube catalogue                                                                                                                                                                                     | 026–033, 099                               |
 
 ### Phase 3: payments (🔒 Phases 1–2)
 
-| #   | Task                                                               | FRs                |
-| --- | ------------------------------------------------------------------ | ------------------ |
-| 26  | Plans and owner-managed price versions                             | 034, 039, 040      |
-| 27  | Pure pricing engine: promos and GST split                          | 044, 048–050       |
-| 28  | Subscription periods as the entitlement source, manual adjustments | 010, 046, 047, 113 |
-| 29  | Checkout orders, promo reservation, Paytm initiation               | 041, 051           |
-| 30  | Verified webhooks, exactly-once activation, renewal stacking       | 035–038, 042, 051  |
-| 31  | Reconciliation polling, unresolved payments view                   | 041, 042           |
-| 32  | Gapless GST invoices (PDF)                                         | 045                |
-| 33  | Refunds, status tracking, credit notes, access effects             | 053–060            |
+| #   | Task                                                                                                                                                                 | FRs                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| 26  | Plans and owner-managed price versions                                                                                                                               | 034, 039, 040           |
+| 27  | Pure pricing engine: promos and GST split                                                                                                                            | 044, 048–050            |
+| 28  | Use subscription periods for entitlement and manual adjustments. Replace Task 22's deny-all premiere entitlement implementation with the active subscription lookup. | 010, 015, 046, 047, 113 |
+| 29  | Checkout orders, promo reservation, Paytm initiation                                                                                                                 | 041, 051                |
+| 30  | Verified webhooks, exactly-once activation, renewal stacking                                                                                                         | 035–038, 042, 051       |
+| 31  | Reconciliation polling, unresolved payments view                                                                                                                     | 041, 042                |
+| 32  | Gapless GST invoices (PDF)                                                                                                                                           | 045                     |
+| 33  | Refunds, status tracking, credit notes, access effects                                                                                                               | 053–060                 |
 
 ### Phase 4: attendance, notifications, maintenance (🔒 Phases 2–3)
 

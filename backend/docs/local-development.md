@@ -274,3 +274,67 @@ npm run audit:verify
 ```
 
 On a clean dev library, the list returns three items with `processingStatus: awaiting_upload`. The audit verifier prints the number of verified events.
+
+## Premieres (Task 22)
+
+Use a disposable dev database, a bootstrapped staff owner and a registered test student. The staff session needs `premieres.schedule` for the calendar and `media.manage` for deletion. Follow [Media library (Task 18)](#media-library-task-18) for the staff account setup and [Student guard and profile (Task 14)](#student-guard-and-profile-task-14) for test student sessions.
+
+From `backend/`, with `APP_ENV=dev` and `DEV_ENTITLE_ALL_STUDENTS=false` in `.env`:
+
+```powershell
+npm run migrate:up
+npm run dev:seed-media
+npm run dev:seed-premiere
+# In a second window from backend:
+npm run start:api
+```
+
+Replace `<PORT>` with the API port. Set `$staffEmail` to the test staff account's email and obtain a fresh test student Firebase ID token through phone OTP. Capture the staff cookie and CSRF token and exchange the student ID token for the app session:
+
+```powershell
+$baseUrl = 'http://127.0.0.1:<PORT>'
+$env:DEV_STAFF_PASSWORD = Read-Host 'Test staff password' -MaskInput
+$staffToken = npm run --silent dev:staff-token '--' --email $staffEmail
+$staffSignIn = @{ idToken = $staffToken } | ConvertTo-Json -Compress |
+  curl.exe -fsS -i -H 'Content-Type: application/json' --data-binary '@-' "$baseUrl/v1/admin/auth/sessions"
+$staffCookieLine = $staffSignIn | Select-String '^Set-Cookie:\s*(__Host-staff_sid=[^;]+)' | Select-Object -First 1
+$staffCookie = $staffCookieLine.Matches[0].Groups[1].Value
+$csrf = ($staffSignIn | Select-Object -Last 1 | ConvertFrom-Json).csrfToken
+
+$studentIdToken = Read-Host 'Fresh test student Firebase ID token' -MaskInput
+$studentSignIn = @{ idToken = $studentIdToken; deviceId = 'premiere-task-22-demo' } |
+  ConvertTo-Json -Compress |
+  curl.exe -fsS -H 'Content-Type: application/json' --data-binary '@-' "$baseUrl/v1/auth/student/sessions"
+$studentSession = ($studentSignIn | ConvertFrom-Json).sessionToken
+curl.exe -si -H "Authorization: Bearer $studentSession" -H "X-Firebase-Token: $studentIdToken" "$baseUrl/v1/premiere/today"
+# Expect 403 SUBSCRIPTION_REQUIRED.
+```
+
+Set `DEV_ENTITLE_ALL_STUDENTS=true` in the local `.env` and restart the API. The two staff reads should show tomorrow and the following day scheduled, and three fallback items. With the same student session, confirm the two reads return the same media ID and `source: fallback`.
+
+```powershell
+curl.exe -fsS -H "Cookie: $staffCookie" "$baseUrl/v1/admin/premieres"
+$fallback = curl.exe -fsS -H "Cookie: $staffCookie" "$baseUrl/v1/admin/premieres/fallback" | ConvertFrom-Json
+$fallback.items
+1..2 | ForEach-Object {
+  curl.exe -fsS -H "Authorization: Bearer $studentSession" -H "X-Firebase-Token: $studentIdToken" "$baseUrl/v1/premiere/today"
+}
+```
+
+Schedule the first seeded media item for the current IST day. The student read should now return `source: scheduled` and a higher `revision`. A delete for another member of the fallback list should return `409 MEDIA_IN_FALLBACK_LIST`. Obtain a fresh, single-use Firebase ID token for the deleting staff account.
+
+```powershell
+$istDay = [DateTimeOffset]::UtcNow.ToOffset([TimeSpan]::FromMinutes(330)).ToString('yyyy-MM-dd')
+@{ istDay = $istDay; mediaId = $fallback.items[0].id } | ConvertTo-Json -Compress |
+  curl.exe -si -H "Cookie: $staffCookie" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' --data-binary '@-' "$baseUrl/v1/admin/premieres"
+
+curl.exe -fsS -H "Authorization: Bearer $studentSession" -H "X-Firebase-Token: $studentIdToken" "$baseUrl/v1/premiere/today"
+$reauth = npm run --silent dev:staff-token '--' --email $staffEmail
+$fallbackMediaId = $fallback.items[2].id
+curl.exe -si -X DELETE -H "Cookie: $staffCookie" -H "X-CSRF-Token: $csrf" -H "X-Reauth-Token: $reauth" "$baseUrl/v1/admin/media/$fallbackMediaId"
+npm run audit:verify
+Remove-Item Env:DEV_STAFF_PASSWORD
+Remove-Variable staffToken, staffSignIn, staffCookieLine, staffCookie, csrf, studentIdToken, studentSignIn, studentSession, reauth
+```
+
+Set `DEV_ENTITLE_ALL_STUDENTS=false` again and restart the API. The override is restricted to `dev` and `test`. Use a fresh dev database if today's premiere has already been scheduled during an earlier demo.

@@ -1,4 +1,4 @@
-# Backend handoff: Task 18 complete
+# Backend handoff: Task 22 complete
 
 All backend sources are listed in [README.md](README.md). Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
 
@@ -9,25 +9,26 @@ All backend sources are listed in [README.md](README.md). Read this file, then [
 
 ## What exists
 
-Task 16 landed in `develop` through PR #15. Task 18 is implemented on `feature/FR-093-media-library` and is pending review.
+Task 16 landed in `develop` through PR #15 and Task 18 through PR #16. Task 22 is implemented on `feature/FR-096-premiere-scheduling` for review against `develop`.
 
-| Task                                            | Branch / PR                                | Squash or head commit                         |
-| ----------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
-| 1. Scaffold                                     | `chore/backend-01-scaffold`                | `0f9a8ba`                                     |
-| 2. Config, errors, logging, HTTP hardening      | `chore/backend-02-config`                  | `9dbfa94`                                     |
-| 3. Clock and IST calendar                       | `chore/backend-03-clock`                   | `7819195`                                     |
-| 4. MongoDB, transactions, migrations, readiness | `chore/backend-04-mongo`                   | `24af8a7`                                     |
-| 5. Job queue, runner, IST scheduler             | `chore/backend-05-jobs`                    | `e1c0909`                                     |
-| 6. OpenAPI, Docker and CI                       | `chore/backend-06-ci` / PR #5              | `d4b93c7`                                     |
-| 6a. Foundation follow-ups                       | `chore/backend-06a-followups`              | `1ff8b66`                                     |
-| 8. Firebase identity verifier                   | `feature/FR-001-identity-verifier` / PR #6 | `1ff8b66`                                     |
-| 9. Staff sessions                               | `feature/FR-110-staff-sessions`            | implementation `f408560`; docs head `95b4153` |
-| 10. Roles and permissions                       | `feature/FR-109-roles-permissions`         | `737a2d9`                                     |
-| 11. Immutable audit log                         | `feature/FR-115-audit-log`                 | `7d09a75` + Step 5 docs commit                |
-| 12. FAQs and versioned policies                 | `feature/FR-128-faqs-policies`             | `b060322`                                     |
-| 13. Student registration and sessions           | `feature/FR-001-student-registration`      | pending PR                                    |
-| 16. Account deletion, recovery and purge        | PR #15                                     | `f213b0e`                                     |
-| 18. Media library metadata                      | `feature/FR-093-media-library`             | See [Task 18](tasks/task-18-media-library.md) |
+| Task                                            | Branch / PR                                | Squash or head commit                               |
+| ----------------------------------------------- | ------------------------------------------ | --------------------------------------------------- |
+| 1. Scaffold                                     | `chore/backend-01-scaffold`                | `0f9a8ba`                                           |
+| 2. Config, errors, logging, HTTP hardening      | `chore/backend-02-config`                  | `9dbfa94`                                           |
+| 3. Clock and IST calendar                       | `chore/backend-03-clock`                   | `7819195`                                           |
+| 4. MongoDB, transactions, migrations, readiness | `chore/backend-04-mongo`                   | `24af8a7`                                           |
+| 5. Job queue, runner, IST scheduler             | `chore/backend-05-jobs`                    | `e1c0909`                                           |
+| 6. OpenAPI, Docker and CI                       | `chore/backend-06-ci` / PR #5              | `d4b93c7`                                           |
+| 6a. Foundation follow-ups                       | `chore/backend-06a-followups`              | `1ff8b66`                                           |
+| 8. Firebase identity verifier                   | `feature/FR-001-identity-verifier` / PR #6 | `1ff8b66`                                           |
+| 9. Staff sessions                               | `feature/FR-110-staff-sessions`            | implementation `f408560`; docs head `95b4153`       |
+| 10. Roles and permissions                       | `feature/FR-109-roles-permissions`         | `737a2d9`                                           |
+| 11. Immutable audit log                         | `feature/FR-115-audit-log`                 | `7d09a75` + Step 5 docs commit                      |
+| 12. FAQs and versioned policies                 | `feature/FR-128-faqs-policies`             | `b060322`                                           |
+| 13. Student registration and sessions           | `feature/FR-001-student-registration`      | pending PR                                          |
+| 16. Account deletion, recovery and purge        | PR #15                                     | `f213b0e`                                           |
+| 18. Media library metadata                      | PR #16                                     | `d85d512`                                           |
+| 22. Premiere scheduling and guarded deletion    | `feature/FR-096-premiere-scheduling`       | See [Task 22](tasks/task-22-premiere-scheduling.md) |
 
 Task 11 completed with 257 unit tests and 38 API tests (295 combined coverage tests). Combined coverage is 96.51% statements, 88.95% branches, 95.41% functions and 98.08% lines; audit coverage is 97.48% statements, 91.18% branches, 92.00% functions and 97.48% lines. Lint, typecheck, OpenAPI drift, full-history Gitleaks scanning and all test gates pass locally.
 
@@ -46,6 +47,32 @@ Task 18 writes `awaiting_upload`. Tasks 19–21 own `uploading`, `processing`, `
 Audit actions are `video_category.create`, `video_category.update`, `video_category.deactivate`, `video_category.reactivate`, `difficulty.create`, `difficulty.update`, `difficulty.deactivate`, `difficulty.reactivate`, `media.create` and `media.update`. Each event commits with its mutation and contains IDs and changed-field names. The dev/test seed writes the bootstrapped owner's staff ID in `createdBy` and uses the `cli` audit actor.
 
 Task 18 verification passed 80 suites and 431 tests (335 unit and 96 API tests). Global coverage was 96.39% statements, 89.92% branches, 96.07% functions and 97.72% lines. Media coverage was 98.92% statements, 95.83% branches, 100% functions and 99.60% lines.
+
+### Premieres (Task 22)
+
+The premiere module implements FR-013, FR-015, FR-022, FR-023, FR-096–098, FR-105, FR-106, and FR-115. Reversible migration `0011-premieres` registers the calendar, revision, fallback list and fallback pick collections. Scheduling uses IST days from the injected clock. The adjustable engineering limits are 365 days ahead, 100 items per bulk request, 200 ordered fallback entries, and 92 inclusive days in an admin range.
+
+Staff with `premieres.schedule` can schedule, replace or cancel today's premiere. A real change to today's schedule increments that day's `revision` in the same transaction. A missing revision starts at zero. No-op replacements and cancellations preserve it. Tasks 23–24 compare playback's revision with the current one to pause devices on an older revision and direct the app to the free YouTube catalogue from Task 25.
+
+`GET /v1/premiere/today` requires a student session and checks `STUDENT_ENTITLEMENT` before reading any premiere or fallback data. The default port denies all students. `DEV_ENTITLE_ALL_STUDENTS=true` permits local demos in `dev` and `test` and fails startup in other environments. Task 28 replaces the port's default implementation with a `subscription_periods` lookup. The response supplies today's metadata, revision and next IST midnight.
+
+A playable schedule takes precedence. If scheduled media is unplayable, the API logs the media and premiere IDs and uses fallback. The first fallback request persists one pick for the IST day. The next eligible day starts after the last picked media in the current list, or at its stored index modulo the current length if the media was removed. Search wraps and skips unplayable entries. Days without a pick leave rotation in place. Changing the list preserves today's pick. Scheduling today overrides the pick for student reads while keeping it in rotation history.
+
+Media deletion requires `media.manage`, CSRF and fresh reauthentication. Upcoming schedules, today's schedule or pick and fallback membership block deletion. The transaction writes a tombstone with `deletedAt` and `deletedBy` and retains media metadata and past schedule and pick references. Editors cannot update deleted media. The default admin list hides it, and `includeDeleted=true` or direct detail exposes it to authorized staff. Existing `archivedAt` usage is limited to the media document, response schema and detail projection. Task 21 handles deletion of stored source and HLS objects.
+
+The new transactional audit actions are `premiere.schedule`, `premiere.replace`, `premiere.cancel`, `premiere_fallback.update`, and `media.delete`. A bulk schedule records one event per day. System fallback selection is recorded by its pick document.
+
+`npm run dev:seed-premiere` follows `dev:seed-media`. The seed writes `ready` and `durationSeconds: 600` directly for the three dev placeholders. Task 21 owns the real processing transition. The services then write the fallback list and tomorrow's and the following day's schedules with the CLI audit actor. A repeat reports zero new work on the same day. See [Premieres (Task 22)](local-development.md#premieres-task-22) for the demo.
+
+Task 22 verification passed 65 unit suites with 335 tests and 16 API suites with 121 tests. The combined coverage run passed all 456 tests across 81 suites. The 24 new API tests include 20 parallel fallback requests and a guarded deletion racing an upcoming schedule on MongoDB.
+
+| Scope     | Statements | Branches | Functions |  Lines |
+| --------- | ---------: | -------: | --------: | -----: |
+| Global    |     96.45% |   89.82% |    96.60% | 97.80% |
+| Media     |     97.16% |   91.18% |    98.77% | 98.71% |
+| Premieres |     97.84% |   90.83% |   100.00% | 98.74% |
+
+`npm run test:cov` enforces the premiere module's 90% threshold across all four metrics.
 
 ### Stack (exact pinned versions in `package.json`)
 
