@@ -88,8 +88,9 @@ export class MediaRepository {
       { session },
     );
     if (lock.matchedCount !== 1) return false;
+    if (lock.modifiedCount !== 1) throw new Error('Active taxonomy lock was not written');
     const cleared = await collection.updateOne({ _id }, { $unset: { mediaWriteLock: '' } }, { session });
-    return cleared.matchedCount === 1;
+    return cleared.matchedCount === 1 && cleared.modifiedCount === 1;
   }
 
   listMedia(filter: Filter<MediaAsset>, limit: number) {
