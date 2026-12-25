@@ -43,5 +43,10 @@ export const AUDIT_ACTIONS = [
   'premiere.replace',
   'premiere.cancel',
   'premiere_fallback.update',
+  'free_video.create',
+  'free_video.update',
+  'free_video.publish',
+  'free_video.unpublish',
+  'free_video.delete',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
