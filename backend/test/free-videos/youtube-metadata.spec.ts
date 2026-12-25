@@ -1,23 +1,5 @@
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { loadConfig } from '../../src/core/config/config.schema';
-
-interface Metadata {
-  youtubeVideoId: string;
-  title: string;
-  description: string;
-  durationSeconds?: number;
-}
-
-interface AdapterExports {
-  GoogleYouTubeMetadataClient: new (
-    key: string,
-    logger: { warn: (record: unknown) => void },
-    fetcher: typeof fetch,
-  ) => {
-    lookup: (id: string) => Promise<Metadata>;
-  };
-}
+import { GoogleYouTubeMetadataClient } from '../../src/platform/youtube/youtube-metadata-client';
 
 const key = 'test-adapter-key';
 const videoId = 'xYz123ab_-Q';
@@ -29,11 +11,7 @@ const resource = {
 };
 
 function adapter(fetcher: typeof fetch, warn: (record: unknown) => void = jest.fn()) {
-  const path = '../../src/platform/youtube/youtube-metadata-client';
-  const implementation = existsSync(resolve(__dirname, `${path}.ts`))
-    ? jest.requireActual<AdapterExports>(path).GoogleYouTubeMetadataClient
-    : undefined;
-  return implementation && new implementation(key, { warn }, fetcher);
+  return new GoogleYouTubeMetadataClient(key, { warn }, fetcher);
 }
 
 describe('FR-028 YouTube API metadata', () => {
@@ -42,7 +20,7 @@ describe('FR-028 YouTube API metadata', () => {
     const warn = jest.fn();
     const timeout = jest.spyOn(AbortSignal, 'timeout');
     try {
-      const result = await adapter(fetcher, warn)?.lookup(videoId);
+      const result = await adapter(fetcher, warn).lookup(videoId);
       expect(result).toEqual({
         youtubeVideoId: videoId,
         title: 'Breathe slowly',
@@ -74,11 +52,21 @@ describe('FR-028 YouTube API metadata', () => {
       status: { privacyStatus: 'unlisted', embeddable: true },
     };
     const fetcher = mockFetch().mockResolvedValue(Response.json({ items: [data] }));
-    expect(await adapter(fetcher)?.lookup(videoId)).toEqual({
+    expect(await adapter(fetcher).lookup(videoId)).toEqual({
       youtubeVideoId: videoId,
       title: 'a'.repeat(150),
       description: 'b'.repeat(5000),
     });
+    for (const [duration, seconds] of [
+      ['PT1M', 60],
+      ['PT7S', 7],
+      [undefined, undefined],
+      ['PT9999999999999999999S', undefined],
+    ] as const) {
+      const item = { ...resource, contentDetails: duration === undefined ? undefined : { duration } };
+      fetcher.mockResolvedValueOnce(Response.json({ items: [item] }));
+      expect((await adapter(fetcher).lookup(videoId)).durationSeconds).toBe(seconds);
+    }
   });
 
   it.each([
@@ -90,7 +78,7 @@ describe('FR-028 YouTube API metadata', () => {
     [[{ ...resource, status: { ...resource.status, embeddable: false } }], 'YOUTUBE_VIDEO_NOT_EMBEDDABLE'],
   ])('reports the provider visibility result as %j (%s)', async (items, code) => {
     const fetcher = mockFetch().mockResolvedValue(Response.json({ items }));
-    await expect(adapter(fetcher)?.lookup(videoId) ?? Promise.resolve()).rejects.toMatchObject({
+    await expect(adapter(fetcher).lookup(videoId)).rejects.toMatchObject({
       status: 422,
       code,
     });
@@ -106,7 +94,7 @@ describe('FR-028 YouTube API metadata', () => {
       else if (failure === 'timeout')
         fetcher.mockRejectedValue(new DOMException(`Private timeout: ${key}`, 'TimeoutError'));
       else fetcher.mockRejectedValue(new Error(`Private network error: ${key}`));
-      await expect(adapter(fetcher, warn)?.lookup(videoId) ?? Promise.resolve()).rejects.toMatchObject({
+      await expect(adapter(fetcher, warn).lookup(videoId)).rejects.toMatchObject({
         status: 502,
         code: 'YOUTUBE_LOOKUP_FAILED',
       });
@@ -125,7 +113,7 @@ describe('FR-028 YouTube API metadata', () => {
       STAFF_CSRF_SECRET: 'test-only-csrf-value-012345678901234567',
     };
     expect(loadConfig({ ...env, YOUTUBE_API_KEY: key })).toHaveProperty('YOUTUBE_API_KEY', key);
-    expect(loadConfig(env)).toHaveProperty('YOUTUBE_API_KEY', undefined);
-    expect(loadConfig({ ...env, YOUTUBE_API_KEY: '' })).toHaveProperty('YOUTUBE_API_KEY', undefined);
+    expect(loadConfig(env).YOUTUBE_API_KEY).toBeUndefined();
+    expect(loadConfig({ ...env, YOUTUBE_API_KEY: '' }).YOUTUBE_API_KEY).toBeUndefined();
   });
 });

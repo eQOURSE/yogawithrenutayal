@@ -13,6 +13,7 @@ import { AuditService } from '../../src/modules/audit/audit.service';
 import { IdentityVerifier } from '../../src/modules/identity/identity-verifier';
 import { MediaRepository } from '../../src/modules/media/media.repository';
 import { MediaService } from '../../src/modules/media/media.service';
+import { YOUTUBE_METADATA_CLIENT } from '../../src/platform/youtube/youtube-metadata-client';
 import { createTestApp, type TestApp } from '../support/create-test-app';
 import { FakeIdentityVerifier } from '../support/fake-identity-verifier';
 
@@ -147,14 +148,14 @@ describe('Task 25 free-video catalogue', () => {
 
   beforeAll(async () => {
     app = await createTestApp({
-      config: Object.assign({ YOUTUBE_API_KEY: 'test-catalogue-key' }),
+      config: { YOUTUBE_API_KEY: 'test-catalogue-key' },
       override: (builder) =>
         builder
           .overrideProvider(Clock)
           .useValue(clock)
           .overrideProvider(IdentityVerifier)
           .useValue(identity)
-          .overrideProvider('YOUTUBE_METADATA_CLIENT')
+          .overrideProvider(YOUTUBE_METADATA_CLIENT)
           .useValue({ lookup }),
     });
     db = app.app.get<Db>(MONGO_DB);
@@ -268,7 +269,7 @@ describe('Task 25 free-video catalogue', () => {
   });
 
   it('FR-028 lookup without a key returns 503 before calling the adapter', async () => {
-    const config = app.app.get<{ YOUTUBE_API_KEY?: string }>(APP_CONFIG);
+    const config = app.app.get<AppConfig>(APP_CONFIG);
     const key = config.YOUTUBE_API_KEY;
     config.YOUTUBE_API_KEY = undefined;
     try {

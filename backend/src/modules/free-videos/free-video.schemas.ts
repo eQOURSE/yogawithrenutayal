@@ -1,12 +1,11 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { cleanText } from '../../core/http/clean-text';
 
 const text = (min: number, max: number, multiline = false) =>
   z
     .string()
-    .overwrite((value) =>
-      value.replace(/\p{Cc}/gu, (char) => (multiline && (char === '\n' || char === '\t') ? char : '')).trim(),
-    )
+    .overwrite((value) => cleanText(value, multiline))
     .min(min)
     .max(max);
 
@@ -25,6 +24,10 @@ const catalogueFilters = {
 };
 
 export class CreateFreeVideoDto extends createZodDto(editable.extend({ youtubeUrl: z.string() })) {}
+export class LookupFreeVideoInputDto extends createZodDto(z.strictObject({ youtubeUrl: z.string() })) {}
+export class LookupFreeVideoDto extends createZodDto(
+  z.object({ youtubeVideoId: z.string(), title: z.string(), description: z.string(), durationSeconds }),
+) {}
 export class EditFreeVideoDto extends createZodDto(editable.partial()) {}
 export class EmptyFreeVideoDto extends createZodDto(z.strictObject({}).default({})) {}
 export class AdminFreeVideoQueryDto extends createZodDto(

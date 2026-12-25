@@ -5182,6 +5182,103 @@
         ]
       }
     },
+    "/v1/admin/free-videos/lookup": {
+      "post": {
+        "operationId": "AdminFreeVideoController_lookup_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupFreeVideoInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupFreeVideoDto_Output"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Staff session or required reauthentication invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied or CSRF token invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "YOUTUBE_URL_INVALID, YOUTUBE_VIDEO_NOT_FOUND or YOUTUBE_VIDEO_NOT_EMBEDDABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "YOUTUBE_LOOKUP_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "YOUTUBE_LOOKUP_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff-session": [],
+            "csrf-token": []
+          }
+        ],
+        "tags": [
+          "Admin free videos"
+        ]
+      }
+    },
     "/v1/admin/free-videos": {
       "get": {
         "operationId": "AdminFreeVideoController_list_v1",
@@ -8682,6 +8779,43 @@
           "source",
           "endsAt",
           "media"
+        ],
+        "additionalProperties": false
+      },
+      "LookupFreeVideoInputDto": {
+        "type": "object",
+        "properties": {
+          "youtubeUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "youtubeUrl"
+        ],
+        "additionalProperties": false
+      },
+      "LookupFreeVideoDto_Output": {
+        "type": "object",
+        "properties": {
+          "youtubeVideoId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "youtubeVideoId",
+          "title",
+          "description"
         ],
         "additionalProperties": false
       },

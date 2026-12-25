@@ -26,11 +26,14 @@ import {
   EditFreeVideoDto,
   EmptyFreeVideoDto,
   FreeVideoCategoriesDto,
+  LookupFreeVideoDto,
+  LookupFreeVideoInputDto,
   StudentFreeVideoDto,
   StudentFreeVideoListDto,
   StudentFreeVideoQueryDto,
 } from './free-video.schemas';
 import { FreeVideoService } from './free-video.service';
+import { FreeVideoLookupService } from './free-video-lookup.service';
 
 type StaffRequest = { staff: StaffPrincipal };
 
@@ -70,7 +73,28 @@ function StudentErrors(...errors: Parameters<typeof ApiErrorResponses>) {
 @Controller('admin/free-videos')
 @RequirePermission('free-videos.manage')
 export class AdminFreeVideoController {
-  constructor(private readonly videos: FreeVideoService) {}
+  constructor(
+    private readonly videos: FreeVideoService,
+    private readonly metadata: FreeVideoLookupService,
+  ) {}
+
+  @Post('lookup')
+  @HttpCode(HttpStatus.OK)
+  @ApiSecurity({ 'staff-session': [], 'csrf-token': [] })
+  @ZodResponse({ status: HttpStatus.OK, type: LookupFreeVideoDto })
+  @StaffErrors(
+    validation,
+    {
+      status: 422,
+      description: 'YOUTUBE_URL_INVALID, YOUTUBE_VIDEO_NOT_FOUND or YOUTUBE_VIDEO_NOT_EMBEDDABLE',
+    },
+    { status: 502, description: 'YOUTUBE_LOOKUP_FAILED' },
+    { status: 503, description: 'YOUTUBE_LOOKUP_UNAVAILABLE' },
+  )
+  lookup(@Body() body: LookupFreeVideoInputDto, @Query() query: Record<string, unknown>) {
+    noQuery(query);
+    return this.metadata.lookup(body.youtubeUrl);
+  }
 
   @Get()
   @ApiSecurity('staff-session')

@@ -9,6 +9,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     MONGODB_URI: 'mongodb://127.0.0.1:1/unused',
     MONGODB_DB: 'yoga_test',
     FIREBASE_PROJECT_ID: 'yoga-test',
+    YOUTUBE_API_KEY: undefined,
     FIREBASE_CREDENTIALS_JSON: undefined,
     FIREBASE_AUTH_EMULATOR_HOST: undefined,
     AUTH_FRESHNESS_SECONDS: 300,
