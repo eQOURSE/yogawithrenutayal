@@ -1,7 +1,7 @@
 import { ObjectId, type Db, type Document } from 'mongodb';
 import request from 'supertest';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { seedFreeVideos } from '../../scripts/dev/seed-free-videos';
 import { buildOpenApiDocument, serializeOpenApi } from '../../src/app/openapi';
 import { Clock, FixedClock } from '../../src/core/clock/clock';
 import { MIGRATIONS } from '../../src/core/database/migrations';
@@ -29,14 +29,6 @@ const preview = {
   description: 'Preview description',
   durationSeconds: 63,
 };
-
-type Seed = (config: AppConfig, clock: Clock) => Promise<{ created: number; published: number }>;
-
-function seed(config: AppConfig, clock: Clock) {
-  const path = '../../scripts/dev/seed-free-videos';
-  if (!existsSync(resolve(__dirname, `${path}.ts`))) return Promise.resolve(undefined);
-  return jest.requireActual<{ seedFreeVideos: Seed }>(path).seedFreeVideos(config, clock);
-}
 
 function barrier() {
   let release!: () => void;
@@ -620,9 +612,11 @@ describe('Task 25 free-video catalogue', () => {
   it('FR-026 dev seed refuses staging and prod and explains the prerequisite', async () => {
     const config = app.app.get<AppConfig>(APP_CONFIG);
     for (const APP_ENV of ['staging', 'prod'] as const) {
-      await expect(seed({ ...config, APP_ENV }, clock)).rejects.toThrow('only available in dev or test');
+      await expect(seedFreeVideos({ ...config, APP_ENV }, clock)).rejects.toThrow(
+        'only available in dev or test',
+      );
     }
-    await expect(seed(config, clock)).rejects.toThrow('Run dev:seed-media first');
+    await expect(seedFreeVideos(config, clock)).rejects.toThrow('Run dev:seed-media first');
   });
 
   it('FR-026 dev seed creates and publishes exactly three placeholders once with CLI audit events', async () => {
@@ -630,7 +624,12 @@ describe('Task 25 free-video catalogue', () => {
     await app.app.get(MediaService).seedDevMedia();
     const config = app.app.get<AppConfig>(APP_CONFIG);
     const offset = (await events()).length;
-    expect(await seed(config, clock)).toEqual({ created: 3, published: 3 });
+    await category().updateOne({ nameKey: 'pranayama' }, { $set: { status: 'inactive' } });
+    const beforeMissingCategory = await snapshot();
+    await expect(seedFreeVideos(config, clock)).rejects.toThrow('Run dev:seed-media first');
+    expect(await snapshot()).toEqual(beforeMissingCategory);
+    await category().updateOne({ nameKey: 'pranayama' }, { $set: { status: 'active' } });
+    expect(await seedFreeVideos(config, clock)).toEqual({ created: 3, published: 3 });
     const rows = await collection().find().sort({ youtubeVideoId: 1 }).toArray();
     expect(rows.map((row) => row.youtubeVideoId)).toEqual(['devPlace001', 'devPlace002', 'devPlace003']);
     expect(new Set(rows.map((row) => row.categoryId.toHexString())).size).toBe(3);
@@ -639,7 +638,7 @@ describe('Task 25 free-video catalogue', () => {
         expect.objectContaining({ title: expect.stringContaining('DEV PLACEHOLDER'), status: 'published' }),
       ),
     );
-    expect(await seed({ ...config, APP_ENV: 'dev' }, clock)).toEqual({ created: 0, published: 0 });
+    expect(await seedFreeVideos({ ...config, APP_ENV: 'dev' }, clock)).toEqual({ created: 0, published: 0 });
     expect((await events()).slice(offset).map((entry) => entry.actor)).toEqual(
       Array(6).fill({ type: 'cli' }),
     );

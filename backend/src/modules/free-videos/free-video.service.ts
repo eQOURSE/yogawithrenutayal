@@ -8,6 +8,7 @@ import { AppError } from '../../core/errors/app-error';
 import type { AuditAction } from '../audit/audit-actions';
 import { AuditService } from '../audit/audit.service';
 import { MediaRepository } from '../media/media.repository';
+import { DEV_MEDIA_PRESETS } from '../media/media.service';
 import { parseYouTubeVideoId } from './free-video-link';
 import { FreeVideoRepository } from './free-video.repository';
 import type {
@@ -123,27 +124,14 @@ export class FreeVideoService {
     const { youtubeUrl, categoryId, ...fields } = input;
     const youtubeVideoId = parseYouTubeVideoId(youtubeUrl);
     try {
-      const doc = await this.transactions.run(async (session) => {
-        const category = objectId(categoryId, inactiveCategory);
-        await this.lockCategory(category, session);
-        const now = this.clock.now();
-        const video: FreeVideo = {
-          ...fields,
-          _id: new ObjectId(),
+      const doc = await this.transactions.run((session) =>
+        this.insert(
           youtubeVideoId,
-          categoryId: category,
-          status: 'unpublished',
-          createdAt: now,
-          updatedAt: now,
-          createdBy: actor.staffId,
-          updatedBy: actor.staffId,
-        };
-        const inserted = await this.repository.insert(video, session);
-        if (!inserted.acknowledged || !inserted.insertedId.equals(video._id))
-          throw new Error('Free video insert was not acknowledged');
-        await this.record('free_video.create', video, actor, { youtubeVideoId }, session);
-        return video;
-      });
+          { ...fields, categoryId: objectId(categoryId, inactiveCategory) },
+          actor,
+          session,
+        ),
+      );
       return adminDetail(doc);
     } catch (error) {
       if (
@@ -187,14 +175,7 @@ export class FreeVideoService {
       const current = await this.find({ _id }, session);
       if (current.status === status) return adminDetail(current);
       if (status === 'published') {
-        return this.write(
-          current,
-          { status, publishedAt: this.clock.now() },
-          'free_video.publish',
-          actor,
-          {},
-          session,
-        );
+        return this.publish(current, actor, session);
       }
       return this.write(current, { status }, 'free_video.unpublish', actor, {}, session);
     });
@@ -214,6 +195,86 @@ export class FreeVideoService {
         session,
       );
     });
+  }
+
+  seedDevFreeVideos() {
+    return this.transactions.run(async (session) => {
+      const owner = await this.media.findBootstrappedOwner(session);
+      if (!owner)
+        throw new AppError(
+          'DEV_MEDIA_OWNER_REQUIRED',
+          'Bootstrap the staff owner before seeding free videos',
+          409,
+        );
+      const actor: FreeVideoActor = { staffId: owner._id, audit: { type: 'cli' } };
+      const counts = { created: 0, published: 0 };
+      for (const [index, preset] of DEV_MEDIA_PRESETS.entries()) {
+        const category = await this.media.findTaxonomyByName(
+          'video_category',
+          preset.category.toLowerCase(),
+          session,
+        );
+        if (category?.status !== 'active') {
+          throw new AppError(
+            'DEV_FREE_VIDEO_CATEGORIES_REQUIRED',
+            'Run dev:seed-media first. All three seeded video categories must be active.',
+            409,
+          );
+        }
+        const youtubeVideoId = `devPlace00${index + 1}`;
+        if (await this.repository.find({ youtubeVideoId }, session)) continue;
+        const video = await this.insert(
+          youtubeVideoId,
+          {
+            categoryId: category._id,
+            title: `DEV PLACEHOLDER - ${preset.category}`,
+            description: 'DEV PLACEHOLDER',
+          },
+          actor,
+          session,
+        );
+        counts.created++;
+        await this.publish(video, actor, session);
+        counts.published++;
+      }
+      return counts;
+    });
+  }
+
+  private async insert(
+    youtubeVideoId: string,
+    fields: FreeVideoFields,
+    actor: FreeVideoActor,
+    session: ClientSession,
+  ) {
+    await this.lockCategory(fields.categoryId, session);
+    const now = this.clock.now();
+    const video: FreeVideo = {
+      ...fields,
+      _id: new ObjectId(),
+      youtubeVideoId,
+      status: 'unpublished',
+      createdAt: now,
+      updatedAt: now,
+      createdBy: actor.staffId,
+      updatedBy: actor.staffId,
+    };
+    const inserted = await this.repository.insert(video, session);
+    if (!inserted.acknowledged || !inserted.insertedId.equals(video._id))
+      throw new Error('Free video insert was not acknowledged');
+    await this.record('free_video.create', video, actor, { youtubeVideoId }, session);
+    return video;
+  }
+
+  private publish(video: FreeVideo, actor: FreeVideoActor, session: ClientSession) {
+    return this.write(
+      video,
+      { status: 'published', publishedAt: this.clock.now() },
+      'free_video.publish',
+      actor,
+      {},
+      session,
+    );
   }
 
   private async list({ cursor, limit, q, categoryId, status }: VideoQuery) {
