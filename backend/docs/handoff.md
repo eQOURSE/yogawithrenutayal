@@ -60,6 +60,8 @@ A playable schedule takes precedence. If scheduled media is unplayable, the API 
 
 Media deletion requires `media.manage`, CSRF and fresh reauthentication. Upcoming schedules, today's schedule or pick and fallback membership block deletion. The transaction writes a tombstone with `deletedAt` and `deletedBy` and retains media metadata and past schedule and pick references. Editors cannot update deleted media. The default admin list hides it, and `includeDeleted=true` or direct detail exposes it to authorized staff. Existing `archivedAt` usage is limited to the media document, response schema and detail projection. Task 21 handles deletion of stored source and HLS objects.
 
+Media deletion is allowed as soon as a video is replaced off today's premiere, even if students are still watching it. Task 21 must not delete stored files for media that was today's premiere or pick until the next IST midnight.
+
 The new transactional audit actions are `premiere.schedule`, `premiere.replace`, `premiere.cancel`, `premiere_fallback.update`, and `media.delete`. A bulk schedule records one event per day. System fallback selection is recorded by its pick document.
 
 `npm run dev:seed-premiere` follows `dev:seed-media`. The seed writes `ready` and `durationSeconds: 600` directly for the three dev placeholders. Task 21 owns the real processing transition. The services then write the fallback list and tomorrow's and the following day's schedules with the CLI audit actor. A repeat reports zero new work on the same day. See [Premieres (Task 22)](local-development.md#premieres-task-22) for the demo.
