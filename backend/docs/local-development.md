@@ -338,3 +338,75 @@ Remove-Variable staffToken, staffSignIn, staffCookieLine, staffCookie, csrf, stu
 ```
 
 Set `DEV_ENTITLE_ALL_STUDENTS=false` again and restart the API. The override is restricted to `dev` and `test`. Use a fresh dev database if today's premiere has already been scheduled during an earlier demo.
+
+## Free videos (Task 25)
+
+Use a disposable dev database, a bootstrapped staff owner with `free-videos.manage`, and a registered test student. The three seeded entries have placeholder YouTube IDs for API demos. Use a public or unlisted YouTube video for any separate playback demo. The student can use the catalogue with the default entitlement setting.
+
+From `backend/`, with `APP_ENV=dev` in `.env`:
+
+```powershell
+npm run migrate:up
+npm run dev:seed-media
+npm run dev:seed-free-videos
+# In a second window from backend:
+npm run start:api
+```
+
+Replace `<PORT>` and set `$staffEmail` to the test staff account's email. Sign in and capture the staff cookie and CSRF token. Use phone OTP to obtain a fresh test student Firebase ID token and exchange it for an app session.
+
+```powershell
+$baseUrl = 'http://127.0.0.1:<PORT>'
+$staffEmail = Read-Host 'Test staff email'
+$env:DEV_STAFF_PASSWORD = Read-Host 'Test staff password' -MaskInput
+$staffToken = npm run --silent dev:staff-token '--' --email $staffEmail
+$staffSignIn = @{ idToken = $staffToken } | ConvertTo-Json -Compress |
+  curl.exe -fsS -i -H 'Content-Type: application/json' --data-binary '@-' "$baseUrl/v1/admin/auth/sessions"
+$staffCookieLine = $staffSignIn | Select-String '^Set-Cookie:\s*(__Host-staff_sid=[^;]+)' | Select-Object -First 1
+$staffCookie = $staffCookieLine.Matches[0].Groups[1].Value
+$csrf = ($staffSignIn | Select-Object -Last 1 | ConvertFrom-Json).csrfToken
+
+$studentIdToken = Read-Host 'Fresh test student Firebase ID token' -MaskInput
+$studentSignIn = @{ idToken = $studentIdToken; deviceId = 'free-video-task-25-demo' } |
+  ConvertTo-Json -Compress |
+  curl.exe -fsS -H 'Content-Type: application/json' --data-binary '@-' "$baseUrl/v1/auth/student/sessions"
+$studentSession = ($studentSignIn | ConvertFrom-Json).sessionToken
+```
+
+The student list should show three items in newest-first order. Searching for `placeholder` should return all three, and the categories endpoint should return three options. Unpublish an item as staff and verify the student list then contains two items.
+
+```powershell
+$catalogue = curl.exe -fsS -H "Authorization: Bearer $studentSession" -H "X-Firebase-Token: $studentIdToken" "$baseUrl/v1/free-videos" | ConvertFrom-Json
+$catalogue.items
+curl.exe -fsS -H "Authorization: Bearer $studentSession" -H "X-Firebase-Token: $studentIdToken" "$baseUrl/v1/free-videos?q=placeholder"
+curl.exe -fsS -H "Authorization: Bearer $studentSession" -H "X-Firebase-Token: $studentIdToken" "$baseUrl/v1/free-videos/categories"
+
+$freeVideoId = $catalogue.items[0].id
+curl.exe -fsS -X POST -H "Cookie: $staffCookie" -H "X-CSRF-Token: $csrf" "$baseUrl/v1/admin/free-videos/$freeVideoId/unpublish"
+curl.exe -fsS -H "Authorization: Bearer $studentSession" -H "X-Firebase-Token: $studentIdToken" "$baseUrl/v1/free-videos"
+```
+
+If the API started with `YOUTUBE_API_KEY` set, preview a public YouTube video as staff. The response includes the video ID, title, description and duration in seconds when available.
+
+```powershell
+$youtubeUrl = Read-Host 'Public YouTube video URL'
+@{ youtubeUrl = $youtubeUrl } | ConvertTo-Json -Compress |
+  curl.exe -fsS -H "Cookie: $staffCookie" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' --data-binary '@-' "$baseUrl/v1/admin/free-videos/lookup"
+```
+
+To verify permanent deletion, obtain a fresh single-use staff Firebase ID token and delete the unpublished placeholder. Expect HTTP 204. Verify the audit chain and clear the credentials from the shell.
+
+```powershell
+$reauth = npm run --silent dev:staff-token '--' --email $staffEmail
+curl.exe -si -X DELETE -H "Cookie: $staffCookie" -H "X-CSRF-Token: $csrf" -H "X-Reauth-Token: $reauth" "$baseUrl/v1/admin/free-videos/$freeVideoId"
+npm run audit:verify
+Remove-Item Env:DEV_STAFF_PASSWORD
+Remove-Variable staffToken, staffSignIn, staffCookieLine, staffCookie, csrf, studentIdToken, studentSignIn, studentSession, reauth
+```
+
+### YouTube API key (optional)
+
+1. In Google Cloud Console, open the Firebase project `yoga-app-4106f`.
+2. Enable YouTube Data API v3.
+3. Under Credentials, create an API key restricted to YouTube Data API v3.
+4. Put the key in `backend/.env` as `YOUTUBE_API_KEY` and restart the local API. Keep the key out of Git. Staging and production keys come from the secret manager in Task 7.
