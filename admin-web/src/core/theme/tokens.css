@@ -1,0 +1,66 @@
+:root {
+  /* Brand colours (design.md §2.1) */
+  --brand-primary: #007b70;
+  --brand-primary-pressed: #005e56;
+  --brand-secondary: #d8f3ee;
+  --brand-tertiary-teal: #00a88f;
+  --brand-tertiary-peach: #f49a65;
+
+  /* Neutral colours (design.md §2.2) */
+  --neutral-900: #1f2937;
+  --neutral-700: #4b5563;
+  --neutral-500: #6b7280;
+  --neutral-200: #e5e7eb;
+  --neutral-50: #f8fafc;
+  --neutral-0: #ffffff;
+
+  /* Semantic colours (design.md §2.3) */
+  --bg-main: #ffffff;
+  --bg-surface: #f8fafc;
+  --bg-highlight: #d8f3ee;
+  --text-primary: #1f2937;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+  --text-inverse: #ffffff;
+  --border-subtle: #e5e7eb;
+  --border-control: #6b7280;
+  --success: #007b70;
+  --success-surface: #d8f3ee;
+  --error: #b91c1c;
+  --error-surface: #fef2f2;
+  --warning: #92400e;
+  --warning-surface: #fff7ed;
+
+  /* Typography (design.md §3) */
+  --font-heading: "Playfair Display", Georgia, serif;
+  --font-body: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Spacing 4-unit grid (design.md §4.1) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --space-4xl: 40px;
+  --space-5xl: 48px;
+
+  /* Radii (design.md §4.2) */
+  --radius-input: 12px;
+  --radius-button: 12px;
+  --radius-card: 16px;
+  --radius-panel: 20px;
+  --radius-sheet: 24px;
+  --radius-pill: 9999px;
+
+  /* Elevation */
+  --shadow-subtle: 0 4px 12px rgba(31, 41, 55, 0.06);
+  --shadow-modal: 0 12px 32px rgba(31, 41, 55, 0.12);
+
+  /* Layout */
+  --sidebar-width: 260px;
+  --topbar-height: 64px;
+}
