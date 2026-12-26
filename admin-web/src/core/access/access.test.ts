@@ -40,7 +40,12 @@ describe("resolveReturnTo (FR-110, Property 2)", () => {
     expect(resolveReturnTo("https://evil.example/phish", APP_ORIGIN)).toBe("/");
     expect(resolveReturnTo("//evil.example/phish", APP_ORIGIN)).toBe("/");
     expect(resolveReturnTo("javascript:alert(1)", APP_ORIGIN)).toBe("/");
-    expect(resolveReturnTo("https://user:pass@admin.yogawithrenutayal.com/x", APP_ORIGIN)).toBe("/");
+    expect(
+      resolveReturnTo(
+        "https://user:pass@admin.yogawithrenutayal.com/x",
+        APP_ORIGIN,
+      ),
+    ).toBe("/");
   });
 });
 
@@ -66,11 +71,7 @@ describe("ModuleRegistry & guards (FR-109, FR-114, FR-116, Property 3)", () => {
     for (const entry of visible) {
       expect(entry.available).toBe(true);
       expect(
-        meetsRequirement(
-          signedIn.staff,
-          signedIn.permissions,
-          entry.requires,
-        ),
+        meetsRequirement(signedIn.staff, signedIn.permissions, entry.requires),
       ).toBe(true);
     }
 

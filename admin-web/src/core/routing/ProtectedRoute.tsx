@@ -35,8 +35,7 @@ export function ProtectedRoute({
       return <LoadingSkeleton rows={5} />;
     }
     if (state.status === "signedOut" || state.status === "expired") {
-      const target =
-        state.status === "expired" ? state.returnTo : currentUrl;
+      const target = state.status === "expired" ? state.returnTo : currentUrl;
       return (
         <Navigate
           to={`/sign-in?returnTo=${encodeURIComponent(target)}`}

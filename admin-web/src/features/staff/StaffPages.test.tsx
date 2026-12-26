@@ -74,14 +74,24 @@ describe("Staff pages (FR-110, FR-111, FR-114)", () => {
     });
 
     const store = createSessionStore(async () => ({
-      staff: { id: "s1", displayName: "Ananya", isSuperAdmin: false, isOwner: true },
+      staff: {
+        id: "s1",
+        displayName: "Ananya",
+        isSuperAdmin: false,
+        isOwner: true,
+      },
       csrfToken: "csrf-1",
       permissions: ["staff.manage"],
-      session: { idleExpiresAt: "2026-12-16T18:00:00.000Z", absoluteExpiresAt: "2026-12-17T00:00:00.000Z" },
+      session: {
+        idleExpiresAt: "2026-12-16T18:00:00.000Z",
+        absoluteExpiresAt: "2026-12-17T00:00:00.000Z",
+      },
     }));
     await store.refresh();
     const api = new ApiClient(store, fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     render(
       <MemoryRouter initialEntries={["/staff"]}>
@@ -113,14 +123,24 @@ describe("Staff pages (FR-110, FR-111, FR-114)", () => {
     });
 
     const store = createSessionStore(async () => ({
-      staff: { id: "s1", displayName: "Ananya", isSuperAdmin: false, isOwner: true },
+      staff: {
+        id: "s1",
+        displayName: "Ananya",
+        isSuperAdmin: false,
+        isOwner: true,
+      },
       csrfToken: "csrf-1",
       permissions: ["staff.manage"],
-      session: { idleExpiresAt: "2026-12-16T18:00:00.000Z", absoluteExpiresAt: "2026-12-17T00:00:00.000Z" },
+      session: {
+        idleExpiresAt: "2026-12-16T18:00:00.000Z",
+        absoluteExpiresAt: "2026-12-17T00:00:00.000Z",
+      },
     }));
     await store.refresh();
     const api = new ApiClient(store, fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     render(
       <MemoryRouter initialEntries={["/staff/stf-4"]}>
@@ -142,6 +162,8 @@ describe("Staff pages (FR-110, FR-111, FR-114)", () => {
     await waitFor(() =>
       expect(screen.getByText("+919820451209")).toBeInTheDocument(),
     );
-    expect(screen.getByText("kavita.d@yogawithrenutayal.com")).toBeInTheDocument();
+    expect(
+      screen.getByText("kavita.d@yogawithrenutayal.com"),
+    ).toBeInTheDocument();
   });
 });

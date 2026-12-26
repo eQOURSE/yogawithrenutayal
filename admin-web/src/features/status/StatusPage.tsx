@@ -91,7 +91,15 @@ export function StatusPage({
         padding: "40px 24px",
       }}
     >
-      <div style={{ maxWidth: 900, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
+      <div
+        style={{
+          maxWidth: 900,
+          margin: "0 auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: 24,
+        }}
+      >
         <header
           style={{
             display: "flex",
@@ -103,7 +111,13 @@ export function StatusPage({
         >
           <div>
             <h1 style={{ fontSize: 32, lineHeight: "40px" }}>System Status</h1>
-            <p style={{ margin: "6px 0 0", color: "var(--text-secondary)", fontSize: 15 }}>
+            <p
+              style={{
+                margin: "6px 0 0",
+                color: "var(--text-secondary)",
+                fontSize: 15,
+              }}
+            >
               Live service availability for Yoga With Renu Tayal platform
             </p>
             <div
@@ -161,7 +175,9 @@ export function StatusPage({
               <h3 style={{ fontSize: 16, marginBottom: 16 }}>
                 Service Components
               </h3>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div
+                style={{ display: "flex", flexDirection: "column", gap: 12 }}
+              >
                 <div
                   style={{
                     display: "flex",
@@ -197,8 +213,12 @@ export function StatusPage({
                       Readiness check (/v1/health/ready)
                     </div>
                   </div>
-                  <StatusBadge tone={ready?.checks.mongo === "up" ? "mint" : "neutral"}>
-                    {ready?.checks.mongo === "up" ? "Operational" : "Status unavailable"}
+                  <StatusBadge
+                    tone={ready?.checks.mongo === "up" ? "mint" : "neutral"}
+                  >
+                    {ready?.checks.mongo === "up"
+                      ? "Operational"
+                      : "Status unavailable"}
                   </StatusBadge>
                 </div>
               </div>

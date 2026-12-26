@@ -29,7 +29,11 @@ export interface PhoneSignInChallenge {
 }
 
 export type Reauthentication =
-  | { readonly method: "password"; readonly email: string; readonly password: string }
+  | {
+      readonly method: "password";
+      readonly email: string;
+      readonly password: string;
+    }
   | {
       readonly method: "phone";
       readonly challenge: PhoneSignInChallenge;
@@ -42,7 +46,10 @@ export interface FirebaseAuthAdapter {
     phoneE164: string,
     recaptchaContainer: HTMLElement,
   ): Promise<PhoneSignInChallenge>;
-  confirmCode(challenge: PhoneSignInChallenge, code: string): Promise<AuthIdentity>;
+  confirmCode(
+    challenge: PhoneSignInChallenge,
+    code: string,
+  ): Promise<AuthIdentity>;
   sendPasswordReset(email: string): Promise<void>;
   getFreshIdToken(forceRefresh: boolean): Promise<string>;
   getAuthTime(): Promise<number | null>;
@@ -52,7 +59,9 @@ export interface FirebaseAuthAdapter {
   signOut(): Promise<void>;
 }
 
-export function createFirebaseAuthAdapter(config: AppConfig): FirebaseAuthAdapter {
+export function createFirebaseAuthAdapter(
+  config: AppConfig,
+): FirebaseAuthAdapter {
   let app: FirebaseApp;
   const existing = getApps().find((a) => a.name === "admin-panel");
   if (existing) {

@@ -106,7 +106,10 @@ export function RoleFormModal({
         style={{ display: "flex", flexDirection: "column", gap: 16 }}
       >
         {(serverError || localError) && (
-          <div className={`${uiStyles.alertBanner} ${uiStyles.alertError}`} role="alert">
+          <div
+            className={`${uiStyles.alertBanner} ${uiStyles.alertError}`}
+            role="alert"
+          >
             {localError ?? serverError}
           </div>
         )}
@@ -157,7 +160,9 @@ export function RoleFormModal({
                 >
                   {group}
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div
+                  style={{ display: "flex", flexDirection: "column", gap: 8 }}
+                >
                   {items.map((item) => (
                     <Checkbox
                       key={item.key}

@@ -104,7 +104,9 @@ export function SignInPage({
       const exchange = await exchangeSession(idToken);
       await session.acceptSessionExchange(exchange);
       const origin =
-        typeof window !== "undefined" ? window.location.origin : "http://localhost";
+        typeof window !== "undefined"
+          ? window.location.origin
+          : "http://localhost";
       const target = resolveReturnTo(searchParams.get("returnTo"), origin);
       navigate(target, { replace: true });
     } catch (err) {
@@ -141,7 +143,9 @@ export function SignInPage({
       setPassword("");
       await completeSignIn(identity.idToken);
     } catch {
-      setErrorMsg("Sign-in failed. Verify your email and password and try again.");
+      setErrorMsg(
+        "Sign-in failed. Verify your email and password and try again.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -151,13 +155,18 @@ export function SignInPage({
     if (isLockedOut) return;
     setErrorMsg(null);
     if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) {
-      setErrorMsg("Enter a valid phone number in E.164 format (e.g. +919876543210).");
+      setErrorMsg(
+        "Enter a valid phone number in E.164 format (e.g. +919876543210).",
+      );
       return;
     }
     if (!recaptchaRef.current) return;
     setSubmitting(true);
     try {
-      const res = await auth.startPhoneSignIn(phone.trim(), recaptchaRef.current);
+      const res = await auth.startPhoneSignIn(
+        phone.trim(),
+        recaptchaRef.current,
+      );
       setChallenge(res);
     } catch {
       setErrorMsg("Could not send verification code. Try again.");
@@ -218,7 +227,7 @@ export function SignInPage({
       }}
     >
       <div style={{ width: "100%", maxWidth: 440 }}>
-        <Card className="" >
+        <Card className="">
           <div
             style={{
               margin: "-20px -20px 20px",
@@ -388,7 +397,9 @@ export function SignInPage({
                   onSubmit={handlePhoneSubmit}
                   style={{ display: "flex", flexDirection: "column", gap: 16 }}
                 >
-                  <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
+                  <div
+                    style={{ display: "flex", gap: 10, alignItems: "flex-end" }}
+                  >
                     <div style={{ flex: 1 }}>
                       <TextField
                         label="Phone number"
@@ -434,12 +445,20 @@ export function SignInPage({
               style={{ display: "flex", flexDirection: "column", gap: 16 }}
             >
               <h2 style={{ fontSize: 20 }}>Reset password</h2>
-              <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 14,
+                  color: "var(--text-secondary)",
+                }}
+              >
                 Enter your work email and we will send password reset
                 instructions if an eligible staff account exists.
               </p>
               {resetSent && (
-                <div className={`${uiStyles.alertBanner} ${uiStyles.alertMint}`}>
+                <div
+                  className={`${uiStyles.alertBanner} ${uiStyles.alertMint}`}
+                >
                   If a staff account exists for that email, a reset link has
                   been sent.
                 </div>
@@ -459,7 +478,9 @@ export function SignInPage({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@yogawithrenutayal.com"
               />
-              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <div
+                style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}
+              >
                 <Button
                   variant="secondary"
                   onClick={() => {

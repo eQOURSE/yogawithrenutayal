@@ -63,7 +63,9 @@
   font-size: 14px;
   font-weight: 500;
   color: var(--text-secondary);
-  transition: background-color 140ms ease-out, color 140ms ease-out;
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out;
 }
 
 .navLink:hover {

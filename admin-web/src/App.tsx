@@ -131,7 +131,10 @@ export function AppShellRouter({
   if (!configResult.ok) {
     return (
       <Routes>
-        <Route path="/status" element={<StatusPage api={api} clock={clock} />} />
+        <Route
+          path="/status"
+          element={<StatusPage api={api} clock={clock} />}
+        />
         <Route
           path="*"
           element={
@@ -250,10 +253,7 @@ export function AppShellRouter({
               element={wrapProtected("policies", <PoliciesPage api={api} />)}
             />
 
-            <Route
-              path="*"
-              element={wrapProtected(null, <NotFoundPage />)}
-            />
+            <Route path="*" element={wrapProtected(null, <NotFoundPage />)} />
           </Routes>
         </SensitiveActionProvider>
       </ToastProvider>

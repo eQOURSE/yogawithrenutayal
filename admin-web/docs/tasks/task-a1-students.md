@@ -64,12 +64,12 @@ data off list screens. Note it in the PR.
 
 Show buttons only when they can work. The backend still decides.
 
-| Student status                | Buttons (staff needs `students.suspend`)                     |
-| ----------------------------- | ------------------------------------------------------------ |
-| `active`                      | Suspend, Block                                               |
-| `suspended`                   | Lift suspension, Block                                       |
-| `blocked`                     | Unblock, only when the signed-in staff has `isSuperAdmin`    |
-| `pending_deletion`, `purged`  | None. Text: "This account is managed by the student's deletion request." |
+| Student status               | Buttons (staff needs `students.suspend`)                                 |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `active`                     | Suspend, Block                                                           |
+| `suspended`                  | Lift suspension, Block                                                   |
+| `blocked`                    | Unblock, only when the signed-in staff has `isSuperAdmin`                |
+| `pending_deletion`, `purged` | None. Text: "This account is managed by the student's deletion request." |
 
 Each button opens a modal:
 

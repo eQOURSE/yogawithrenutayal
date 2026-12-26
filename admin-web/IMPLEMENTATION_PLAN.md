@@ -35,7 +35,7 @@ Coverage gates are 80% on changed code and 90% on API client, session, sign-in/o
 
 | #   | Phase | Delivery item                                                                                                   | Gate / dependency                                         |
 | --- | ----- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 1   | 1     | Architecture decision, `DESIGN.md`, `/admin-web` layout in AGENTS.md                                           | None                                                      |
+| 1   | 1     | Architecture decision, `DESIGN.md`, `/admin-web` layout in AGENTS.md                                            | None                                                      |
 | 2   | 1     | Vite/strict TS scaffold, exact pins, lint bans, coverage, Clock/IST, env config, `admin-ci`, public status page | 1                                                         |
 | 3   | 1     | UI kit, AppShell, dev gallery, axe                                                                              | 1–2                                                       |
 | 4a  | 1     | Backend PR: expose `Retry-After`                                                                                | Existing backend; before 6b                               |

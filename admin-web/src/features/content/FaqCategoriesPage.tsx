@@ -107,7 +107,9 @@ export function FaqCategoriesPage({ api }: { readonly api: ApiClient }) {
 
     pushToast(editing ? "Category updated." : "Category created.");
     resetForm();
-    await queryClient.invalidateQueries({ queryKey: contentKeys.faqCategories });
+    await queryClient.invalidateQueries({
+      queryKey: contentKeys.faqCategories,
+    });
   }
 
   async function handleArchiveRestore() {
@@ -125,7 +127,9 @@ export function FaqCategoriesPage({ api }: { readonly api: ApiClient }) {
       return;
     }
     pushToast(mode === "archive" ? "Category archived." : "Category restored.");
-    await queryClient.invalidateQueries({ queryKey: contentKeys.faqCategories });
+    await queryClient.invalidateQueries({
+      queryKey: contentKeys.faqCategories,
+    });
   }
 
   const categories = [...(categoriesQuery.data ?? [])].sort(
@@ -187,7 +191,9 @@ export function FaqCategoriesPage({ api }: { readonly api: ApiClient }) {
                           {cat.status === "active" ? "Active" : "Archived"}
                         </StatusBadge>
                       </td>
-                      <td style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                      <td
+                        style={{ fontSize: 13, color: "var(--text-secondary)" }}
+                      >
                         {formatIst(cat.updatedAt)}
                       </td>
                       <td style={{ textAlign: "right" }}>
@@ -271,7 +277,9 @@ export function FaqCategoriesPage({ api }: { readonly api: ApiClient }) {
               helper="Non-negative integer; lower numbers appear first."
             />
 
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+            <div
+              style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}
+            >
               {editing && (
                 <Button variant="secondary" onClick={resetForm}>
                   Clear / New

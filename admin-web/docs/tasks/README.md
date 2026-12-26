@@ -2,14 +2,14 @@
 
 These briefs add admin screens for backend features that are already built. Do them in this order:
 
-| #   | Brief                                                          | Depends on                                  |
-| --- | -------------------------------------------------------------- | ------------------------------------------- |
-| A0  | [Import the admin panel into git, with CI](task-a0-import-and-ci.md) | Nothing                                     |
-| A1  | [Students: search, detail, suspend, block, unblock](task-a1-students.md) | A0                                          |
-| A2  | [Video library, categories and difficulty levels](task-a2-media-library.md) | A0 (A1 for the shared error codes)          |
-| 25a | Backend: picker endpoints (`backend/docs/tasks/task-25a-picker-endpoints.md`) | Backend Task 25 merged                      |
-| A3  | [Premiere calendar and fallback list](task-a3-premieres.md)    | A2 and backend Task 25a                     |
-| A4  | [Free videos](task-a4-free-videos.md)                          | A2, backend Task 25 and Task 25a            |
+| #   | Brief                                                                         | Depends on                         |
+| --- | ----------------------------------------------------------------------------- | ---------------------------------- |
+| A0  | [Import the admin panel into git, with CI](task-a0-import-and-ci.md)          | Nothing                            |
+| A1  | [Students: search, detail, suspend, block, unblock](task-a1-students.md)      | A0                                 |
+| A2  | [Video library, categories and difficulty levels](task-a2-media-library.md)   | A0 (A1 for the shared error codes) |
+| 25a | Backend: picker endpoints (`backend/docs/tasks/task-25a-picker-endpoints.md`) | Backend Task 25 merged             |
+| A3  | [Premiere calendar and fallback list](task-a3-premieres.md)                   | A2 and backend Task 25a            |
+| A4  | [Free videos](task-a4-free-videos.md)                                         | A2, backend Task 25 and Task 25a   |
 
 After A0, the folder is `admin-web/`. All paths below use that name.
 

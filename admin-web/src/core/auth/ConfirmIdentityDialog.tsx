@@ -70,7 +70,10 @@ export function ConfirmIdentityDialog({
     if (!recaptchaRef.current) return;
     setSubmitting(true);
     try {
-      const res = await auth.startPhoneSignIn(phone.trim(), recaptchaRef.current);
+      const res = await auth.startPhoneSignIn(
+        phone.trim(),
+        recaptchaRef.current,
+      );
       setChallenge(res);
     } catch {
       setError("Unable to send OTP right now. Try again.");
@@ -222,7 +225,10 @@ export function ConfirmIdentityDialog({
       </div>
 
       {displayError && (
-        <div className={`${uiStyles.alertBanner} ${uiStyles.alertError}`} role="alert">
+        <div
+          className={`${uiStyles.alertBanner} ${uiStyles.alertError}`}
+          role="alert"
+        >
           {displayError}
         </div>
       )}

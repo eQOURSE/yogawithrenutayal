@@ -20,11 +20,7 @@ import {
 } from "./Icons";
 
 export type ButtonVariant =
-  | "primary"
-  | "secondary"
-  | "tertiary"
-  | "destructive"
-  | "destructiveSolid";
+  "primary" | "secondary" | "tertiary" | "destructive" | "destructiveSolid";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   readonly variant?: ButtonVariant;
@@ -133,8 +129,7 @@ export function TextField({
   );
 }
 
-export interface TextAreaFieldProps
-  extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+export interface TextAreaFieldProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   readonly label: string;
   readonly helper?: string;
   readonly error?: string;
@@ -172,8 +167,7 @@ export function TextAreaField({
   );
 }
 
-export interface SelectFieldProps
-  extends SelectHTMLAttributes<HTMLSelectElement> {
+export interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   readonly label: string;
   readonly helper?: string;
   readonly error?: string;

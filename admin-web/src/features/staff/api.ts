@@ -84,11 +84,7 @@ export function updateStaff(
   });
 }
 
-export function disableStaff(
-  api: ApiClient,
-  id: string,
-  reauthToken: string,
-) {
+export function disableStaff(api: ApiClient, id: string, reauthToken: string) {
   return api.request<StaffDetail>({
     method: "POST",
     path: `/admin/staff/${id}/disable`,
@@ -96,11 +92,7 @@ export function disableStaff(
   });
 }
 
-export function enableStaff(
-  api: ApiClient,
-  id: string,
-  reauthToken: string,
-) {
+export function enableStaff(api: ApiClient, id: string, reauthToken: string) {
   return api.request<StaffDetail>({
     method: "POST",
     path: `/admin/staff/${id}/enable`,

@@ -41,14 +41,20 @@ describe("StatusPage (SRS §5)", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText(/All core systems operational/i)).toBeInTheDocument(),
+      expect(
+        screen.getByText(/All core systems operational/i),
+      ).toBeInTheDocument(),
     );
-    expect(screen.getAllByText(/16 Dec 2026, 16:00 IST/i).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/16 Dec 2026, 16:00 IST/i).length,
+    ).toBeGreaterThan(0);
   });
 
   it("renders retryable ErrorState when backend is unreachable", async () => {
     const clock = new MockClock(new Date("2026-12-16T10:30:00.000Z"));
-    const fetchSpy = vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"));
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockRejectedValue(new Error("offline"));
     const store = createSessionStore(async () => null);
     const api = new ApiClient(store, fetchSpy);
 
@@ -61,6 +67,8 @@ describe("StatusPage (SRS §5)", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(/cannot be reached/i),
     );
-    expect(screen.getByRole("button", { name: /Try again/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Try again/i }),
+    ).toBeInTheDocument();
   });
 });

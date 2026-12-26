@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { ApiClient } from "@/core/network/apiClient";
 import { SafeApiError } from "@/core/errors/ApiError";
 import { useSensitiveAction } from "@/core/auth/sensitiveActionContext";
@@ -31,7 +35,9 @@ export function StaffListPage({ api }: { readonly api: ApiClient }) {
   const { pushToast } = useToast();
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "disabled">("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "disabled"
+  >("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -45,7 +51,10 @@ export function StaffListPage({ api }: { readonly api: ApiClient }) {
     queryKey: staffKeys.list({}),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      listStaff(api, pageParam ? { cursor: pageParam, limit: 25 } : { limit: 25 }),
+      listStaff(
+        api,
+        pageParam ? { cursor: pageParam, limit: 25 } : { limit: 25 },
+      ),
     getNextPageParam: (lastPage) =>
       lastPage.nextCursor && lastPage.nextCursor.length > 0
         ? lastPage.nextCursor
@@ -193,7 +202,9 @@ export function StaffListPage({ api }: { readonly api: ApiClient }) {
                       </div>
                     </td>
                     <td>
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <div
+                        style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
+                      >
                         {item.isOwner && (
                           <StatusBadge tone="peach">Owner</StatusBadge>
                         )}
@@ -208,7 +219,12 @@ export function StaffListPage({ api }: { readonly api: ApiClient }) {
                         {!item.isOwner &&
                           !item.isSuperAdmin &&
                           item.roleIds.length === 0 && (
-                            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                            <span
+                              style={{
+                                fontSize: 12,
+                                color: "var(--text-muted)",
+                              }}
+                            >
                               No roles
                             </span>
                           )}
@@ -221,8 +237,12 @@ export function StaffListPage({ api }: { readonly api: ApiClient }) {
                         {item.status === "active" ? "Active" : "Disabled"}
                       </StatusBadge>
                     </td>
-                    <td style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-                      {item.lastSignInAt ? formatIst(item.lastSignInAt) : "Never"}
+                    <td
+                      style={{ fontSize: 13, color: "var(--text-secondary)" }}
+                    >
+                      {item.lastSignInAt
+                        ? formatIst(item.lastSignInAt)
+                        : "Never"}
                     </td>
                     <td style={{ textAlign: "right" }}>
                       <Link
@@ -243,7 +263,13 @@ export function StaffListPage({ api }: { readonly api: ApiClient }) {
           </div>
 
           {staffQuery.hasNextPage && (
-            <div style={{ marginTop: 16, display: "flex", justifyContent: "center" }}>
+            <div
+              style={{
+                marginTop: 16,
+                display: "flex",
+                justifyContent: "center",
+              }}
+            >
               <Button
                 variant="secondary"
                 loading={staffQuery.isFetchingNextPage}

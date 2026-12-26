@@ -32,7 +32,9 @@ function TestHarness({
   );
 }
 
-function makeFakeAuth(overrides: Partial<FirebaseAuthAdapter> = {}): FirebaseAuthAdapter {
+function makeFakeAuth(
+  overrides: Partial<FirebaseAuthAdapter> = {},
+): FirebaseAuthAdapter {
   return {
     signInWithEmail: vi.fn(),
     startPhoneSignIn: vi.fn(),
@@ -42,7 +44,9 @@ function makeFakeAuth(overrides: Partial<FirebaseAuthAdapter> = {}): FirebaseAut
     getAuthTime: vi.fn().mockResolvedValue(1000),
     currentUid: vi.fn().mockReturnValue("uid-1"),
     lastSignInMethod: vi.fn().mockReturnValue("password"),
-    reauthenticate: vi.fn().mockResolvedValue({ uid: "uid-1", idToken: "reauth-tok" }),
+    reauthenticate: vi
+      .fn()
+      .mockResolvedValue({ uid: "uid-1", idToken: "reauth-tok" }),
     signOut: vi.fn(),
     ...overrides,
   };
@@ -63,7 +67,9 @@ describe("useSensitiveAction (FR-109, FR-115)", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Trigger Action" }));
-    await waitFor(() => expect(actionSpy).toHaveBeenCalledWith("fresh-id-token"));
+    await waitFor(() =>
+      expect(actionSpy).toHaveBeenCalledWith("fresh-id-token"),
+    );
 
     // Advance to exactly 270 seconds -> stale -> dialog must open
     clock.setNow(new Date(1270 * 1000));
@@ -100,10 +106,14 @@ describe("useSensitiveAction (FR-109, FR-115)", () => {
 
     await user.type(screen.getByLabelText(/Work email/i), "ananya@yoga.in");
     await user.type(screen.getByLabelText(/Current password/i), "secret123");
-    await user.click(screen.getByRole("button", { name: /Verify & continue/i }));
+    await user.click(
+      screen.getByRole("button", { name: /Verify & continue/i }),
+    );
 
     await waitFor(() =>
-      expect(screen.getByText(/Confirm with the signed-in account/i)).toBeInTheDocument(),
+      expect(
+        screen.getByText(/Confirm with the signed-in account/i),
+      ).toBeInTheDocument(),
     );
     expect(actionSpy).not.toHaveBeenCalled();
   });

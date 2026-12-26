@@ -35,6 +35,7 @@ folder `admin-web/`.
    Leave out the old `e2e-tests` job. There's no Playwright config or test yet, so it can't pass.
    Note this in `IMPLEMENTATION_PLAN.md` as something to add with the first Playwright tests. This
    workflow is the only CI change allowed.
+
 6. **Run every check locally** from `admin-web/` (`npm ci` and each command above), then gitleaks
    from the repo root:
    `gitleaks git --redact --exit-code 1 --log-opts="--branches --remotes --tags" .`

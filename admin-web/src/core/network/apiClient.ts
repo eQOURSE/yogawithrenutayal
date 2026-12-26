@@ -37,7 +37,9 @@ function generateRequestId(): string {
 
 function buildUrl(
   path: string,
-  query?: Readonly<Record<string, string | number | boolean | null | undefined>>,
+  query?: Readonly<
+    Record<string, string | number | boolean | null | undefined>
+  >,
 ): string {
   const normalized = path.startsWith("/") ? path : `/${path}`;
   if (!query) {

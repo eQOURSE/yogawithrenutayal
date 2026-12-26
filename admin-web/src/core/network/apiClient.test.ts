@@ -36,7 +36,11 @@ describe("ApiClient (FR-110, FR-111)", () => {
     await client.request({
       method: "POST",
       path: "/admin/roles",
-      body: { name: "Editor", description: "desc", permissions: ["content.manage"] },
+      body: {
+        name: "Editor",
+        description: "desc",
+        permissions: ["content.manage"],
+      },
       reauthToken: "reauth-123",
     });
 
@@ -56,7 +60,10 @@ describe("ApiClient (FR-110, FR-111)", () => {
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            error: { code: "STAFF_SESSION_INVALID", message: "raw backend msg" },
+            error: {
+              code: "STAFF_SESSION_INVALID",
+              message: "raw backend msg",
+            },
           }),
           { status: 401, headers: { "Content-Type": "application/json" } },
         ),

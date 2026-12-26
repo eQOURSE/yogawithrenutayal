@@ -61,7 +61,9 @@ export function PoliciesPage({ api }: { readonly api: ApiClient }) {
 
   const rows = policiesQuery.data ?? [];
 
-  function findLatestPublished(type: PolicyType): PolicyMetadataRecord | undefined {
+  function findLatestPublished(
+    type: PolicyType,
+  ): PolicyMetadataRecord | undefined {
     return rows
       .filter((r) => r.type === type && r.status === "published")
       .sort((a, b) => b.version - a.version)[0];
@@ -211,7 +213,9 @@ export function PoliciesPage({ api }: { readonly api: ApiClient }) {
       return;
     }
 
-    pushToast(`Published ${POLICY_TYPE_LABELS[editingDraft.type]} v${pubRes.data.version}.`);
+    pushToast(
+      `Published ${POLICY_TYPE_LABELS[editingDraft.type]} v${pubRes.data.version}.`,
+    );
     setEditingDraft(null);
     await queryClient.invalidateQueries({ queryKey: contentKeys.policies });
   }
@@ -240,7 +244,9 @@ export function PoliciesPage({ api }: { readonly api: ApiClient }) {
           subtitle="Publishing creates an immutable version and logs an audit event."
           actions={
             <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-              <StatusBadge tone="peach">Draft v{editingDraft.version}</StatusBadge>
+              <StatusBadge tone="peach">
+                Draft v{editingDraft.version}
+              </StatusBadge>
               <Button variant="secondary" onClick={() => setEditingDraft(null)}>
                 Back to Policies
               </Button>
@@ -312,7 +318,13 @@ export function PoliciesPage({ api }: { readonly api: ApiClient }) {
                   fontSize: 13,
                 }}
               />
-              <div style={{ marginTop: 14, display: "flex", justifyContent: "flex-end" }}>
+              <div
+                style={{
+                  marginTop: 14,
+                  display: "flex",
+                  justifyContent: "flex-end",
+                }}
+              >
                 <Button type="submit" variant="primary" loading={isPending}>
                   Save Draft
                 </Button>
@@ -396,15 +408,23 @@ export function PoliciesPage({ api }: { readonly api: ApiClient }) {
                     flexWrap: "wrap",
                   }}
                 >
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <h3 style={{ fontSize: 17 }}>{POLICY_TYPE_LABELS[type]}</h3>
+                  <div
+                    style={{ display: "flex", flexDirection: "column", gap: 6 }}
+                  >
+                    <div
+                      style={{ display: "flex", alignItems: "center", gap: 10 }}
+                    >
+                      <h3 style={{ fontSize: 17 }}>
+                        {POLICY_TYPE_LABELS[type]}
+                      </h3>
                       {published ? (
                         <StatusBadge tone="mint">
                           Current: v{published.version}
                         </StatusBadge>
                       ) : (
-                        <StatusBadge tone="neutral">Not yet published</StatusBadge>
+                        <StatusBadge tone="neutral">
+                          Not yet published
+                        </StatusBadge>
                       )}
                       {draft && (
                         <StatusBadge tone="peach">
@@ -412,7 +432,9 @@ export function PoliciesPage({ api }: { readonly api: ApiClient }) {
                         </StatusBadge>
                       )}
                     </div>
-                    <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                    <div
+                      style={{ fontSize: 13, color: "var(--text-secondary)" }}
+                    >
                       {published?.publishedAt
                         ? `Last published ${formatIst(published.publishedAt)}`
                         : "No published version on record."}

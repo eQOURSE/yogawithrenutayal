@@ -16,13 +16,15 @@ describe("MarkdownPreview (FR-129)", () => {
     const md = [
       "# Policy Heading",
       "",
-      'Visit [Yoga Site](https://yogawithrenutayal.com) or [Bad](javascript:alert(1)).',
+      "Visit [Yoga Site](https://yogawithrenutayal.com) or [Bad](javascript:alert(1)).",
       "",
       "<script>alert('xss')</script>",
     ].join("\n");
 
     const { container } = render(<MarkdownPreview markdown={md} />);
-    expect(screen.getByRole("heading", { name: "Policy Heading" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Policy Heading" }),
+    ).toBeInTheDocument();
 
     const safeLink = screen.getByRole("link", { name: "Yoga Site" });
     expect(safeLink).toHaveAttribute("href", "https://yogawithrenutayal.com");
@@ -73,7 +75,9 @@ describe("AppShell (FR-114)", () => {
     expect(screen.getByText("Ananya Sharma")).toBeInTheDocument();
     expect(screen.getByText("Owner")).toBeInTheDocument();
     expect(screen.getByText(/16:00 IST/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Roles & Permissions/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Roles & Permissions/ }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Staff Directory/ })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: /Sign out/i }));

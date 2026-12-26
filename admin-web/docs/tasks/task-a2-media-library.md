@@ -16,11 +16,11 @@ or placeholder for them.
 
 All three need `media.manage`.
 
-| Registry entry                    | Route                      | `frIds`                                                  |
-| --------------------------------- | -------------------------- | -------------------------------------------------------- |
-| `media-videos` (existing)         | `/media/videos`            | `FR-093`, `FR-094`, `FR-098`, `FR-105`, `FR-106`         |
-| `video-categories` (new)          | `/media/categories`        | `FR-095`                                                 |
-| `difficulty-levels` (new)         | `/media/difficulty-levels` | `FR-095`                                                 |
+| Registry entry            | Route                      | `frIds`                                          |
+| ------------------------- | -------------------------- | ------------------------------------------------ |
+| `media-videos` (existing) | `/media/videos`            | `FR-093`, `FR-094`, `FR-098`, `FR-105`, `FR-106` |
+| `video-categories` (new)  | `/media/categories`        | `FR-095`                                         |
+| `difficulty-levels` (new) | `/media/difficulty-levels` | `FR-095`                                         |
 
 Also add `/media/videos/new` and `/media/videos/:id`. Change the `media-videos` description to
 "Video details, categories and difficulty. Upload arrives in a later release."

@@ -32,8 +32,12 @@ describe("Dashboard (FR-109, FR-114)", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/Welcome back, Ananya Sharma/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Roles & Permissions/i })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Welcome back, Ananya Sharma/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Roles & Permissions/i }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /FAQs/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Students/i })).toBeNull();
   });

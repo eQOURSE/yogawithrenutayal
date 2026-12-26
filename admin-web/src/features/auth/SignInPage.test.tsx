@@ -12,7 +12,9 @@ import { createSessionStore } from "@/core/auth/sessionStore";
 import { ApiClient } from "@/core/network/apiClient";
 import type { FirebaseAuthAdapter } from "@/core/auth/firebaseAuth";
 
-function makeAuth(overrides: Partial<FirebaseAuthAdapter> = {}): FirebaseAuthAdapter {
+function makeAuth(
+  overrides: Partial<FirebaseAuthAdapter> = {},
+): FirebaseAuthAdapter {
   return {
     signInWithEmail: vi.fn().mockResolvedValue({ uid: "u1", idToken: "tok-1" }),
     startPhoneSignIn: vi.fn().mockResolvedValue({ challengeId: "c1" }),
@@ -69,7 +71,9 @@ describe("SignInPage (FR-110, FR-111, CR-001)", () => {
     const store = createSessionStore(async () => null);
     const api = new ApiClient(store, vi.fn());
     const auth = makeAuth({
-      sendPasswordReset: vi.fn().mockRejectedValue(new Error("auth/user-not-found")),
+      sendPasswordReset: vi
+        .fn()
+        .mockRejectedValue(new Error("auth/user-not-found")),
     });
 
     render(

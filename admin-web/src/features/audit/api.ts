@@ -14,9 +14,7 @@ export interface AuditEventItem {
     readonly id: string;
   };
   readonly reason?: string;
-  readonly metadata: Readonly<
-    Record<string, string | number | boolean | null>
-  >;
+  readonly metadata: Readonly<Record<string, string | number | boolean | null>>;
   readonly hash: string;
   readonly prevHash: string;
 }

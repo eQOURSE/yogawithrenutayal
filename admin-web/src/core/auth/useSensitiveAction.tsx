@@ -94,7 +94,10 @@ export function SensitiveActionProvider({
           try {
             return await action(reauthToken);
           } catch (err) {
-            if (err instanceof SafeApiError && err.code === "ID_TOKEN_REPLAYED") {
+            if (
+              err instanceof SafeApiError &&
+              err.code === "ID_TOKEN_REPLAYED"
+            ) {
               const refreshed = await auth.getFreshIdToken(true);
               return await action(refreshed);
             }

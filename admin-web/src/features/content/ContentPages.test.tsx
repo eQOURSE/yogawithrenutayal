@@ -107,10 +107,14 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
     const clock = new MockClock(new Date(1100 * 1000));
     const fetchSpy = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(new Response(JSON.stringify(CATEGORIES), { status: 200 }));
+      .mockResolvedValue(
+        new Response(JSON.stringify(CATEGORIES), { status: 200 }),
+      );
     const store = createSessionStore(async () => null);
     const api = new ApiClient(store, fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     render(
       <QueryClientProvider client={qc}>
@@ -123,7 +127,9 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText("Daily Premieres & Attendance")).toBeInTheDocument(),
+      expect(
+        screen.getByText("Daily Premieres & Attendance"),
+      ).toBeInTheDocument(),
     );
     expect(screen.getByLabelText(/Category name/i)).toBeInTheDocument();
   });
@@ -140,7 +146,9 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
     });
     const store = createSessionStore(async () => null);
     const api = new ApiClient(store, fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     render(
       <QueryClientProvider client={qc}>
@@ -160,7 +168,9 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
 
     await user.click(screen.getAllByRole("button", { name: /^Edit$/i })[0]!);
     expect(screen.getByText(/Live Student App Preview/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Unpublish/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Unpublish/i }),
+    ).toBeInTheDocument();
   });
 
   it("FR-130 lists all 5 policy types and opens read-only published viewer", async () => {
@@ -185,7 +195,9 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
 
     const store = createSessionStore(async () => null);
     const api = new ApiClient(store, fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     render(
       <QueryClientProvider client={qc}>
@@ -200,12 +212,18 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
     await waitFor(() =>
       expect(screen.getByText("Privacy Policy")).toBeInTheDocument(),
     );
-    expect(screen.getByText("Refund & Cancellation Policy")).toBeInTheDocument();
-    expect(screen.getByText("Yoga Safety & Medical Disclaimer")).toBeInTheDocument();
+    expect(
+      screen.getByText("Refund & Cancellation Policy"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Yoga Safety & Medical Disclaimer"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Parental Consent Policy")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /View Published/i }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText(/Active Published Version · Immutable/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Active Published Version · Immutable/i),
+    ).toBeInTheDocument();
   });
 });

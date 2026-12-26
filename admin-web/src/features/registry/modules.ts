@@ -7,8 +7,7 @@
 import type { PermissionKey } from "@/core/access/permissions";
 
 export type ModuleRequirement =
-  | { readonly permission: PermissionKey }
-  | { readonly owner: true };
+  { readonly permission: PermissionKey } | { readonly owner: true };
 
 export type ModuleGroup =
   | "Account Admin"
@@ -52,7 +51,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "staff",
     key: "staff",
     label: "Staff Directory",
-    description: "Invite team members, manage roles, and enable or disable access.",
+    description:
+      "Invite team members, manage roles, and enable or disable access.",
     group: "Account Admin",
     path: "/staff",
     route: "/staff",
@@ -91,7 +91,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "faqs",
     key: "faqs",
     label: "FAQs",
-    description: "Author, preview safe Markdown, publish, unpublish, or archive FAQs.",
+    description:
+      "Author, preview safe Markdown, publish, unpublish, or archive FAQs.",
     group: "Content",
     path: "/content/faqs",
     route: "/content/faqs",
@@ -104,7 +105,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "policies",
     key: "policies",
     label: "Legal & Platform Policies",
-    description: "Maintain the 5 policy types, drafts, and immutable published versions.",
+    description:
+      "Maintain the 5 policy types, drafts, and immutable published versions.",
     group: "Content",
     path: "/content/policies",
     route: "/content/policies",
@@ -119,7 +121,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "students",
     key: "students",
     label: "Students",
-    description: "Search students and manage account suspensions (waits for backend Tasks 13–16).",
+    description:
+      "Search students and manage account suspensions (waits for backend Tasks 13–16).",
     group: "Students",
     path: "/students",
     route: "/students",
@@ -132,7 +135,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "media-videos",
     key: "media-videos",
     label: "Video Library",
-    description: "Upload MP4 sessions and manage renditions (waits for backend Tasks 18–25).",
+    description:
+      "Upload MP4 sessions and manage renditions (waits for backend Tasks 18–25).",
     group: "Media & Premieres",
     path: "/media/videos",
     route: "/media/videos",
@@ -145,7 +149,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "premieres",
     key: "premieres",
     label: "Premiere Calendar",
-    description: "Schedule IST daily premieres (waits for backend Tasks 18–25).",
+    description:
+      "Schedule IST daily premieres (waits for backend Tasks 18–25).",
     group: "Media & Premieres",
     path: "/premieres",
     route: "/premieres",
@@ -158,7 +163,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "free-videos",
     key: "free-videos",
     label: "Free Videos",
-    description: "Publish and unpublish complimentary videos (waits for backend Tasks 18–25).",
+    description:
+      "Publish and unpublish complimentary videos (waits for backend Tasks 18–25).",
     group: "Media & Premieres",
     path: "/free-videos",
     route: "/free-videos",
@@ -171,7 +177,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "billing-plans",
     key: "billing-plans",
     label: "Subscription Plans",
-    description: "Owner plan and INR pricing management (waits for backend Tasks 26–33).",
+    description:
+      "Owner plan and INR pricing management (waits for backend Tasks 26–33).",
     group: "Billing",
     path: "/billing/plans",
     route: "/billing/plans",
@@ -184,7 +191,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "billing-promos",
     key: "billing-promos",
     label: "Promo Codes",
-    description: "Owner promo campaigns and usage figures (waits for backend Tasks 26–33).",
+    description:
+      "Owner promo campaigns and usage figures (waits for backend Tasks 26–33).",
     group: "Billing",
     path: "/billing/promos",
     route: "/billing/promos",
@@ -197,7 +205,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "billing-payments",
     key: "billing-payments",
     label: "Payments Ledger",
-    description: "Verified Paytm transactions and GST invoices (waits for backend Tasks 26–33).",
+    description:
+      "Verified Paytm transactions and GST invoices (waits for backend Tasks 26–33).",
     group: "Billing",
     path: "/billing/payments",
     route: "/billing/payments",
@@ -210,7 +219,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "billing-refunds",
     key: "billing-refunds",
     label: "Refund Requests",
-    description: "Review and decide student refund requests (waits for backend Tasks 26–33).",
+    description:
+      "Review and decide student refund requests (waits for backend Tasks 26–33).",
     group: "Billing",
     path: "/billing/refunds",
     route: "/billing/refunds",
@@ -223,7 +233,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "announcements",
     key: "announcements",
     label: "Announcements",
-    description: "Send or schedule IST announcements (waits for backend Tasks 34–40).",
+    description:
+      "Send or schedule IST announcements (waits for backend Tasks 34–40).",
     group: "Operations",
     path: "/notifications/announcements",
     route: "/notifications/announcements",
@@ -236,7 +247,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "system",
     key: "system",
     label: "System Controls",
-    description: "App updates, maintenance mode, and downtime logs (waits for backend Tasks 34–40).",
+    description:
+      "App updates, maintenance mode, and downtime logs (waits for backend Tasks 34–40).",
     group: "Operations",
     path: "/system",
     route: "/system",
@@ -275,7 +287,8 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "reports",
     key: "reports",
     label: "Reports & Exports",
-    description: "Metrics dashboard and exports (waits for backend Tasks 41–45).",
+    description:
+      "Metrics dashboard and exports (waits for backend Tasks 41–45).",
     group: "Engagement",
     path: "/reports",
     route: "/reports",

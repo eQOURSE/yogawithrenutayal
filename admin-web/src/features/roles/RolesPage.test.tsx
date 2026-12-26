@@ -16,7 +16,11 @@ import type { FirebaseAuthAdapter } from "@/core/auth/firebaseAuth";
 
 const PERMISSIONS = [
   { key: "roles.manage", group: "Account Admin", description: "Manage roles" },
-  { key: "content.manage", group: "Content", description: "Manage FAQs and policies" },
+  {
+    key: "content.manage",
+    group: "Content",
+    description: "Manage FAQs and policies",
+  },
 ];
 
 const ROLES = [
@@ -59,14 +63,24 @@ describe("RolesPage (FR-109)", () => {
     });
 
     const store = createSessionStore(async () => ({
-      staff: { id: "s1", displayName: "Ananya", isSuperAdmin: false, isOwner: true },
+      staff: {
+        id: "s1",
+        displayName: "Ananya",
+        isSuperAdmin: false,
+        isOwner: true,
+      },
       csrfToken: "csrf-1",
       permissions: ["roles.manage"],
-      session: { idleExpiresAt: "2026-12-16T18:00:00.000Z", absoluteExpiresAt: "2026-12-17T00:00:00.000Z" },
+      session: {
+        idleExpiresAt: "2026-12-16T18:00:00.000Z",
+        absoluteExpiresAt: "2026-12-17T00:00:00.000Z",
+      },
     }));
     await store.refresh();
     const api = new ApiClient(store, fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     render(
       <QueryClientProvider client={qc}>

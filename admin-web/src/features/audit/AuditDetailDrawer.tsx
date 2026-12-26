@@ -23,9 +23,18 @@ export function AuditDetailDrawer({
     >
       {event && (
         <>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              flexWrap: "wrap",
+            }}
+          >
             <StatusBadge tone="mint">{event.id}</StatusBadge>
-            <StatusBadge tone="neutral">Read-only · Seq #{event.seq}</StatusBadge>
+            <StatusBadge tone="neutral">
+              Read-only · Seq #{event.seq}
+            </StatusBadge>
           </div>
 
           <Card variant="surface">
@@ -99,7 +108,13 @@ export function AuditDetailDrawer({
             <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8 }}>
               Integrity Chain
             </div>
-            <div style={{ fontSize: 12, color: "var(--text-secondary)", wordBreak: "break-all" }}>
+            <div
+              style={{
+                fontSize: 12,
+                color: "var(--text-secondary)",
+                wordBreak: "break-all",
+              }}
+            >
               <div>
                 <strong>Hash:</strong> <code>{event.hash}</code>
               </div>

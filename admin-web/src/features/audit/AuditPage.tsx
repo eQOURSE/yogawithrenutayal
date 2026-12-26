@@ -124,7 +124,7 @@ export function AuditPage({ api }: { readonly api: ApiClient }) {
         subtitle="Immutable record of sensitive administrative actions. All date filters and timestamps use IST (+05:30)."
       />
 
-      <Card variant="surface" className="" >
+      <Card variant="surface" className="">
         <form onSubmit={applyFilters}>
           <div
             style={{
@@ -257,7 +257,13 @@ export function AuditPage({ api }: { readonly api: ApiClient }) {
             </div>
 
             {auditQuery.hasNextPage && (
-              <div style={{ marginTop: 16, display: "flex", justifyContent: "center" }}>
+              <div
+                style={{
+                  marginTop: 16,
+                  display: "flex",
+                  justifyContent: "center",
+                }}
+              >
                 <Button
                   variant="secondary"
                   loading={auditQuery.isFetchingNextPage}

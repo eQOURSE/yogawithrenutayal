@@ -138,9 +138,7 @@ export function AppShell({
           <div className={styles.topBarContext}>{breadcrumb}</div>
 
           <div className={styles.topBarRight}>
-            {!isOnline && (
-              <StatusBadge tone="warning">Offline</StatusBadge>
-            )}
+            {!isOnline && <StatusBadge tone="warning">Offline</StatusBadge>}
             <span className={styles.istPill} title="Indian Standard Time">
               <ClockIcon size={14} />
               <span>{formatIst(clock.now())}</span>

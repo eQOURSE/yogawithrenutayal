@@ -99,7 +99,10 @@ export function InviteStaffModal({
         style={{ display: "flex", flexDirection: "column", gap: 16 }}
       >
         {(localError || serverError) && (
-          <div className={`${uiStyles.alertBanner} ${uiStyles.alertError}`} role="alert">
+          <div
+            className={`${uiStyles.alertBanner} ${uiStyles.alertError}`}
+            role="alert"
+          >
             {localError ?? serverError}
           </div>
         )}

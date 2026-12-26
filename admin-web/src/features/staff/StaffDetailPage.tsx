@@ -136,10 +136,14 @@ function StaffDetailEditor({
             )}
             {canToggleStatus && (
               <Button
-                variant={staff.status === "active" ? "destructive" : "secondary"}
+                variant={
+                  staff.status === "active" ? "destructive" : "secondary"
+                }
                 onClick={() => setConfirmToggleOpen(true)}
               >
-                {staff.status === "active" ? "Disable Account" : "Enable Account"}
+                {staff.status === "active"
+                  ? "Disable Account"
+                  : "Enable Account"}
               </Button>
             )}
           </div>

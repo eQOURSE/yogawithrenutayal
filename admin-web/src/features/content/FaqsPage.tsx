@@ -155,7 +155,9 @@ export function FaqsPage({ api }: { readonly api: ApiClient }) {
     if (result.status === "error") {
       if (result.error.code === "CATEGORY_NOT_FOUND") {
         setCategoryError(result.error.userMessage);
-        void queryClient.invalidateQueries({ queryKey: contentKeys.faqCategories });
+        void queryClient.invalidateQueries({
+          queryKey: contentKeys.faqCategories,
+        });
         return;
       }
       if (result.error.code === "INVALID_STATE") {
@@ -332,11 +334,21 @@ export function FaqsPage({ api }: { readonly api: ApiClient }) {
                 disabled={isArchived}
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}
-                style={{ minHeight: 280, fontFamily: "var(--font-mono)", fontSize: 13 }}
+                style={{
+                  minHeight: 280,
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 13,
+                }}
                 helper="Supports headings, bold, italic, lists, blockquotes, and http/https/mailto links."
               />
               {!isArchived && (
-                <div style={{ marginTop: 14, display: "flex", justifyContent: "flex-end" }}>
+                <div
+                  style={{
+                    marginTop: 14,
+                    display: "flex",
+                    justifyContent: "flex-end",
+                  }}
+                >
                   <Button type="submit" variant="primary" loading={isPending}>
                     Save FAQ
                   </Button>

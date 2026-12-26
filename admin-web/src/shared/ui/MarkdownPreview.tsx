@@ -19,7 +19,8 @@ function isSafeHref(rawUrl: string): boolean {
 
 function renderInline(text: string): ReactNode[] {
   const tokens: ReactNode[] = [];
-  const pattern = /(\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|\*([^*]+)\*)/g;
+  const pattern =
+    /(\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|\*([^*]+)\*)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let keyIdx = 0;
@@ -38,7 +39,10 @@ function renderInline(text: string): ReactNode[] {
             href={href.trim()}
             target="_blank"
             rel="noopener noreferrer"
-            style={{ color: "var(--brand-primary)", textDecoration: "underline" }}
+            style={{
+              color: "var(--brand-primary)",
+              textDecoration: "underline",
+            }}
           >
             {label}
           </a>,
@@ -92,7 +96,10 @@ export function MarkdownPreview({ markdown }: { readonly markdown: string }) {
 
     if (trimmed.startsWith("### ")) {
       blocks.push(
-        <h3 key={`h3-${blockKey++}`} style={{ fontSize: 18, margin: "16px 0 8px" }}>
+        <h3
+          key={`h3-${blockKey++}`}
+          style={{ fontSize: 18, margin: "16px 0 8px" }}
+        >
           {renderInline(trimmed.slice(4))}
         </h3>,
       );
@@ -102,7 +109,10 @@ export function MarkdownPreview({ markdown }: { readonly markdown: string }) {
 
     if (trimmed.startsWith("## ")) {
       blocks.push(
-        <h2 key={`h2-${blockKey++}`} style={{ fontSize: 22, margin: "20px 0 8px" }}>
+        <h2
+          key={`h2-${blockKey++}`}
+          style={{ fontSize: 22, margin: "20px 0 8px" }}
+        >
           {renderInline(trimmed.slice(3))}
         </h2>,
       );
@@ -112,7 +122,10 @@ export function MarkdownPreview({ markdown }: { readonly markdown: string }) {
 
     if (trimmed.startsWith("# ")) {
       blocks.push(
-        <h1 key={`h1-${blockKey++}`} style={{ fontSize: 26, margin: "20px 0 10px" }}>
+        <h1
+          key={`h1-${blockKey++}`}
+          style={{ fontSize: 26, margin: "20px 0 10px" }}
+        >
           {renderInline(trimmed.slice(2))}
         </h1>,
       );
@@ -125,11 +138,16 @@ export function MarkdownPreview({ markdown }: { readonly markdown: string }) {
       while (i < lines.length) {
         const cur = (lines[i] ?? "").trim();
         if (!cur.startsWith("- ") && !cur.startsWith("* ")) break;
-        items.push(<li key={`li-${blockKey++}`}>{renderInline(cur.slice(2))}</li>);
+        items.push(
+          <li key={`li-${blockKey++}`}>{renderInline(cur.slice(2))}</li>,
+        );
         i += 1;
       }
       blocks.push(
-        <ul key={`ul-${blockKey++}`} style={{ margin: "8px 0 12px", paddingLeft: 22 }}>
+        <ul
+          key={`ul-${blockKey++}`}
+          style={{ margin: "8px 0 12px", paddingLeft: 22 }}
+        >
           {items}
         </ul>,
       );
@@ -156,7 +174,10 @@ export function MarkdownPreview({ markdown }: { readonly markdown: string }) {
     }
 
     blocks.push(
-      <p key={`p-${blockKey++}`} style={{ margin: "0 0 12px", lineHeight: 1.65 }}>
+      <p
+        key={`p-${blockKey++}`}
+        style={{ margin: "0 0 12px", lineHeight: 1.65 }}
+      >
         {renderInline(trimmed)}
       </p>,
     );
@@ -168,7 +189,9 @@ export function MarkdownPreview({ markdown }: { readonly markdown: string }) {
       {blocks.length > 0 ? (
         blocks
       ) : (
-        <span style={{ color: "var(--text-muted)" }}>Nothing to preview yet.</span>
+        <span style={{ color: "var(--text-muted)" }}>
+          Nothing to preview yet.
+        </span>
       )}
     </div>
   );

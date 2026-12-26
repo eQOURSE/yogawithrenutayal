@@ -33,11 +33,15 @@ describe("AuditPage (FR-115–FR-118)", () => {
     const user = userEvent.setup();
     const fetchSpy = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(new Response(JSON.stringify(AUDIT_RESPONSE), { status: 200 }));
+      .mockResolvedValue(
+        new Response(JSON.stringify(AUDIT_RESPONSE), { status: 200 }),
+      );
 
     const store = createSessionStore(async () => null);
     const api = new ApiClient(store, fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     render(
       <MemoryRouter initialEntries={["/audit"]}>

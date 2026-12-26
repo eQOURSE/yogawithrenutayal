@@ -11,7 +11,9 @@ export function ForbiddenPage() {
         <LockIcon size={24} />
       </div>
       <StatusBadge tone="error">403 · Access Denied</StatusBadge>
-      <h1 style={{ fontSize: 26 }}>You don't have permission to view this page</h1>
+      <h1 style={{ fontSize: 26 }}>
+        You don't have permission to view this page
+      </h1>
       <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 14 }}>
         Your current role does not include access to this module or resource. If
         you believe this is an error, ask the Owner to review your role

@@ -62,7 +62,9 @@ describe("AppShellRouter (FR-110, FR-114, FR-116)", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/Unable to start Admin Panel/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Unable to start Admin Panel/i),
+    ).toBeInTheDocument();
     expect(screen.getByText("VITE_FIREBASE_API_KEY")).toBeInTheDocument();
   });
 
