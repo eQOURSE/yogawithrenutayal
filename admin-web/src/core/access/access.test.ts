@@ -160,7 +160,7 @@ describe("ModuleRegistry & guards (FR-109, FR-114, FR-116, Property 3)", () => {
 
     expect(
       guardRoute(limitedSession, studentsEntry, "/students", APP_ORIGIN),
-    ).toEqual({ type: "notFound" });
+    ).toEqual({ type: "forbidden" });
 
     expect(isModuleAvailable(rolesEntry)).toBe(true);
     expect(guardRoute(limitedSession, null, "/roles", APP_ORIGIN)).toEqual({

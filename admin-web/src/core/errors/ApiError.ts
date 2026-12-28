@@ -21,6 +21,8 @@ export type ErrorCode =
   | "ROLE_NOT_FOUND"
   | "CATEGORY_NAME_TAKEN"
   | "CATEGORY_NOT_FOUND"
+  | "NOT_FOUND"
+  | "VALIDATION_FAILED"
   | "INVALID_STATE"
   | "POLICY_DRAFT_EXISTS"
   | "NETWORK_ERROR"
@@ -45,7 +47,9 @@ export const ERROR_USER_MESSAGES = {
   ROLE_NOT_FOUND: "The selected role no longer exists.",
   CATEGORY_NAME_TAKEN: "A category with this name already exists.",
   CATEGORY_NOT_FOUND: "The selected category no longer exists.",
-  INVALID_STATE: "This FAQ changed. The latest version has been loaded.",
+  NOT_FOUND: "This record no longer exists.",
+  VALIDATION_FAILED: "Some details aren't valid. Check the form and try again.",
+  INVALID_STATE: "This record changed. The latest version has been loaded.",
   POLICY_DRAFT_EXISTS: "A draft already exists.",
   NETWORK_ERROR:
     "The service cannot be reached. Check your connection and try again.",

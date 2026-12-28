@@ -169,7 +169,7 @@ describe("AppShellRouter (FR-110, FR-114, FR-116)", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText(/404 · Page Not Found/i)).toBeInTheDocument(),
+      expect(screen.getByText(/403 · Access Denied/i)).toBeInTheDocument(),
     );
   });
 

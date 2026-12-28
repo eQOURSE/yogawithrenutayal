@@ -4,24 +4,127 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiClient } from "@/core/network/apiClient";
-import { createSessionStore, type SessionStore } from "@/core/auth/sessionStore";
+import {
+  createSessionStore,
+  type SessionStore,
+} from "@/core/auth/sessionStore";
 import { SensitiveActionProvider } from "@/core/auth/useSensitiveAction";
 import type { FirebaseAuthAdapter } from "@/core/auth/firebaseAuth";
 import { MockClock } from "@/core/clock";
 import { ToastProvider } from "@/shared/ui/Primitives";
 import { StudentDetailPage, StudentsListPage } from "./StudentsPage";
+import { StudentActionModal } from "./StudentActionModal";
 
-const ACTIVE = { id: "stu-1", fullName: "Renu Sharma", phoneNumber: "+919820451209", status: "active", createdAt: "2026-12-01T00:00:00.000Z", lastSignInAt: "2026-12-16T00:00:00.000Z" } as const;
-const DETAIL = { ...ACTIVE, email: "renu@example.test", dateOfBirth: "1990-01-02", gender: "female", statusReason: "Initial", statusChangedAt: "2026-12-01T00:00:00.000Z", statusChangedBy: "staff-1", subscriptionNote: "Kept active", acceptances: [{ type: "privacy", version: 2, acceptedAt: "2026-12-01T00:00:00.000Z", source: "mobile" }] } as const;
+const ACTIVE = {
+  id: "stu-1",
+  fullName: "Renu Sharma",
+  phoneNumber: "+919820451209",
+  status: "active",
+  createdAt: "2026-12-01T00:00:00.000Z",
+  lastSignInAt: "2026-12-16T00:00:00.000Z",
+} as const;
+const DETAIL = {
+  ...ACTIVE,
+  email: "renu@example.test",
+  dateOfBirth: "1990-01-02",
+  gender: "female",
+  statusReason: "Initial",
+  statusChangedAt: "2026-12-01T00:00:00.000Z",
+  statusChangedBy: "staff-1",
+  subscriptionNote: "Kept active",
+  acceptances: [
+    {
+      type: "privacy",
+      version: 2,
+      acceptedAt: "2026-12-01T00:00:00.000Z",
+      source: "mobile",
+    },
+  ],
+} as const;
 
-function auth(): FirebaseAuthAdapter { return { signInWithEmail: vi.fn(), startPhoneSignIn: vi.fn(), confirmCode: vi.fn(), sendPasswordReset: vi.fn(), getFreshIdToken: vi.fn().mockResolvedValue("reauth-token"), getAuthTime: vi.fn().mockResolvedValue(Math.floor(Date.now() / 1000)), currentUid: vi.fn().mockReturnValue("uid"), lastSignInMethod: vi.fn().mockReturnValue("password"), reauthenticate: vi.fn(), signOut: vi.fn() }; }
-function store(permissions: string[] = ["students.read", "students.suspend"], superAdmin = true): SessionStore { return createSessionStore(async () => ({ staff: { id: "staff-1", displayName: "Owner", isSuperAdmin: superAdmin, isOwner: superAdmin }, csrfToken: "csrf", permissions, session: { idleExpiresAt: "2027-01-01T00:00:00.000Z", absoluteExpiresAt: "2027-01-01T00:00:00.000Z" } })); }
-function renderWith(page: React.ReactNode, session = store(), fetchSpy = vi.fn<typeof fetch>()) { const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } }); return render(<MemoryRouter initialEntries={["/students"]}><QueryClientProvider client={qc}><ToastProvider><SensitiveActionProvider clock={new MockClock(new Date("2026-12-17T00:00:00Z"))} auth={auth()}>{page}</SensitiveActionProvider></ToastProvider></QueryClientProvider></MemoryRouter>); }
+function auth(): FirebaseAuthAdapter {
+  return {
+    signInWithEmail: vi.fn(),
+    startPhoneSignIn: vi.fn(),
+    confirmCode: vi.fn(),
+    sendPasswordReset: vi.fn(),
+    getFreshIdToken: vi.fn().mockResolvedValue("reauth-token"),
+    getAuthTime: vi.fn().mockResolvedValue(Math.floor(Date.now() / 1000)),
+    currentUid: vi.fn().mockReturnValue("uid"),
+    lastSignInMethod: vi.fn().mockReturnValue("password"),
+    reauthenticate: vi.fn(),
+    signOut: vi.fn(),
+  };
+}
+function store(
+  permissions: string[] = ["students.read", "students.suspend"],
+  superAdmin = true,
+): SessionStore {
+  return createSessionStore(async () => ({
+    staff: {
+      id: "staff-1",
+      displayName: "Owner",
+      isSuperAdmin: superAdmin,
+      isOwner: superAdmin,
+    },
+    csrfToken: "csrf",
+    permissions,
+    session: {
+      idleExpiresAt: "2027-01-01T00:00:00.000Z",
+      absoluteExpiresAt: "2027-01-01T00:00:00.000Z",
+    },
+  }));
+}
+function renderWith(page: React.ReactNode) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <MemoryRouter initialEntries={["/students"]}>
+      <QueryClientProvider client={qc}>
+        <ToastProvider>
+          <SensitiveActionProvider
+            clock={new MockClock(new Date("2026-12-17T00:00:00Z"))}
+            auth={auth()}
+          >
+            {page}
+          </SensitiveActionProvider>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
 
 describe("Students pages (FR-112, FR-113, FR-115, FR-007, FR-011)", () => {
   it("FR-112 list builds filters, masks phones, handles purged rows and load more", async () => {
     const user = userEvent.setup();
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(JSON.stringify({ items: [ACTIVE, { id: "stu-2", status: "purged", createdAt: ACTIVE.createdAt }], nextCursor: "next" }), { status: 200 })).mockResolvedValueOnce(new Response(JSON.stringify({ items: [{ ...ACTIVE, id: "stu-3", fullName: "Second Student", phoneNumber: "+919999999999" }] }), { status: 200 }));
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              ACTIVE,
+              { id: "stu-2", status: "purged", createdAt: ACTIVE.createdAt },
+            ],
+            nextCursor: "next",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                ...ACTIVE,
+                id: "stu-3",
+                fullName: "Second Student",
+                phoneNumber: "+919999999999",
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
     renderWith(<StudentsListPage api={new ApiClient(store(), fetchSpy)} />);
     expect(await screen.findByText("Renu Sharma")).toBeInTheDocument();
     expect(screen.getByText("••••••1209")).toBeInTheDocument();
@@ -29,46 +132,281 @@ describe("Students pages (FR-112, FR-113, FR-115, FR-007, FR-011)", () => {
     await user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("Second Student")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Search by name"), "Re");
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining("q=Re"), expect.anything()), { timeout: 1000 });
+    await waitFor(
+      () =>
+        expect(fetchSpy).toHaveBeenCalledWith(
+          expect.stringContaining("q=Re"),
+          expect.anything(),
+        ),
+      { timeout: 1000 },
+    );
   });
 
   it("FR-112 blocks an invalid phone before any request and preserves URL filters", async () => {
     const user = userEvent.setup();
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }));
-    render(<MemoryRouter initialEntries={["/students?q=Re&status=active"]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><StudentsListPage api={new ApiClient(store(), fetchSpy)} /></QueryClientProvider></MemoryRouter>);
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ items: [] }), { status: 200 }),
+      );
+    render(
+      <MemoryRouter initialEntries={["/students?q=Re&status=active"]}>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <StudentsListPage api={new ApiClient(store(), fetchSpy)} />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
     await screen.findByText("No students match these filters.");
     await user.type(screen.getByLabelText("Phone"), "123");
-    expect(await screen.findByRole("alert")).toHaveTextContent(/valid international/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /valid international/i,
+    );
   });
 
   it("FR-112 and FR-011 render each detail state and policy acceptances", async () => {
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(DETAIL), { status: 200 }));
-    render(<MemoryRouter initialEntries={["/students/stu-1"]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SensitiveActionProvider clock={new MockClock(new Date())} auth={auth()}><Routes><Route path="/students/:id" element={<StudentDetailPage api={new ApiClient(store(), fetchSpy)} session={store()} />} /></Routes></SensitiveActionProvider></QueryClientProvider></MemoryRouter>);
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify(DETAIL), { status: 200 }));
+    render(
+      <MemoryRouter initialEntries={["/students/stu-1"]}>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <SensitiveActionProvider
+            clock={new MockClock(new Date())}
+            auth={auth()}
+          >
+            <Routes>
+              <Route
+                path="/students/:id"
+                element={
+                  <StudentDetailPage
+                    api={new ApiClient(store(), fetchSpy)}
+                    session={store()}
+                  />
+                }
+              />
+            </Routes>
+          </SensitiveActionProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
     expect(await screen.findByText("Policy acceptances")).toBeInTheDocument();
     expect(screen.getByText("renu@example.test")).toBeInTheDocument();
   });
 
   it("FR-112 action matrix shows only permitted actions and validates reason", async () => {
     const user = userEvent.setup();
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(DETAIL), { status: 200 }));
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify(DETAIL), { status: 200 }));
     const session = store(["students.read", "students.suspend"], true);
     await session.refresh();
-    render(<MemoryRouter initialEntries={["/students/stu-1"]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ToastProvider><SensitiveActionProvider clock={new MockClock(new Date())} auth={auth()}><Routes><Route path="/students/:id" element={<StudentDetailPage api={new ApiClient(session, fetchSpy)} session={session} />} /></Routes></SensitiveActionProvider></ToastProvider></QueryClientProvider></MemoryRouter>);
+    render(
+      <MemoryRouter initialEntries={["/students/stu-1"]}>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <ToastProvider>
+            <SensitiveActionProvider
+              clock={new MockClock(new Date())}
+              auth={auth()}
+            >
+              <Routes>
+                <Route
+                  path="/students/:id"
+                  element={
+                    <StudentDetailPage
+                      api={new ApiClient(session, fetchSpy)}
+                      session={session}
+                    />
+                  }
+                />
+              </Routes>
+            </SensitiveActionProvider>
+          </ToastProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
     await screen.findByText("Account actions");
     await user.click(screen.getByRole("button", { name: "Suspend" }));
     await user.click(screen.getByRole("button", { name: "Suspend student" }));
     expect(screen.getByRole("alert")).toHaveTextContent(/between 5 and 500/i);
-    await user.type(screen.getByLabelText("Reason"), "Student requested a break");
+    await user.type(
+      screen.getByLabelText("Reason"),
+      "Student requested a break",
+    );
     await user.click(screen.getByRole("button", { name: "Suspend student" }));
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith("/v1/admin/students/stu-1/suspend", expect.objectContaining({ method: "POST", headers: expect.objectContaining({ "X-Reauth-Token": "reauth-token" }) })));
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/v1/admin/students/stu-1/suspend",
+        expect.objectContaining({
+          method: "POST",
+          headers: expect.objectContaining({
+            "X-Reauth-Token": "reauth-token",
+          }),
+        }),
+      ),
+    );
   });
 
   it("FR-112 pending and purged accounts have no actions and show deletion text", async () => {
-    const pending = { ...DETAIL, status: "pending_deletion", acceptances: undefined };
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(pending), { status: 200 }));
+    const pending = {
+      ...DETAIL,
+      status: "pending_deletion",
+      acceptances: undefined,
+    };
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify(pending), { status: 200 }),
+      );
     const session = store(["students.read", "students.suspend"], true);
-    render(<MemoryRouter initialEntries={["/students/stu-1"]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SensitiveActionProvider clock={new MockClock(new Date())} auth={auth()}><Routes><Route path="/students/:id" element={<StudentDetailPage api={new ApiClient(session, fetchSpy)} session={session} />} /></Routes></SensitiveActionProvider></QueryClientProvider></MemoryRouter>);
-    expect(await screen.findByText(/managed by the student's deletion request/i)).toBeInTheDocument();
+    render(
+      <MemoryRouter initialEntries={["/students/stu-1"]}>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <SensitiveActionProvider
+            clock={new MockClock(new Date())}
+            auth={auth()}
+          >
+            <Routes>
+              <Route
+                path="/students/:id"
+                element={
+                  <StudentDetailPage
+                    api={new ApiClient(session, fetchSpy)}
+                    session={session}
+                  />
+                }
+              />
+            </Routes>
+          </SensitiveActionProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByText(/managed by the student's deletion request/i),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Account actions")).toBeNull();
+  });
+
+  it("FR-112 action modal enforces the combined reason limit and warnings", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const onClose = vi.fn();
+    const view = render(
+      <StudentActionModal
+        action="suspend"
+        saving={false}
+        serverError={null}
+        onClose={onClose}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(
+      screen.getByText(/doesn't change the subscription/i),
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Reason"), "valid reason");
+    await user.click(screen.getByLabelText(/Subscription note/i));
+    await user.paste("x".repeat(500));
+    await user.click(screen.getByRole("button", { name: "Suspend student" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/at most 500/i);
+    expect(onSubmit).not.toHaveBeenCalled();
+    view.rerender(
+      <StudentActionModal
+        action="block"
+        saving={false}
+        serverError={null}
+        onClose={onClose}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.getByText(/only the Super Admin/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("FR-112 hides unblock from non-Super Admins and handles not found detail", async () => {
+    const session = store(["students.read", "students.suspend"], false);
+    await session.refresh();
+    const blocked = { ...DETAIL, status: "blocked", acceptances: undefined };
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify(blocked), { status: 200 }),
+      );
+    render(
+      <MemoryRouter initialEntries={["/students/stu-1"]}>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <SensitiveActionProvider
+            clock={new MockClock(new Date())}
+            auth={auth()}
+          >
+            <Routes>
+              <Route
+                path="/students/:id"
+                element={
+                  <StudentDetailPage
+                    api={new ApiClient(session, fetchSpy)}
+                    session={session}
+                  />
+                }
+              />
+            </Routes>
+          </SensitiveActionProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("blocked")).toBeInTheDocument();
+    expect(screen.queryByText("Account actions")).toBeNull();
+
+    const notFound = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: "NOT_FOUND" } }), {
+        status: 404,
+      }),
+    );
+    render(
+      <MemoryRouter initialEntries={["/students/missing"]}>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <SensitiveActionProvider
+            clock={new MockClock(new Date())}
+            auth={auth()}
+          >
+            <Routes>
+              <Route
+                path="/students/:id"
+                element={
+                  <StudentDetailPage
+                    api={new ApiClient(session, notFound)}
+                    session={session}
+                  />
+                }
+              />
+            </Routes>
+          </SensitiveActionProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Student not found")).toBeInTheDocument();
   });
 });

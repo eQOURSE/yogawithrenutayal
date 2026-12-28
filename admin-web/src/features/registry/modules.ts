@@ -121,15 +121,14 @@ export const MODULES: readonly ModuleRegistryEntry[] = [
     id: "students",
     key: "students",
     label: "Students",
-    description:
-      "Search students and manage account suspensions (waits for backend Tasks 13–16).",
+    description: "Search students, and suspend, block or unblock accounts.",
     group: "Students",
     path: "/students",
     route: "/students",
     requires: { permission: "students.read" },
-    available: false,
+    available: true,
     phase: 1,
-    frIds: ["FR-003", "FR-007", "FR-011", "FR-112", "FR-113"],
+    frIds: ["FR-112", "FR-113", "FR-007", "FR-011"],
   },
   {
     id: "media-videos",
