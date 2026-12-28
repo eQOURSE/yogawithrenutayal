@@ -58,7 +58,7 @@ describe("formatIST", () => {
   });
 
   // BUG: formatIST throws RangeError for an invalid Date instead of returning a safe value.
-  it.skip("returns Invalid date for malformed input", () => {
+  it("returns Invalid date for malformed input", () => {
     expect(formatIST(new Date("invalid"))).toBe("Invalid date");
   });
 
