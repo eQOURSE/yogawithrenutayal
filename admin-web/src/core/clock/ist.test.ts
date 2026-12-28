@@ -57,7 +57,6 @@ describe("formatIST", () => {
     expect(formatted).toContain("T05:30:00");
   });
 
-  // BUG: formatIST throws RangeError for an invalid Date instead of returning a safe value.
   it("returns Invalid date for malformed input", () => {
     expect(formatIST(new Date("invalid"))).toBe("Invalid date");
   });
