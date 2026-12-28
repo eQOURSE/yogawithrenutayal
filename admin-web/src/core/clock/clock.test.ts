@@ -31,6 +31,8 @@ describe("SystemClock", () => {
     const d3 = new Date(2026, 0, 16, 9, 0);
     expect(clock.isSameDay(d1, d2)).toBe(true);
     expect(clock.isSameDay(d1, d3)).toBe(false);
+    expect(clock.isSameDay(d1, new Date(2027, 0, 15, 10, 30))).toBe(false);
+    expect(clock.isSameDay(d1, new Date(2026, 1, 15, 10, 30))).toBe(false);
   });
 });
 

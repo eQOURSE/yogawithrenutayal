@@ -174,7 +174,10 @@ describe("Firebase auth adapter (FR-110)", () => {
         email: "staff@example.test",
         password: "password-for-test",
       }),
-    ).resolves.toEqual({ uid: "current-staff", idToken: "reauth-password-token" });
+    ).resolves.toEqual({
+      uid: "current-staff",
+      idToken: "reauth-password-token",
+    });
     expect(firebaseMocks.EmailAuthProvider.credential).toHaveBeenCalledWith(
       "staff@example.test",
       "password-for-test",
@@ -183,7 +186,9 @@ describe("Firebase auth adapter (FR-110)", () => {
     await adapter.sendPasswordReset("staff@example.test");
     expect(firebaseMocks.sendPasswordResetEmail).toHaveBeenCalled();
     await adapter.signOut();
-    expect(firebaseMocks.firebaseSignOut).toHaveBeenCalledWith(firebaseMocks.auth);
+    expect(firebaseMocks.firebaseSignOut).toHaveBeenCalledWith(
+      firebaseMocks.auth,
+    );
     expect(adapter.lastSignInMethod()).toBeNull();
   });
 
@@ -228,5 +233,67 @@ describe("Firebase auth adapter (FR-110)", () => {
       adapter.signInWithEmail("staff@example.test", "password-for-test"),
     ).rejects.toBe(firebaseError);
     expect(firebaseError.message).toBe("firebase failure test-id-token");
+  });
+
+  it("FR-110 handles emulator reuse, invalid auth times, verifier failures and missing phone challenges", async () => {
+    resetAuth();
+    firebaseMocks.connectAuthEmulator.mockImplementationOnce(() => {
+      throw new Error("already connected");
+    });
+    firebaseMocks.auth.currentUser = {
+      ...user("staff-1"),
+      getIdTokenResult: vi.fn().mockResolvedValue({ authTime: "not-a-date" }),
+    };
+    const adapter = createFirebaseAuthAdapter({
+      ...config,
+      firebaseAuthEmulatorUrl: "http://127.0.0.1:9099",
+    });
+    await expect(adapter.getAuthTime()).resolves.toBeNull();
+    await expect(
+      adapter.reauthenticate({
+        method: "phone",
+        challenge: { challengeId: "missing" },
+        code: "123456",
+      }),
+    ).rejects.toThrow("PHONE_CHALLENGE_EXPIRED");
+
+    firebaseMocks.signInWithPhoneNumber.mockRejectedValue(
+      new Error("sms failure"),
+    );
+    await expect(
+      adapter.startPhoneSignIn("+910000000001", document.createElement("div")),
+    ).rejects.toThrow("sms failure");
+  });
+
+  it("FR-110 supports password and phone re-authentication when no Firebase user is active", async () => {
+    resetAuth();
+    const passwordUser = user("staff-password", "password-token");
+    firebaseMocks.signInWithEmailAndPassword.mockResolvedValue({
+      user: passwordUser,
+    });
+    const adapter = createFirebaseAuthAdapter(config);
+    await expect(
+      adapter.reauthenticate({
+        method: "password",
+        email: "staff@example.test",
+        password: "password-for-test",
+      }),
+    ).resolves.toEqual({ uid: "staff-password", idToken: "password-token" });
+
+    const confirmation = {
+      verificationId: "verification-id",
+      confirm: vi
+        .fn()
+        .mockResolvedValue({ user: user("staff-phone", "phone-token") }),
+    };
+    firebaseMocks.signInWithPhoneNumber.mockResolvedValue(confirmation);
+    const challenge = await adapter.startPhoneSignIn(
+      "+910000000001",
+      document.createElement("div"),
+    );
+    firebaseMocks.auth.currentUser = null;
+    await expect(
+      adapter.reauthenticate({ method: "phone", challenge, code: "123456" }),
+    ).resolves.toEqual({ uid: "staff-phone", idToken: "phone-token" });
   });
 });

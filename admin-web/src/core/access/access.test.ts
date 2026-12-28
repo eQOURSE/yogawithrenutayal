@@ -7,7 +7,13 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { resolveReturnTo } from "./returnTo";
-import { meetsRequirement, visibleModules, guardRoute } from "./guards";
+import {
+  isModuleAvailable,
+  meetsRequirement,
+  visibleModules,
+  guardRoute,
+} from "./guards";
+import { filterKnownPermissions, isPermissionKey } from "./permissions";
 import { MODULES } from "@/features/registry/modules";
 import type { SessionState } from "@/core/auth/sessionStore";
 
@@ -37,6 +43,11 @@ describe("resolveReturnTo (FR-110, Property 2)", () => {
   });
 
   it("FR-110 rejects evil URLs and falls back to /", () => {
+    expect(resolveReturnTo(null, APP_ORIGIN)).toBe("/");
+    expect(resolveReturnTo(undefined, APP_ORIGIN)).toBe("/");
+    expect(resolveReturnTo(" /audit ", APP_ORIGIN)).toBe("/audit");
+    expect(resolveReturnTo("/audit\\x", APP_ORIGIN)).toBe("/");
+    expect(resolveReturnTo("/audit", "ftp://admin.example")).toBe("/");
     expect(resolveReturnTo("https://evil.example/phish", APP_ORIGIN)).toBe("/");
     expect(resolveReturnTo("//evil.example/phish", APP_ORIGIN)).toBe("/");
     expect(resolveReturnTo("javascript:alert(1)", APP_ORIGIN)).toBe("/");
@@ -50,6 +61,38 @@ describe("resolveReturnTo (FR-110, Property 2)", () => {
 });
 
 describe("ModuleRegistry & guards (FR-109, FR-114, FR-116, Property 3)", () => {
+  it("FR-109 accepts only known permission keys and owner-only requirements", () => {
+    expect(isPermissionKey("roles.manage")).toBe(true);
+    expect(isPermissionKey("not-a-permission")).toBe(false);
+    expect(
+      filterKnownPermissions(["roles.manage", "not-a-permission"]),
+    ).toEqual(["roles.manage"]);
+    expect(
+      meetsRequirement(
+        {
+          id: "owner",
+          displayName: "Owner",
+          isSuperAdmin: true,
+          isOwner: true,
+        },
+        [],
+        { owner: true },
+      ),
+    ).toBe(true);
+    expect(
+      meetsRequirement(
+        {
+          id: "staff",
+          displayName: "Staff",
+          isSuperAdmin: false,
+          isOwner: false,
+        },
+        [],
+        { owner: true },
+      ),
+    ).toBe(false);
+  });
+
   it("FR-109 Property 3: visibleModules only returns available and permitted entries", () => {
     const signedIn: SessionState = {
       status: "signedIn",
@@ -118,5 +161,29 @@ describe("ModuleRegistry & guards (FR-109, FR-114, FR-116, Property 3)", () => {
     expect(
       guardRoute(limitedSession, studentsEntry, "/students", APP_ORIGIN),
     ).toEqual({ type: "notFound" });
+
+    expect(isModuleAvailable(rolesEntry)).toBe(true);
+    expect(guardRoute(limitedSession, null, "/roles", APP_ORIGIN)).toEqual({
+      type: "notFound",
+    });
+    expect(
+      guardRoute(
+        { status: "expired", returnTo: "/roles" },
+        rolesEntry,
+        "/roles",
+        APP_ORIGIN,
+      ),
+    ).toEqual({ type: "redirectToSignIn", returnTo: "/roles" });
+    expect(
+      guardRoute(
+        {
+          ...limitedSession,
+          permissions: ["roles.manage"],
+        },
+        rolesEntry,
+        "/roles",
+        APP_ORIGIN,
+      ),
+    ).toEqual({ type: "allow" });
   });
 });

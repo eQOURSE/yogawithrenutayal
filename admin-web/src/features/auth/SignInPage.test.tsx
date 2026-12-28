@@ -31,6 +31,49 @@ function makeAuth(
 }
 
 describe("SignInPage (FR-110, FR-111, CR-001)", () => {
+  it("FR-110 completes phone OTP sign-in and exchanges the identity with the API", async () => {
+    const user = userEvent.setup();
+    const clock = new MockClock(new Date("2026-12-16T10:00:00.000Z"));
+    const exchangeResponse = {
+      staff: {
+        id: "staff-1",
+        displayName: "Test Staff",
+        isSuperAdmin: false,
+        isOwner: false,
+      },
+      csrfToken: "csrf-test",
+      expiresAt: "2026-12-16T18:00:00.000Z",
+    };
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify(exchangeResponse), { status: 200 }),
+      );
+    const store = createSessionStore(async () => null);
+    const api = new ApiClient(store, fetchSpy);
+    const auth = makeAuth();
+    render(
+      <MemoryRouter initialEntries={["/sign-in"]}>
+        <SignInPage auth={auth} api={api} session={store} clock={clock} />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("tab", { name: /Phone OTP/i }));
+    await user.type(screen.getByLabelText(/Phone number/i), "+910000000001");
+    await user.click(screen.getByRole("button", { name: /Send OTP/i }));
+    await user.type(await screen.findByLabelText(/6-digit OTP/i), "123456");
+    await user.click(screen.getByRole("button", { name: /Verify & Sign in/i }));
+    await waitFor(() =>
+      expect(auth.confirmCode).toHaveBeenCalledWith(
+        { challengeId: "c1" },
+        "123456",
+      ),
+    );
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/v1/admin/auth/sessions",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
   it("FR-110 signs in with email/password and displays Retry-After countdown on 429 RATE_LIMITED", async () => {
     const user = userEvent.setup();
     const clock = new MockClock(new Date("2026-12-16T10:00:00.000Z"));
@@ -108,5 +151,28 @@ describe("SignInPage (FR-110, FR-111, CR-001)", () => {
 
     await user.click(screen.getByRole("tab", { name: /Phone OTP/i }));
     expect(screen.getByLabelText(/Phone number/i)).toBeInTheDocument();
+  });
+
+  it("FR-110 validates email, phone and OTP inputs before contacting Firebase", async () => {
+    const user = userEvent.setup();
+    const auth = makeAuth();
+    const api = new ApiClient(createSessionStore(async () => null), vi.fn());
+    render(
+      <MemoryRouter initialEntries={["/sign-in"]}>
+        <SignInPage auth={auth} api={api} session={createSessionStore(async () => null)} clock={new MockClock(new Date("2026-12-16T10:00:00.000Z"))} />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("button", { name: /^Sign in$/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Enter both/i);
+    await user.click(screen.getByRole("tab", { name: /Phone OTP/i }));
+    await user.click(screen.getByRole("button", { name: /Send OTP/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/valid phone/i);
+    await user.type(screen.getByLabelText(/Phone number/i), "+910000000001");
+    await user.click(screen.getByRole("button", { name: /Send OTP/i }));
+    const otp = await screen.findByLabelText(/6-digit OTP/i);
+    await user.type(otp, "12");
+    await user.click(screen.getByRole("button", { name: /Verify & Sign in/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/6-digit/i);
+    expect(auth.confirmCode).not.toHaveBeenCalled();
   });
 });

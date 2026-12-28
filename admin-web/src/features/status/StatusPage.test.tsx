@@ -4,6 +4,7 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { StatusPage } from "./StatusPage";
 import { MockClock } from "@/core/clock";
@@ -70,5 +71,24 @@ describe("StatusPage (SRS §5)", () => {
     expect(
       screen.getByRole("button", { name: /Try again/i }),
     ).toBeInTheDocument();
+  });
+
+  it("refreshes successfully when readiness is temporarily unavailable", async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: "ok", serverTime: "2026-12-16T10:30:00.000Z" }), { status: 200 }))
+      .mockRejectedValueOnce(new Error("ready unavailable"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: "ok", serverTime: "2026-12-16T10:31:00.000Z" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: "ok", checks: { mongo: "up" } }), { status: 200 }));
+    const api = new ApiClient(createSessionStore(async () => null), fetchSpy);
+    render(
+      <MemoryRouter>
+        <StatusPage api={api} clock={new MockClock(new Date("2026-12-16T10:30:00.000Z"))} />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByText(/All core systems operational/i)).toBeInTheDocument());
+    expect(screen.getByText(/Status unavailable/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(4));
   });
 });

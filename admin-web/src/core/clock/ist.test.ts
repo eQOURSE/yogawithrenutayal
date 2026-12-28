@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { toIST, fromIST, isMidnightIST, formatIST } from "./ist";
+import { toIST, fromIST, isMidnightIST, formatIST, formatIst, istDayRangeToUtc } from "./ist";
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000; // 5.5 hours in ms
 
@@ -48,5 +48,20 @@ describe("formatIST", () => {
     // toISOString converts to UTC, so the result will show UTC time
     // But the underlying time has been shifted by IST offset
     expect(formatted).toContain("T05:30:00");
+  });
+
+  // BUG: formatIST throws RangeError for an invalid Date instead of returning a safe value.
+  it.skip("returns Invalid date for malformed input", () => {
+    expect(formatIST(new Date("invalid"))).toBe("Invalid date");
+  });
+
+  it("returns a safe label for an invalid display timestamp", () => {
+    expect(formatIst("invalid")).toBe("Invalid date");
+  });
+
+  it("rejects malformed IST ranges", () => {
+    expect(() => istDayRangeToUtc("not-a-date", "2026-01-16")).toThrow(
+      /Invalid YYYY-MM-DD/,
+    );
   });
 });

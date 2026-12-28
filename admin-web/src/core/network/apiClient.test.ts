@@ -117,4 +117,124 @@ describe("ApiClient (FR-110, FR-111)", () => {
       expect((err as SafeApiError).retryAfter).toBe(102);
     }
   });
+
+  it("FR-110 returns undefined for 204 responses and serializes query values safely", async () => {
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    const store = createSessionStore(async () => null);
+    const client = new ApiClient(store, fetchSpy);
+
+    await expect(
+      client.request({
+        method: "GET",
+        path: "admin/roles",
+        query: { page: 2, active: false, omitted: null, empty: "" },
+      }),
+    ).resolves.toBeUndefined();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/v1/admin/roles?page=2&active=false",
+      expect.objectContaining({ method: "GET" }),
+    );
+  });
+
+  it("FR-111 maps transport failures and unknown server codes to safe errors", async () => {
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockRejectedValue(new Error("private network detail"));
+    const client = new ApiClient(
+      createSessionStore(async () => null),
+      fetchSpy,
+    );
+    await expect(
+      client.request({ method: "GET", path: "/admin/me" }),
+    ).rejects.toMatchObject({
+      code: "NETWORK_ERROR",
+      status: 0,
+    });
+
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ code: "SERVER_PRIVATE_CODE" }), {
+        status: 500,
+      }),
+    );
+    await expect(
+      client.request({ method: "GET", path: "/admin/me" }),
+    ).rejects.toMatchObject({
+      code: "UNKNOWN_ERROR",
+      status: 500,
+    });
+  });
+
+  it("FR-111 refreshes the session and invokes the CSRF callback after CSRF_INVALID", async () => {
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: "CSRF_INVALID" } }), {
+        status: 403,
+        headers: { "X-Request-Id": "123e4567-e89b-42d3-a456-426614174000" },
+      }),
+    );
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    const store = createSessionStore(async () => null);
+    const session = { ...store, refresh };
+    const onCsrfInvalid = vi.fn();
+    const client = new ApiClient(session, fetchSpy, onCsrfInvalid);
+
+    await expect(
+      client.request({ method: "POST", path: "/admin/roles", body: {} }),
+    ).rejects.toMatchObject({
+      code: "CSRF_INVALID",
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(onCsrfInvalid).toHaveBeenCalledOnce();
+  });
+
+  it("FR-111 ignores invalid Retry-After values and preserves a valid response request id", async () => {
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: "RATE_LIMITED" } }), {
+        status: 429,
+        headers: {
+          "Retry-After": "not-a-number",
+          "X-Request-Id": "123e4567-e89b-42d3-a456-426614174000",
+        },
+      }),
+    );
+    const client = new ApiClient(
+      createSessionStore(async () => null),
+      fetchSpy,
+    );
+    await expect(
+      client.request({ method: "GET", path: "/admin/roles" }),
+    ).rejects.toMatchObject({
+      code: "RATE_LIMITED",
+      retryAfter: undefined,
+      requestId: "123e4567-e89b-42d3-a456-426614174000",
+    });
+  });
+
+  it("FR-110 uses a deterministic UUID shape when crypto.randomUUID is unavailable", async () => {
+    vi.stubGlobal("crypto", {});
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    const client = new ApiClient(
+      createSessionStore(async () => null),
+      fetchSpy,
+    );
+    await client.request({ method: "GET", path: "/admin/me" });
+    expect(
+      (fetchSpy.mock.calls[0]?.[1]?.headers as Record<string, string>)[
+        "X-Request-Id"
+      ],
+    ).toBe("00000000-0000-4000-8000-000000000000");
+    vi.unstubAllGlobals();
+  });
+
+  it("FR-110 uses the default fetch transport when no transport is supplied", async () => {
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    const client = new ApiClient(createSessionStore(async () => null));
+    await client.request({ method: "GET", path: "/admin/me" });
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
 });
