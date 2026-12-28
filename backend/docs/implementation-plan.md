@@ -102,7 +102,7 @@ Task 16 is complete. Its exit checks cover OTP-confirmed deletion, the 30-day re
 | 22  | ✅ [Premiere scheduling, fallback rotation, today's premiere, and guarded deletion](tasks/task-22-premiere-scheduling.md)                                                                                  | 013, 015, 022, 023, 096–098, 105, 106, 115 |
 | 23  | Playback sessions, server offset, CloudFront signed cookies, renewal, and progress. Pause playback on devices using an older premiere revision and direct the app to the free YouTube catalogue (Task 25). | 012, 014–021, 025                          |
 | 24  | Revoke playback on device transfer and add the notifier job. Notify devices playing an older premiere revision so they pause playback and the app opens the free YouTube catalogue (Task 25).              | 003, 015                                   |
-| 25  | Free YouTube catalogue                                                                                                                                                                                     | 026–033, 099                               |
+| 25  | ✅ [Free YouTube catalogue](tasks/task-25-free-videos.md)                                                                                                                                                  | 026–033, 099, 107, 115                     |
 
 ### Phase 3: payments (🔒 Phases 1–2)
 

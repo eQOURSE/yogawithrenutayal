@@ -31,6 +31,12 @@ The Phase 0 exit evidence is still pending and is tracked in [phase-0.md](phase-
 | No playable video | Owner approval in chat, 22 December 2026. If neither a scheduled premiere nor a playable fallback video exists, the API returns `PREMIERE_UNAVAILABLE` and the app shows a "today's session isn't available" message. | FR-023 |
 | Device-transfer cutoff | Owner approval in chat, 22 December 2026. Target: immediate. The backend revokes the old device's playback authorisation at the moment of the new sign-in. The app stops playback as soon as it receives or detects revocation. Video already buffered on the old device may play until then, so the observed cutoff is measured in the Phase 0 device tests. | FR-003, FR-015, FR-021 |
 | Free-video controls | Owner approval in chat, 22 December 2026. The YouTube player's seek, playback speed and quality controls meet FR-030 and FR-107. | FR-026–033, FR-107 |
+| Adding a free video | Owner approval in chat, 25 December 2026. The admin pastes a YouTube link and either types the title and description, or fetches them from YouTube and edits them before saving. Fetching uses a YouTube Data API key; manual entry always works. | FR-028, FR-099 |
+| Free-video categories | Owner approval in chat, 25 December 2026. Free videos use the same category list as paid videos. The two video collections stay separate. | FR-028, FR-033 |
+| "Latest first" | Owner approval in chat, 25 December 2026. Order by when the admin added the video to the app. | FR-029 |
+| Removing free videos | Owner approval in chat, 25 December 2026. Admins can unpublish, republish and permanently delete. Deletion is recorded in the audit log. | FR-027, FR-099 |
+| Free-video search | Owner approval in chat, 25 December 2026. Search covers the title and the description. | FR-028 |
+| YouTube video visibility | Owner approval in chat, 25 December 2026. Free videos must be public or unlisted on YouTube so they play in the app. The owner accepts that anyone with the link can watch them outside the app. | FR-026 |
 
 ## Risk note: parental consent
 

@@ -1,4 +1,4 @@
-# Backend handoff: Task 22 complete
+# Backend handoff: Task 25 complete
 
 All backend sources are listed in [README.md](README.md). Read this file, then [implementation-plan.md](implementation-plan.md), then the brief for your task in [tasks/](tasks/). Also read `AGENTS.md` at the repository root in full. It is binding.
 
@@ -9,7 +9,7 @@ All backend sources are listed in [README.md](README.md). Read this file, then [
 
 ## What exists
 
-Task 16 landed in `develop` through PR #15 and Task 18 through PR #16. Task 22 is implemented on `feature/FR-096-premiere-scheduling` for review against `develop`.
+Task 16 landed in `develop` through PR #15, Task 18 through PR #16, and Task 22 through PR #17. The premiere coverage gate landed through PR #18. Task 25 is implemented on `feature/FR-026-free-videos` for review against `develop`.
 
 | Task                                            | Branch / PR                                | Squash or head commit                               |
 | ----------------------------------------------- | ------------------------------------------ | --------------------------------------------------- |
@@ -29,6 +29,7 @@ Task 16 landed in `develop` through PR #15 and Task 18 through PR #16. Task 22 i
 | 16. Account deletion, recovery and purge        | PR #15                                     | `f213b0e`                                           |
 | 18. Media library metadata                      | PR #16                                     | `d85d512`                                           |
 | 22. Premiere scheduling and guarded deletion    | `feature/FR-096-premiere-scheduling`       | See [Task 22](tasks/task-22-premiere-scheduling.md) |
+| 25. Free YouTube catalogue                      | `feature/FR-026-free-videos`               | See [Task 25](tasks/task-25-free-videos.md)         |
 
 Task 11 completed with 257 unit tests and 38 API tests (295 combined coverage tests). Combined coverage is 96.51% statements, 88.95% branches, 95.41% functions and 98.08% lines; audit coverage is 97.48% statements, 91.18% branches, 92.00% functions and 97.48% lines. Lint, typecheck, OpenAPI drift, full-history Gitleaks scanning and all test gates pass locally.
 
@@ -75,6 +76,38 @@ Task 22 verification passed 65 unit suites with 335 tests and 16 API suites with
 | Premieres |     97.84% |   90.83% |   100.00% | 98.74% |
 
 `npm run test:cov` enforces the premiere module's 90% threshold across all four metrics.
+
+### Free videos (Task 25)
+
+The free-videos module serves registered students, including expired subscribers, through `GET /v1/free-videos`, `GET /v1/free-videos/:id`, and `GET /v1/free-videos/categories`. Tasks 23–24 link to the list when the app pauses an older premiere revision. Student list and detail expose published entries from `free_videos`. The app uses the stored ID with the YouTube player for playback, controls, adaptive quality, and thumbnails.
+
+Migration `0012-free-videos` adds the separate collection and indexes for unique YouTube IDs, status, category, newest-first order and text search. Search matches words in title and description and combines with category filters and cursor pagination. Ordering uses `createdAt` and then `_id`, including after republishing. Free videos use the same `video_categories` list as paid media. Creation and edits lock the active category inside the transaction. Deactivation removes picking and filtering options while preserving existing entries. The student categories endpoint lists active categories with at least one published free video.
+
+Catalogue requests keep the existing `@StudentAuth()` guard, including its throttled `student_sessions.lastSeenAt` write. That timestamp update is authentication housekeeping. FR-031 and FR-032 prohibit free-video viewing, progress, attendance and analytics records. The database regression checks every collection for each student endpoint with a session older than five minutes and verifies that only `lastSeenAt` changes. There are no free-video progress or view routes.
+
+Staff need `free-videos.manage` and CSRF for writes. Creation starts at `unpublished` as an engineering default. A separate publish request makes the item visible to students. Repeated publish and unpublish and no-op edits leave data and audit events unchanged. Editing can change title, description, category and duration. To change the YouTube ID, delete and add the entry again. Deletion is permanent, requires a fresh `X-Reauth-Token`, and permits reusing the YouTube ID.
+
+The transactional audit actions are `free_video.create`, `free_video.update`, `free_video.publish`, `free_video.unpublish` and `free_video.delete`. Each record has the free-video and category IDs. Create and delete include the YouTube ID, and edits include changed field names. Titles and descriptions stay out of audit metadata and logs.
+
+Supported links use HTTPS on `youtube.com`, `www.youtube.com`, `m.youtube.com`, or `youtu.be`. The supported forms are `/watch?v=<id>`, `/shorts/<id>`, `/embed/<id>`, and the short link `youtu.be/<id>`. The ID is 11 characters from `A–Z`, `a–z`, `0–9`, `_` and `-`. The catalogue stores the ID. Manual creation works independently of YouTube.
+
+`POST /v1/admin/free-videos/lookup` previews a title, description and optional duration through YouTube Data API v3. It uses the optional `YOUTUBE_API_KEY` in the `X-Goog-Api-Key` header and has a five-second timeout. It leaves catalogue and audit data unchanged. The adapter makes one request outside transactions and logs only the response status on failure. [YouTube Data API `videos.list`](https://developers.google.com/youtube/data/reference/rest/v3/videos/list)
+
+| Status | Lookup error codes                                                               |
+| ------ | -------------------------------------------------------------------------------- |
+| 422    | `YOUTUBE_URL_INVALID`, `YOUTUBE_VIDEO_NOT_FOUND`, `YOUTUBE_VIDEO_NOT_EMBEDDABLE` |
+| 502    | `YOUTUBE_LOOKUP_FAILED`                                                          |
+| 503    | `YOUTUBE_LOOKUP_UNAVAILABLE`                                                     |
+
+`npm run dev:seed-free-videos` follows `dev:seed-media` in `dev` or `test`. It uses the CLI audit actor to create and publish three `DEV PLACEHOLDER` entries. Repeated runs report the actual counts. See [Free videos (Task 25)](local-development.md#free-videos-task-25) for the local demo and key setup.
+
+Task 25 verification passed 344 unit tests and 151 API tests. The combined run passed all 495 tests across 83 suites. The new module and adapter each enforce a 90% threshold on all four coverage metrics.
+
+| Scope           | Statements | Branches | Functions |   Lines |
+| --------------- | ---------: | -------: | --------: | ------: |
+| Global          |     96.61% |   90.10% |    96.90% |  97.91% |
+| Free videos     |     98.32% |   92.77% |   100.00% |  98.88% |
+| YouTube adapter |    100.00% |  100.00% |   100.00% | 100.00% |
 
 ### Stack (exact pinned versions in `package.json`)
 

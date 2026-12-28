@@ -27,6 +27,10 @@ export const configSchema = z
       .min(1)
       .regex(/^[A-Za-z0-9_-]+$/),
     FIREBASE_PROJECT_ID: z.string().min(1),
+    YOUTUBE_API_KEY: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().min(1).optional(),
+    ),
     FIREBASE_CREDENTIALS_JSON: z.preprocess(
       (value) => (value === '' ? undefined : value),
       z.string().min(1).optional(),

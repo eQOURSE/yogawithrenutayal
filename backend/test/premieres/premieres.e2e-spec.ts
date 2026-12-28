@@ -10,7 +10,6 @@ import request from 'supertest';
 import { Clock, FixedClock } from '../../src/core/clock/clock';
 import { MONGO_DB } from '../../src/core/database/mongo.tokens';
 import { MIGRATIONS } from '../../src/core/database/migrations';
-import { MigrationRunner } from '../../src/core/database/migrations/migration-runner';
 import { AuditService } from '../../src/modules/audit/audit.service';
 import { IdentityVerifier } from '../../src/modules/identity/identity-verifier';
 import { buildOpenApiDocument } from '../../src/app/openapi';
@@ -523,10 +522,10 @@ describe('Task 22 premiere scheduling', () => {
     expect(await picks().indexes()).toContainEqual(
       expect.objectContaining({ key: { istDay: 1 }, unique: true }),
     );
-    const registry = new MigrationRunner(db, MIGRATIONS, () => clock.now());
-    expect(await registry.down()).toEqual(['0011']);
+    await migration!.down(db);
+    expect(await db.listCollections({ name: 'premiere_days' }).hasNext()).toBe(false);
     expect(await assets().countDocuments()).toBe(3);
-    expect(await registry.up()).toEqual(['0011']);
+    await migration!.up(db);
   });
 
   it('FR-096 and FR-022 expose typed OpenAPI responses and errors', () => {
