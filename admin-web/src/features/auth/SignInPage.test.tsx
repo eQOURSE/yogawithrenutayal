@@ -156,10 +156,18 @@ describe("SignInPage (FR-110, FR-111, CR-001)", () => {
   it("FR-110 validates email, phone and OTP inputs before contacting Firebase", async () => {
     const user = userEvent.setup();
     const auth = makeAuth();
-    const api = new ApiClient(createSessionStore(async () => null), vi.fn());
+    const api = new ApiClient(
+      createSessionStore(async () => null),
+      vi.fn(),
+    );
     render(
       <MemoryRouter initialEntries={["/sign-in"]}>
-        <SignInPage auth={auth} api={api} session={createSessionStore(async () => null)} clock={new MockClock(new Date("2026-12-16T10:00:00.000Z"))} />
+        <SignInPage
+          auth={auth}
+          api={api}
+          session={createSessionStore(async () => null)}
+          clock={new MockClock(new Date("2026-12-16T10:00:00.000Z"))}
+        />
       </MemoryRouter>,
     );
     await user.click(screen.getByRole("button", { name: /^Sign in$/i }));

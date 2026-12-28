@@ -91,7 +91,9 @@ describe("ProtectedRoute (FR-116)", () => {
             element={
               <ProtectedRoute
                 session={staticStore({ status: "signedOut" })}
-                moduleEntry={MODULES.find((entry) => entry.key === "roles") ?? null}
+                moduleEntry={
+                  MODULES.find((entry) => entry.key === "roles") ?? null
+                }
               >
                 <div>Protected</div>
               </ProtectedRoute>
@@ -121,10 +123,7 @@ describe("ProtectedRoute (FR-116)", () => {
 
     render(
       <MemoryRouter initialEntries={["/missing"]}>
-        <ProtectedRoute
-          session={staticStore(signedIn)}
-          moduleEntry={null}
-        >
+        <ProtectedRoute session={staticStore(signedIn)} moduleEntry={null}>
           <div>Not found child</div>
         </ProtectedRoute>
       </MemoryRouter>,

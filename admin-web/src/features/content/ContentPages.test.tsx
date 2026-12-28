@@ -241,7 +241,10 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
     await user.click(screen.getByRole("button", { name: /Clear \/ New/i }));
     await user.click(screen.getByRole("button", { name: /^Edit$/i }));
     await user.clear(screen.getByLabelText(/Category name/i));
-    await user.type(screen.getByLabelText(/Category name/i), "Updated Category");
+    await user.type(
+      screen.getByLabelText(/Category name/i),
+      "Updated Category",
+    );
     await user.click(screen.getByRole("button", { name: /Save Changes/i }));
     await waitFor(() =>
       expect(fetchSpy).toHaveBeenCalledWith(
@@ -250,7 +253,9 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
       ),
     );
     await user.click(screen.getByRole("button", { name: /Archive/i }));
-    await user.click(screen.getAllByRole("button", { name: /^Archive$/i }).at(-1)!);
+    await user.click(
+      screen.getAllByRole("button", { name: /^Archive$/i }).at(-1)!,
+    );
     await waitFor(() =>
       expect(fetchSpy).toHaveBeenCalledWith(
         "/v1/admin/faq-categories/cat-1/archive",
@@ -313,22 +318,32 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
   it("FR-129 creates a FAQ draft after validating the editor fields", async () => {
     const user = userEvent.setup();
     const created = { ...FAQS[0], id: "faq-new", status: "draft" };
-    const fetchSpy = vi.fn<typeof fetch>().mockImplementation(async (input, init) => {
-      const url = String(input);
-      if (url.includes("/admin/faq-categories")) {
-        return new Response(JSON.stringify(CATEGORIES), { status: 200 });
-      }
-      if (url.endsWith("/admin/faqs") && init?.method !== "POST") {
-        return new Response(JSON.stringify(FAQS), { status: 200 });
-      }
-      return new Response(JSON.stringify(created), { status: 200 });
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url.includes("/admin/faq-categories")) {
+          return new Response(JSON.stringify(CATEGORIES), { status: 200 });
+        }
+        if (url.endsWith("/admin/faqs") && init?.method !== "POST") {
+          return new Response(JSON.stringify(FAQS), { status: 200 });
+        }
+        return new Response(JSON.stringify(created), { status: 200 });
+      });
+    const api = new ApiClient(
+      createSessionStore(async () => null),
+      fetchSpy,
+    );
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
     });
-    const api = new ApiClient(createSessionStore(async () => null), fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
         <ToastProvider>
-          <SensitiveActionProvider clock={new MockClock(new Date(1100 * 1000))} auth={makeAuth()}>
+          <SensitiveActionProvider
+            clock={new MockClock(new Date(1100 * 1000))}
+            auth={makeAuth()}
+          >
             <FaqsPage api={api} />
           </SensitiveActionProvider>
         </ToastProvider>
@@ -336,15 +351,25 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
     );
     await user.click(await screen.findByRole("button", { name: /New FAQ/i }));
     await user.click(screen.getByRole("button", { name: /Save FAQ/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Question must be/i);
-    await user.type(screen.getByLabelText("Question"), "How do I practice safely?");
-    await user.type(screen.getByLabelText("Answer body"), "Use a comfortable pace.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Question must be/i,
+    );
+    await user.type(
+      screen.getByLabelText("Question"),
+      "How do I practice safely?",
+    );
+    await user.type(
+      screen.getByLabelText("Answer body"),
+      "Use a comfortable pace.",
+    );
     await user.click(screen.getByRole("button", { name: /Save FAQ/i }));
     await user.click(screen.getByRole("button", { name: /Save FAQ/i }));
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith(
-      "/v1/admin/faqs",
-      expect.objectContaining({ method: "POST" }),
-    ));
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/v1/admin/faqs",
+        expect.objectContaining({ method: "POST" }),
+      ),
+    );
   });
 
   it("FR-130 lists all 5 policy types and opens read-only published viewer", async () => {
@@ -438,33 +463,51 @@ describe("Content pages (FR-128, FR-129, FR-130, FR-131)", () => {
       }
       return new Response(JSON.stringify([draft]), { status: 200 });
     });
-    const api = new ApiClient(createSessionStore(async () => null), fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const api = new ApiClient(
+      createSessionStore(async () => null),
+      fetchSpy,
+    );
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
       <QueryClientProvider client={qc}>
         <ToastProvider>
-          <SensitiveActionProvider clock={new MockClock(new Date(1100 * 1000))} auth={makeAuth()}>
+          <SensitiveActionProvider
+            clock={new MockClock(new Date(1100 * 1000))}
+            auth={makeAuth()}
+          >
             <PoliciesPage api={api} />
           </SensitiveActionProvider>
         </ToastProvider>
       </QueryClientProvider>,
     );
-    await user.click(await screen.findByRole("button", { name: /Edit Draft/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /Edit Draft/i }),
+    );
     const title = screen.getByLabelText("Policy title");
     await user.clear(title);
     await user.click(screen.getByRole("button", { name: /Save Draft/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/between 2 and 120/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /between 2 and 120/i,
+    );
     await user.type(title, "Updated terms");
     await user.click(screen.getByRole("button", { name: /Save Draft/i }));
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith(
-      expect.stringContaining("/v1/admin/policies/terms/draft"),
-      expect.objectContaining({ method: "PATCH" }),
-    ));
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("/v1/admin/policies/terms/draft"),
+        expect.objectContaining({ method: "PATCH" }),
+      ),
+    );
     await user.click(screen.getByRole("button", { name: /Discard Draft/i }));
-    await user.click(screen.getAllByRole("button", { name: /^Discard Draft$/i })[1]!);
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith(
-      expect.stringContaining("/v1/admin/policies/terms/draft"),
-      expect.objectContaining({ method: "DELETE" }),
-    ));
+    await user.click(
+      screen.getAllByRole("button", { name: /^Discard Draft$/i })[1]!,
+    );
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("/v1/admin/policies/terms/draft"),
+        expect.objectContaining({ method: "DELETE" }),
+      ),
+    );
   });
 });

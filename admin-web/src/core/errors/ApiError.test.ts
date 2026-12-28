@@ -53,7 +53,9 @@ describe("createApiError", () => {
       sanitizeDetails(Array.from({ length: 12 }, (_, index) => index)),
     ).toEqual(Array.from({ length: 10 }, (_, index) => index));
     expect(sanitizeDetails("Bearer test-id-token")).toBe("[REDACTED]");
-    expect(sanitizeDetails("abcdefghijklmnop.qrstuvwxyzabcdef")).toBe("[REDACTED]");
+    expect(sanitizeDetails("abcdefghijklmnop.qrstuvwxyzabcdef")).toBe(
+      "[REDACTED]",
+    );
     expect(sanitizeDetails("+910000000001")).toBe("[REDACTED]");
   });
 });

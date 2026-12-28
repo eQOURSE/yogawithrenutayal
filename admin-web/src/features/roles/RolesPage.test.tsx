@@ -188,16 +188,26 @@ describe("RolesPage (FR-109)", () => {
     const archived = { ...ROLES[0], status: "archived" as const };
     const fetchSpy = vi.fn<typeof fetch>().mockImplementation(async (input) => {
       const url = String(input);
-      if (url.includes("/admin/permissions")) return new Response(JSON.stringify(PERMISSIONS), { status: 200 });
-      if (url.includes("status=archived")) return new Response(JSON.stringify([archived]), { status: 200 });
+      if (url.includes("/admin/permissions"))
+        return new Response(JSON.stringify(PERMISSIONS), { status: 200 });
+      if (url.includes("status=archived"))
+        return new Response(JSON.stringify([archived]), { status: 200 });
       return new Response(JSON.stringify(ROLES), { status: 200 });
     });
-    const api = new ApiClient(createSessionStore(async () => null), fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const api = new ApiClient(
+      createSessionStore(async () => null),
+      fetchSpy,
+    );
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
       <QueryClientProvider client={qc}>
         <ToastProvider>
-          <SensitiveActionProvider clock={new MockClock(new Date(1100 * 1000))} auth={makeAuth()}>
+          <SensitiveActionProvider
+            clock={new MockClock(new Date(1100 * 1000))}
+            auth={makeAuth()}
+          >
             <RolesPage api={api} />
           </SensitiveActionProvider>
         </ToastProvider>
@@ -205,10 +215,14 @@ describe("RolesPage (FR-109)", () => {
     );
     await user.click(await screen.findByRole("tab", { name: "archived" }));
     await user.click(await screen.findByRole("button", { name: "Restore" }));
-    await user.click(screen.getAllByRole("button", { name: /^Restore$/i }).at(-1)!);
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith(
-      "/v1/admin/roles/r1/restore",
-      expect.objectContaining({ method: "POST" }),
-    ));
+    await user.click(
+      screen.getAllByRole("button", { name: /^Restore$/i }).at(-1)!,
+    );
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/v1/admin/roles/r1/restore",
+        expect.objectContaining({ method: "POST" }),
+      ),
+    );
   });
 });

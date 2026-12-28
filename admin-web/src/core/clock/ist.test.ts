@@ -4,7 +4,14 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { toIST, fromIST, isMidnightIST, formatIST, formatIst, istDayRangeToUtc } from "./ist";
+import {
+  toIST,
+  fromIST,
+  isMidnightIST,
+  formatIST,
+  formatIst,
+  istDayRangeToUtc,
+} from "./ist";
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000; // 5.5 hours in ms
 

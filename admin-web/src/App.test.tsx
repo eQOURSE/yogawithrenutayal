@@ -45,7 +45,9 @@ const VALID_CONFIG: ConfigResult = {
 describe("AppShellRouter (FR-110, FR-114, FR-116)", () => {
   it("FR-110 renders the browser bootstrap configuration failure safely", () => {
     render(<App />);
-    expect(document.querySelector('[class*="skeletonLine"]')).toBeInTheDocument();
+    expect(
+      document.querySelector('[class*="skeletonLine"]'),
+    ).toBeInTheDocument();
   });
 
   it("FR-110 renders ConfigErrorPage when config is invalid", () => {

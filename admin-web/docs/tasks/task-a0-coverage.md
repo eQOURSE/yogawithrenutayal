@@ -60,6 +60,7 @@ Do the critical code first, then the pages with the most uncovered lines.
 
    Cover each page's loading, empty, error and success states, form validation, and its re-auth
    actions, including cancel.
+
 6. **The rest,** until the global gate passes.
 
 ## Test rules

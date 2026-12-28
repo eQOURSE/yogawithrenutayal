@@ -104,7 +104,13 @@ describe("Staff pages (FR-110, FR-111, FR-114)", () => {
     render(
       <InviteStaffModal
         open
-        activeRoles={[{ ...ROLES[0], status: "active" as const, permissions: ["content.manage"] }]}
+        activeRoles={[
+          {
+            ...ROLES[0],
+            status: "active" as const,
+            permissions: ["content.manage"],
+          },
+        ]}
         saving={false}
         serverError={null}
         onClose={onClose}
@@ -179,17 +185,48 @@ describe("Staff pages (FR-110, FR-111, FR-114)", () => {
 
   it("FR-114 StaffListPage applies search/status/role filters and loads another page", async () => {
     const user = userEvent.setup();
-    const fetchSpy = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(JSON.stringify(ROLES), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ items: STAFF_LIST.items, nextCursor: "next" }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ items: [{ ...STAFF_LIST.items[0], id: "stf-5", displayName: "Second Staff", status: "disabled", roleIds: [] }] }), { status: 200 }));
-    const api = new ApiClient(createSessionStore(async () => null), fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(ROLES), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ items: STAFF_LIST.items, nextCursor: "next" }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                ...STAFF_LIST.items[0],
+                id: "stf-5",
+                displayName: "Second Staff",
+                status: "disabled",
+                roleIds: [],
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+    const api = new ApiClient(
+      createSessionStore(async () => null),
+      fetchSpy,
+    );
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
       <MemoryRouter initialEntries={["/staff"]}>
         <QueryClientProvider client={qc}>
           <ToastProvider>
-            <SensitiveActionProvider clock={new MockClock(new Date(1100 * 1000))} auth={makeAuth()}>
+            <SensitiveActionProvider
+              clock={new MockClock(new Date(1100 * 1000))}
+              auth={makeAuth()}
+            >
               <StaffListPage api={api} />
             </SensitiveActionProvider>
           </ToastProvider>
@@ -197,7 +234,10 @@ describe("Staff pages (FR-110, FR-111, FR-114)", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText("Kavita Deshmukh")).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("Filter by status"), "disabled");
+    await user.selectOptions(
+      screen.getByLabelText("Filter by status"),
+      "disabled",
+    );
     expect(screen.getByText(/No matching staff/i)).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Filter by status"), "all");
     await user.selectOptions(screen.getByLabelText("Filter by role"), "r1");
@@ -264,21 +304,23 @@ describe("Staff pages (FR-110, FR-111, FR-114)", () => {
     ).toBeInTheDocument();
     await userEvent.setup().click(screen.getByLabelText("Content Manager"));
     await userEvent.setup().click(screen.getByLabelText("Content Manager"));
-    await userEvent.setup().click(
-      screen.getByRole("button", { name: /Save Role Changes/i }),
-    );
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: /Save Role Changes/i }));
     await waitFor(() =>
       expect(fetchSpy).toHaveBeenCalledWith(
         "/v1/admin/staff/stf-4",
         expect.objectContaining({ method: "PATCH" }),
       ),
     );
-    await userEvent.setup().click(
-      screen.getByRole("button", { name: /Disable Account/i }),
-    );
-    await userEvent.setup().click(
-      screen.getAllByRole("button", { name: /Disable Account/i }).at(-1)!,
-    );
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: /Disable Account/i }));
+    await userEvent
+      .setup()
+      .click(
+        screen.getAllByRole("button", { name: /Disable Account/i }).at(-1)!,
+      );
     await waitFor(() =>
       expect(fetchSpy).toHaveBeenCalledWith(
         "/v1/admin/staff/stf-4/disable",

@@ -70,7 +70,9 @@ describe("AuditPage (FR-115–FR-118)", () => {
     );
     const store = createSessionStore(async () => null);
     const api = new ApiClient(store, fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     render(
       <MemoryRouter initialEntries={["/audit"]}>
@@ -80,17 +82,23 @@ describe("AuditPage (FR-115–FR-118)", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/No audit events found/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/No audit events found/i),
+    ).toBeInTheDocument();
     await user.type(screen.getByLabelText(/Action/i), " role.updated ");
     await user.click(screen.getByRole("button", { name: /Apply Filters/i }));
     await user.click(screen.getByRole("button", { name: /Reset Filters/i }));
     expect(screen.getByLabelText(/Action/i)).toHaveValue("");
 
     const failingFetch = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify({ code: "PERMISSION_DENIED" }), { status: 403 }),
+      new Response(JSON.stringify({ code: "PERMISSION_DENIED" }), {
+        status: 403,
+      }),
     );
     const failingApi = new ApiClient(store, failingFetch);
-    const failingQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const failingQc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
       <MemoryRouter initialEntries={["/audit"]}>
         <QueryClientProvider client={failingQc}>
@@ -103,11 +111,27 @@ describe("AuditPage (FR-115–FR-118)", () => {
 
   it("FR-117 loads older events when the audit cursor is present", async () => {
     const user = userEvent.setup();
-    const fetchSpy = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ items: [AUDIT_RESPONSE.items[0]], nextCursor: "next" }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ items: [] }), { status: 200 }));
-    const api = new ApiClient(createSessionStore(async () => null), fetchSpy);
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [AUDIT_RESPONSE.items[0]],
+            nextCursor: "next",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ items: [] }), { status: 200 }),
+      );
+    const api = new ApiClient(
+      createSessionStore(async () => null),
+      fetchSpy,
+    );
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
       <MemoryRouter initialEntries={["/audit"]}>
         <QueryClientProvider client={qc}>
@@ -115,7 +139,9 @@ describe("AuditPage (FR-115–FR-118)", () => {
         </QueryClientProvider>
       </MemoryRouter>,
     );
-    const button = await screen.findByRole("button", { name: /Load older events/i });
+    const button = await screen.findByRole("button", {
+      name: /Load older events/i,
+    });
     await user.click(button);
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
   });

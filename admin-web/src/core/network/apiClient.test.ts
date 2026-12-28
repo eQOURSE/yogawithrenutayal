@@ -230,7 +230,9 @@ describe("ApiClient (FR-110, FR-111)", () => {
   });
 
   it("FR-110 uses the default fetch transport when no transport is supplied", async () => {
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchSpy);
     const client = new ApiClient(createSessionStore(async () => null));
     await client.request({ method: "GET", path: "/admin/me" });

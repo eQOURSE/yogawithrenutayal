@@ -7,17 +7,30 @@ import type { SessionState } from "@/core/auth/sessionStore";
 
 const baseSession: SessionState = {
   status: "signedIn",
-  staff: { id: "staff-test", displayName: "Test Staff", isSuperAdmin: false, isOwner: false },
+  staff: {
+    id: "staff-test",
+    displayName: "Test Staff",
+    isSuperAdmin: false,
+    isOwner: false,
+  },
   csrfToken: "csrf-test",
   permissions: ["roles.manage", "staff.manage", "audit.read", "content.manage"],
-  session: { idleExpiresAt: "2026-12-16T18:00:00.000Z", absoluteExpiresAt: "2026-12-17T00:00:00.000Z" },
+  session: {
+    idleExpiresAt: "2026-12-16T18:00:00.000Z",
+    absoluteExpiresAt: "2026-12-17T00:00:00.000Z",
+  },
 };
 
 describe("AppShell (FR-114)", () => {
   it("FR-114 renders grouped navigation, staff status and offline indicator", () => {
     render(
       <MemoryRouter initialEntries={["/roles"]}>
-        <AppShell session={baseSession} clock={new MockClock(new Date("2026-12-16T10:00:00.000Z"))} isOnline={false} onSignOut={vi.fn()}>
+        <AppShell
+          session={baseSession}
+          clock={new MockClock(new Date("2026-12-16T10:00:00.000Z"))}
+          isOnline={false}
+          onSignOut={vi.fn()}
+        >
           <div>Shell content</div>
         </AppShell>
       </MemoryRouter>,
@@ -29,11 +42,18 @@ describe("AppShell (FR-114)", () => {
   });
 
   it("FR-114 distinguishes owner and unassigned staff", () => {
-    const owner = { ...baseSession, staff: { ...baseSession.staff, isOwner: true } };
+    const owner = {
+      ...baseSession,
+      staff: { ...baseSession.staff, isOwner: true },
+    };
     const unassigned = { ...baseSession, permissions: [] };
     const { rerender } = render(
       <MemoryRouter initialEntries={["/"]}>
-        <AppShell session={owner} clock={new MockClock(new Date("2026-12-16T10:00:00.000Z"))} onSignOut={vi.fn()}>
+        <AppShell
+          session={owner}
+          clock={new MockClock(new Date("2026-12-16T10:00:00.000Z"))}
+          onSignOut={vi.fn()}
+        >
           <div>Owner content</div>
         </AppShell>
       </MemoryRouter>,
@@ -41,7 +61,11 @@ describe("AppShell (FR-114)", () => {
     expect(screen.getByText("Owner")).toBeInTheDocument();
     rerender(
       <MemoryRouter initialEntries={["/unknown"]}>
-        <AppShell session={unassigned} clock={new MockClock(new Date("2026-12-16T10:00:00.000Z"))} onSignOut={vi.fn()}>
+        <AppShell
+          session={unassigned}
+          clock={new MockClock(new Date("2026-12-16T10:00:00.000Z"))}
+          onSignOut={vi.fn()}
+        >
           <div>Unassigned content</div>
         </AppShell>
       </MemoryRouter>,
