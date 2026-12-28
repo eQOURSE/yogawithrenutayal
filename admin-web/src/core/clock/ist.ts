@@ -38,6 +38,9 @@ export function isMidnightIST(date: Date): boolean {
 }
 
 export function formatIST(date: Date): string {
+  if (Number.isNaN(date.getTime())) {
+    return "Invalid date";
+  }
   return toIST(date).toISOString();
 }
 
