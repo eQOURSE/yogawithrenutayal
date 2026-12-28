@@ -2,7 +2,7 @@
  * Integration tests for App routing, ConfigError, 403/404, and Sign-out (FR-110, FR-114, FR-116).
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -43,11 +43,36 @@ const VALID_CONFIG: ConfigResult = {
 };
 
 describe("AppShellRouter (FR-110, FR-114, FR-116)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("FR-110 renders the browser bootstrap configuration failure safely", () => {
+    for (const variable of [
+      "VITE_API_BASE_URL",
+      "VITE_FIREBASE_API_KEY",
+      "VITE_FIREBASE_AUTH_DOMAIN",
+      "VITE_FIREBASE_PROJECT_ID",
+      "VITE_FIREBASE_APP_ID",
+      "VITE_FIREBASE_AUTH_EMULATOR_URL",
+    ]) {
+      vi.stubEnv(variable, "");
+    }
+
     render(<App />);
     expect(
-      document.querySelector('[class*="skeletonLine"]'),
+      screen.getByRole("heading", { name: /Unable to start Admin Panel/i }),
     ).toBeInTheDocument();
+    for (const variable of [
+      "VITE_API_BASE_URL",
+      "VITE_FIREBASE_API_KEY",
+      "VITE_FIREBASE_AUTH_DOMAIN",
+      "VITE_FIREBASE_PROJECT_ID",
+      "VITE_FIREBASE_APP_ID",
+    ]) {
+      expect(screen.getByText(variable)).toBeInTheDocument();
+    }
+    expect(screen.queryByText("http://localhost:3000")).not.toBeInTheDocument();
   });
 
   it("FR-110 renders ConfigErrorPage when config is invalid", () => {
