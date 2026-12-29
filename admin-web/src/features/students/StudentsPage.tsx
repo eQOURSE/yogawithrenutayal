@@ -57,6 +57,18 @@ function statusTone(status: StudentStatus) {
       : "warning";
 }
 
+const STATUS_LABELS: Record<StudentStatus, string> = {
+  active: "Active",
+  suspended: "Suspended",
+  blocked: "Blocked",
+  pending_deletion: "Pending deletion",
+  purged: "Deleted",
+};
+
+function statusLabel(status: StudentStatus) {
+  return STATUS_LABELS[status];
+}
+
 export function StudentsListPage({ api }: { readonly api: ApiClient }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQ = searchParams.get("q") ?? "";
@@ -161,7 +173,7 @@ export function StudentsListPage({ api }: { readonly api: ApiClient }) {
               <option value="all">All statuses</option>
               {STUDENT_STATUSES.map((value) => (
                 <option key={value} value={value}>
-                  {value.replace("_", " ")}
+                  {statusLabel(value)}
                 </option>
               ))}
             </select>
@@ -217,7 +229,7 @@ export function StudentsListPage({ api }: { readonly api: ApiClient }) {
                       <td>{maskedPhone(student.phoneNumber)}</td>
                       <td>
                         <StatusBadge tone={statusTone(student.status)}>
-                          {student.status}
+                          {statusLabel(student.status)}
                         </StatusBadge>
                       </td>
                       <td>{formatIst(student.createdAt)}</td>
@@ -346,7 +358,7 @@ export function StudentDetailPage({
             subtitle={`Student ID: ${student.id}`}
             actions={
               <StatusBadge tone={statusTone(student.status)}>
-                {student.status}
+                {statusLabel(student.status)}
               </StatusBadge>
             }
           />
@@ -355,7 +367,7 @@ export function StudentDetailPage({
               <p>Personal data was removed after the 30-day recovery window.</p>
               <dl>
                 <dt>Status</dt>
-                <dd>{student.status}</dd>
+                <dd>{statusLabel(student.status)}</dd>
                 <dt>Joined</dt>
                 <dd>{formatIst(student.createdAt)}</dd>
                 <dt>Purged</dt>
@@ -461,7 +473,6 @@ export function StudentDetailPage({
                   </Button>
                 ))}
               </div>
-              {actionError && <div role="alert">{actionError}</div>}
             </Card>
           )}
           {(student.status === "pending_deletion" ||
