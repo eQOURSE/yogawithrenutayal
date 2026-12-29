@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -645,6 +645,60 @@ describe("Students pages (FR-112, FR-113, FR-115, FR-007, FR-011)", () => {
       );
     renderWith(<StudentsListPage api={new ApiClient(store(), fetchSpy)} />);
     await screen.findByText("Renu Sharma");
+    cleanup();
+
+    const detailFetchSpy = vi
+      .fn<typeof fetch>()
+      .mockImplementation(() =>
+        Promise.resolve(new Response(JSON.stringify(DETAIL), { status: 200 })),
+      );
+    const detailSession = store();
+    const flowAuth = auth();
+    flowAuth.getAuthTime = vi
+      .fn()
+      .mockResolvedValue(
+        Math.floor(new Date("2026-12-17T00:00:00Z").getTime() / 1000),
+      );
+    await detailSession.refresh();
+    render(
+      <MemoryRouter initialEntries={["/students/stu-1"]}>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <ToastProvider>
+            <SensitiveActionProvider
+              clock={new MockClock(new Date("2026-12-17T00:00:00Z"))}
+              auth={flowAuth}
+            >
+              <Routes>
+                <Route
+                  path="/students/:id"
+                  element={
+                    <StudentDetailPage
+                      api={new ApiClient(detailSession, detailFetchSpy)}
+                      session={detailSession}
+                    />
+                  }
+                />
+              </Routes>
+            </SensitiveActionProvider>
+          </ToastProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Account actions");
+    await user.click(screen.getByRole("button", { name: "Suspend" }));
+    await user.type(screen.getByLabelText("Reason"), "reason A");
+    await user.click(screen.getByRole("button", { name: "Suspend student" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(detailFetchSpy).toHaveBeenCalledWith(
+      expect.stringContaining("/admin/students/stu-1/suspend"),
+      expect.anything(),
+    );
     expect(
       consoleSpy.mock.calls
         .concat(errorSpy.mock.calls, warnSpy.mock.calls)
