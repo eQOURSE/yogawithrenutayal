@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Modal, TextAreaField } from "@/shared/ui/Primitives";
 
 export type StudentAction = "suspend" | "lift" | "block" | "unblock";
@@ -35,6 +35,11 @@ export function StudentActionModal({
   const [reason, setReason] = useState("");
   const [subscriptionNote, setSubscriptionNote] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+  useEffect(() => {
+    setReason("");
+    setSubscriptionNote("");
+    setLocalError(null);
+  }, [action]);
   if (!action) return null;
 
   const combinedLength = reason.trim().length + subscriptionNote.trim().length;

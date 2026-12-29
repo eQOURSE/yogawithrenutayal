@@ -417,7 +417,7 @@ describe("Students pages (FR-112, FR-113, FR-115, FR-007, FR-011)", () => {
         </QueryClientProvider>
       </MemoryRouter>,
     );
-    expect(await screen.findByText("blocked")).toBeInTheDocument();
+    expect(await screen.findByText("Blocked")).toBeInTheDocument();
     expect(screen.queryByText("Account actions")).toBeNull();
 
     const notFound = vi.fn<typeof fetch>().mockResolvedValue(
