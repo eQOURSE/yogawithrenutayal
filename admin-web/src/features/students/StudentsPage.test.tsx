@@ -338,6 +338,50 @@ describe("Students pages (FR-112, FR-113, FR-115, FR-007, FR-011)", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("FR-112 action modal resets between successful and cancelled opens", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const onClose = vi.fn();
+    const view = render(
+      <StudentActionModal
+        action="suspend"
+        saving={false}
+        serverError={null}
+        onClose={onClose}
+        onSubmit={onSubmit}
+      />,
+    );
+    await user.type(screen.getByLabelText("Reason"), "reason A");
+    await user.type(screen.getByLabelText(/Subscription note/i), "note A");
+    await user.click(screen.getByRole("button", { name: "Suspend student" }));
+    expect(onSubmit).toHaveBeenCalledWith("reason A", "note A");
+
+    view.rerender(
+      <StudentActionModal
+        action="lift"
+        saving={false}
+        serverError={null}
+        onClose={onClose}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.getByLabelText("Reason")).toHaveValue("");
+    expect(screen.queryByLabelText(/Subscription note/i)).toBeNull();
+
+    await user.type(screen.getByLabelText("Reason"), "cancelled text");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    view.rerender(
+      <StudentActionModal
+        action="block"
+        saving={false}
+        serverError={null}
+        onClose={onClose}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.getByLabelText("Reason")).toHaveValue("");
+  });
+
   it("FR-112 hides unblock from non-Super Admins and handles not found detail", async () => {
     const session = store(["students.read", "students.suspend"], false);
     await session.refresh();
