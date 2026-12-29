@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button, Modal, TextAreaField } from "@/shared/ui/Primitives";
 
 export type StudentAction = "suspend" | "lift" | "block" | "unblock";
@@ -19,28 +19,34 @@ function stripControlCharacters(value: string): string {
     .join("");
 }
 
-export function StudentActionModal({
-  action,
-  saving,
-  serverError,
-  onClose,
-  onSubmit,
-}: {
+type StudentActionModalProps = {
   readonly action: StudentAction | null;
   readonly saving: boolean;
   readonly serverError: string | null;
   readonly onClose: () => void;
   readonly onSubmit: (reason: string, subscriptionNote?: string) => void;
-}) {
+};
+
+type StudentActionModalContentProps = Omit<
+  StudentActionModalProps,
+  "action"
+> & { readonly action: StudentAction };
+
+export function StudentActionModal(props: StudentActionModalProps) {
+  if (!props.action) return null;
+  return <StudentActionModalContent key={props.action} {...props} />;
+}
+
+function StudentActionModalContent({
+  action,
+  saving,
+  serverError,
+  onClose,
+  onSubmit,
+}: StudentActionModalContentProps) {
   const [reason, setReason] = useState("");
   const [subscriptionNote, setSubscriptionNote] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
-  useEffect(() => {
-    setReason("");
-    setSubscriptionNote("");
-    setLocalError(null);
-  }, [action]);
-  if (!action) return null;
 
   const combinedLength = reason.trim().length + subscriptionNote.trim().length;
   const needsNote = action === "suspend";
