@@ -469,6 +469,7 @@ export function StudentDetailPage({
             <p>This account is managed by the student's deletion request.</p>
           )}
           <StudentActionModal
+            key={action ?? "closed"}
             action={action}
             saving={isPending}
             serverError={actionError}
