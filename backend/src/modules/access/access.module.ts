@@ -16,9 +16,17 @@ import { StudentModule } from '../students/student.module';
 import { StudentAuthGuard } from '../students/student-auth.guard';
 import { StudentAdminController } from '../students/student-admin.controller';
 import { StudentAdminService } from '../students/student-admin.service';
+import { ContentModule } from '../content/content.module';
 
 @Module({
-  imports: [DiscoveryModule, IdentityModule, forwardRef(() => StaffModule), AuditModule, StudentModule],
+  imports: [
+    DiscoveryModule,
+    IdentityModule,
+    forwardRef(() => StaffModule),
+    AuditModule,
+    StudentModule,
+    ContentModule,
+  ],
   controllers: [RolesController, StaffManagementController, StudentAdminController],
   providers: [
     RolesRepository,

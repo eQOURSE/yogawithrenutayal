@@ -40,6 +40,7 @@
     "dev:seed-free-videos": "ts-node --transpile-only scripts/dev/seed-free-videos.ts",
     "dev:seed-premiere": "ts-node --transpile-only scripts/dev/seed-premiere.ts",
     "dev:seed-content": "ts-node --transpile-only scripts/dev/seed-content.ts",
+    "dev:seed-students": "ts-node --transpile-only scripts/dev/seed-students.ts",
     "dev:purge-now": "ts-node --transpile-only scripts/dev/purge-now.ts",
     "audit:verify": "ts-node --transpile-only src/cli/audit-verify.ts"
   },

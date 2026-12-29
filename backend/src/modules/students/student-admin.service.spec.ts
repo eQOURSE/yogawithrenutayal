@@ -29,19 +29,32 @@ describe('StudentAdminService (FR-112, FR-113, FR-115)', () => {
         .mockResolvedValue([{ type: 'terms', version: 1, acceptedAt: account.createdAt, source: 'mobile' }]),
       updateStatus: jest.fn().mockResolvedValue({ matchedCount: 1 }),
       deleteSessionForAccount: jest.fn().mockResolvedValue({ deletedCount: 0 }),
+      findByFirebaseUid: jest.fn().mockResolvedValue(null),
+      insertAccount: jest.fn(),
+      insertAcceptances: jest.fn(),
+      updateDeletion: jest.fn(),
       ...overrides,
     };
     const transaction = { run: jest.fn((callback: (session: string) => unknown) => callback('session')) };
     const audit = { record: jest.fn().mockResolvedValue(undefined) };
-    const staff = { findById: jest.fn().mockResolvedValue({ isSuperAdmin: true }) };
+    const staff = {
+      findById: jest.fn().mockResolvedValue({ isSuperAdmin: true }),
+      findBootstrappedOwner: jest.fn().mockResolvedValue({ _id: new ObjectId() }),
+    };
+    const content = {
+      findCurrentPolicy: jest
+        .fn()
+        .mockImplementation((type: string) => Promise.resolve({ type, version: 1 })),
+    };
     const service = new StudentAdminService(
       repository as never,
       transaction as never,
       new FixedClock('2026-12-17T00:00:00.000Z'),
       audit as never,
       staff as never,
+      content as never,
     );
-    return { service, repository, transaction, audit, staff };
+    return { service, repository, transaction, audit, staff, content };
   }
 
   it('FR-112 filters list, emits a cursor, and returns detail acceptances', async () => {
@@ -209,5 +222,18 @@ describe('StudentAdminService (FR-112, FR-113, FR-115)', () => {
       expect.objectContaining({ actor: { type: 'cli' }, action: 'student.suspend' }),
       'session',
     );
+  });
+
+  it('FR-112 refuses the dev seed when no bootstrapped owner exists', async () => {
+    const seeded = setup();
+    seeded.staff.findBootstrappedOwner.mockResolvedValue(null);
+    const seedDevStudents = (
+      seeded.service as unknown as {
+        seedDevStudents: () => Promise<unknown>;
+      }
+    ).seedDevStudents;
+    await expect(seedDevStudents.call(seeded.service)).rejects.toMatchObject({
+      code: 'DEV_STUDENT_OWNER_REQUIRED',
+    });
   });
 });
