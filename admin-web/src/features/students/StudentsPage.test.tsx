@@ -453,4 +453,232 @@ describe("Students pages (FR-112, FR-113, FR-115, FR-007, FR-011)", () => {
     );
     expect(await screen.findByText("Student not found")).toBeInTheDocument();
   });
+
+  it("FR-112 cancelling Confirm Identity sends no status request", async () => {
+    const user = userEvent.setup();
+    const session = store(["students.read", "students.suspend"], true);
+    await session.refresh();
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify(DETAIL), { status: 200 }));
+    const staleAuth = auth();
+    staleAuth.getAuthTime = vi.fn().mockResolvedValue(0);
+    render(
+      <MemoryRouter initialEntries={["/students/stu-1"]}>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <SensitiveActionProvider
+            clock={new MockClock(new Date())}
+            auth={staleAuth}
+          >
+            <Routes>
+              <Route
+                path="/students/:id"
+                element={
+                  <StudentDetailPage
+                    api={new ApiClient(session, fetchSpy)}
+                    session={session}
+                  />
+                }
+              />
+            </Routes>
+          </SensitiveActionProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Account actions");
+    await user.click(screen.getByRole("button", { name: "Suspend" }));
+    await user.type(screen.getByLabelText("Reason"), "reason A");
+    await user.click(screen.getByRole("button", { name: "Suspend student" }));
+    await user.click(screen.getAllByRole("button", { name: "Cancel" }).at(-1)!);
+    expect(
+      fetchSpy.mock.calls.some(([url]) => String(url).includes("/suspend")),
+    ).toBe(false);
+  });
+
+  it("FR-112 INVALID_STATE refetches detail and shows the safe message only in the modal", async () => {
+    const user = userEvent.setup();
+    const session = store(["students.read", "students.suspend"], true);
+    await session.refresh();
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(DETAIL), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { code: "INVALID_STATE" } }), {
+          status: 409,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(DETAIL), { status: 200 }),
+      );
+    render(
+      <MemoryRouter initialEntries={["/students/stu-1"]}>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <SensitiveActionProvider
+            clock={new MockClock(new Date())}
+            auth={auth()}
+          >
+            <Routes>
+              <Route
+                path="/students/:id"
+                element={
+                  <StudentDetailPage
+                    api={new ApiClient(session, fetchSpy)}
+                    session={session}
+                  />
+                }
+              />
+            </Routes>
+          </SensitiveActionProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Account actions");
+    await user.click(screen.getByRole("button", { name: "Suspend" }));
+    await user.type(screen.getByLabelText("Reason"), "reason A");
+    await user.click(screen.getByRole("button", { name: "Suspend student" }));
+    expect(
+      await screen.findByText(
+        "This record changed. The latest version has been loaded.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(
+        "This record changed. The latest version has been loaded.",
+      ),
+    ).toHaveLength(1);
+    expect(
+      fetchSpy.mock.calls.filter(([url]) =>
+        String(url).endsWith("/admin/students/stu-1"),
+      ).length,
+    ).toBe(2);
+  });
+
+  it("FR-112 PERMISSION_DENIED shows its safe message in the modal", async () => {
+    const user = userEvent.setup();
+    const session = store(["students.read", "students.suspend"], true);
+    await session.refresh();
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(DETAIL), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { code: "PERMISSION_DENIED" } }), {
+          status: 403,
+        }),
+      );
+    render(
+      <MemoryRouter initialEntries={["/students/stu-1"]}>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <SensitiveActionProvider
+            clock={new MockClock(new Date())}
+            auth={auth()}
+          >
+            <Routes>
+              <Route
+                path="/students/:id"
+                element={
+                  <StudentDetailPage
+                    api={new ApiClient(session, fetchSpy)}
+                    session={session}
+                  />
+                }
+              />
+            </Routes>
+          </SensitiveActionProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Account actions");
+    await user.click(screen.getByRole("button", { name: "Suspend" }));
+    await user.type(screen.getByLabelText("Reason"), "reason A");
+    await user.click(screen.getByRole("button", { name: "Suspend student" }));
+    expect(
+      await screen.findByText("You do not have access to this action."),
+    ).toBeInTheDocument();
+  });
+
+  it("FR-112 network failure shows Try again", async () => {
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockRejectedValue(new Error("offline"));
+    renderWith(<StudentsListPage api={new ApiClient(store(), fetchSpy)} />);
+    expect(
+      await screen.findByText(
+        "The service cannot be reached. Check your connection and try again.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+  });
+
+  it("FR-115 full student flow never logs a phone number", async () => {
+    const user = userEvent.setup();
+    const consoleSpy = vi
+      .spyOn(console, "log")
+      .mockImplementation(() => undefined);
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const warnSpy = vi
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ items: [ACTIVE] }), { status: 200 }),
+      );
+    renderWith(<StudentsListPage api={new ApiClient(store(), fetchSpy)} />);
+    await screen.findByText("Renu Sharma");
+    expect(
+      consoleSpy.mock.calls
+        .concat(errorSpy.mock.calls, warnSpy.mock.calls)
+        .flat()
+        .join(" "),
+    ).not.toContain(ACTIVE.phoneNumber);
+    consoleSpy.mockRestore();
+    errorSpy.mockRestore();
+    warnSpy.mockRestore();
+  });
+
+  it("FR-112 uses readable status labels while sending enum values", async () => {
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          items: [
+            { ...ACTIVE, status: "active" },
+            { ...ACTIVE, id: "stu-2", status: "suspended" },
+            { ...ACTIVE, id: "stu-3", status: "blocked" },
+            { ...ACTIVE, id: "stu-4", status: "pending_deletion" },
+            { id: "stu-5", status: "purged", createdAt: ACTIVE.createdAt },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    renderWith(<StudentsListPage api={new ApiClient(store(), fetchSpy)} />);
+    expect(await screen.findByText("Active")).toBeInTheDocument();
+    expect(screen.getByText("Suspended")).toBeInTheDocument();
+    expect(screen.getByText("Blocked")).toBeInTheDocument();
+    expect(screen.getByText("Pending deletion")).toBeInTheDocument();
+    expect(screen.getByText("Deleted")).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Pending deletion" }),
+    ).toHaveValue("pending_deletion");
+  });
 });
