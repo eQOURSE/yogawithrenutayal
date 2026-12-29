@@ -33,8 +33,9 @@ type StudentActionModalContentProps = Omit<
 > & { readonly action: StudentAction };
 
 export function StudentActionModal(props: StudentActionModalProps) {
-  if (!props.action) return null;
-  return <StudentActionModalContent key={props.action} {...props} />;
+  const { action } = props;
+  if (!action) return null;
+  return <StudentActionModalContent key={action} {...props} action={action} />;
 }
 
 function StudentActionModalContent({
