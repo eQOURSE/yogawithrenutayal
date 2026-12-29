@@ -41,7 +41,7 @@ describe('StudentAdminService (FR-112, FR-113, FR-115)', () => {
       audit as never,
       staff as never,
     );
-    return { service, repository, transaction, audit };
+    return { service, repository, transaction, audit, staff };
   }
 
   it('FR-112 filters list, emits a cursor, and returns detail acceptances', async () => {
@@ -167,5 +167,47 @@ describe('StudentAdminService (FR-112, FR-113, FR-115)', () => {
       AppError,
     );
     expect(transaction.run).not.toHaveBeenCalled();
+  });
+
+  it('FR-112,FR-115 seeds four dev students idempotently and audits the suspension as cli', async () => {
+    const ownerId = new ObjectId();
+    const existing = new Set<string>();
+    const seeded = setup({
+      staff: { findById: jest.fn(), findBootstrappedOwner: jest.fn().mockResolvedValue({ _id: ownerId }) },
+      findByFirebaseUid: jest
+        .fn()
+        .mockImplementation((uid: string) =>
+          Promise.resolve(existing.has(uid) ? { ...account, firebaseUid: uid } : null),
+        ),
+      insertAccount: jest.fn().mockImplementation((value: { firebaseUid: string }) => {
+        existing.add(value.firebaseUid);
+        return Promise.resolve({ ...account, ...value, _id: new ObjectId() });
+      }),
+      insertAcceptances: jest.fn().mockResolvedValue(undefined),
+      updateDeletion: jest.fn().mockResolvedValue({ matchedCount: 1 }),
+    });
+    const seedDevStudents = (
+      seeded.service as unknown as {
+        seedDevStudents: () => Promise<unknown>;
+      }
+    ).seedDevStudents;
+    expect(typeof seedDevStudents).toBe('function');
+    await expect(seedDevStudents.call(seeded.service)).resolves.toEqual({
+      created: 4,
+      active: 2,
+      suspended: 1,
+      pendingDeletion: 1,
+    });
+    await expect(seedDevStudents.call(seeded.service)).resolves.toEqual({
+      created: 0,
+      active: 0,
+      suspended: 0,
+      pendingDeletion: 0,
+    });
+    expect((seeded.repository as Record<string, jest.Mock>).insertAcceptances).toHaveBeenCalledTimes(4);
+    expect(seeded.audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ actor: { type: 'cli' }, action: 'student.suspend' }),
+      'session',
+    );
   });
 });
