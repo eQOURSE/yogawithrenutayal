@@ -214,6 +214,21 @@ curl.exe -i -X POST -H "Cookie: __Host-staff_sid=<staff-cookie>" -H "X-CSRF-Toke
 
 Suspension and blocking revoke the student's active session and write an immutable audit event in the same transaction. A Super Admin may unblock a blocked student with fresh re-authentication and a mandatory reason; the action is audited and does not modify subscription data. The subscription note is informational. Do not use real phone numbers, email addresses, tokens or production credentials in this demo.
 
+## Admin student screen seed
+
+On a disposable dev or test database, after running migrations and bootstrapping the staff owner,
+seed four clearly marked placeholder students for the admin screens:
+
+```powershell
+npm run migrate:up
+npm run dev:seed-students
+```
+
+The command creates two active students, one suspended student with reason `DEV PLACEHOLDER`, and
+one pending-deletion student. It uses fake Firebase UIDs and phone numbers, accepts the current
+required policies, writes the suspension audit event with the CLI actor, and is safe to repeat.
+The second run reports zero new students. It refuses to run when `APP_ENV` is not `dev` or `test`.
+
 ## Account deletion and recovery (Task 16)
 
 Use the Firebase Authentication Emulator and a disposable dev/test database. Apply migration 0009, start the API and jobs processes, and register a test student:

@@ -34,6 +34,13 @@ export class StaffRepository {
     return this.accounts.findOne({ email }, { session });
   }
 
+  findBootstrappedOwner(session?: ClientSession) {
+    return this.accounts.findOne<Pick<StaffAccount, '_id'>>(
+      { isOwner: true, isSuperAdmin: true },
+      { session, projection: { _id: 1 } },
+    );
+  }
+
   async list(skip = 0, limit = 50, session?: ClientSession) {
     return this.accounts.find({}, { session }).sort({ _id: 1 }).skip(skip).limit(limit).toArray();
   }
