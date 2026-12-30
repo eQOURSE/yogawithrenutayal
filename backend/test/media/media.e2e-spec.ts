@@ -89,6 +89,14 @@ describe('Task 18 media administration', () => {
     const owner = await signIn('media-owner', true);
     cookie = owner.headers['set-cookie']?.[0] ?? '';
     csrf = owner.body.csrfToken as string;
+    fake.register('media-owner-reauth', {
+      uid: 'media-owner',
+      signInProvider: 'phone',
+      emailVerified: false,
+      authTime: clock.now(),
+      issuedAt: clock.now(),
+      expiresAt: new Date('2026-12-22T02:00:00.000Z'),
+    });
     viewerCookie = (await signIn('media-viewer', false)).headers['set-cookie']?.[0] ?? '';
   });
 
@@ -402,7 +410,7 @@ describe('Task 18 media administration', () => {
     const created = await write('post', media, body).expect(201);
     const id = created.body.id as string;
     const bytes = Buffer.from([0, 0, 0, 12, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
-    const started = await write('post', `${media}/${id}/upload`, {
+    await write('post', `${media}/${id}/upload`, {
       fileName: 'lesson.mp4',
       sizeBytes: bytes.length,
       contentType: 'video/mp4',
@@ -446,6 +454,128 @@ describe('Task 18 media administration', () => {
     await write('post', `${media}/${id}/upload/complete`, {
       parts: [{ partNumber: 2, etag: '"bad"' }],
     }).expect(422);
+  });
+
+  it('FR-100 rejects expired, altered and wrong-operation storage tokens, oversized PUTs and bad ranges over HTTP', async () => {
+    const storage = testApp.app.get(LocalDiskStorage);
+    const key = `sources/http-edge/${new ObjectId().toHexString()}.mp4`;
+    const expired = await storage.signPutObject(key, 'video/mp4', 3, -1);
+    await server().put(new URL(expired.url).pathname).send(Buffer.from('x')).expect(403);
+    const valid = await storage.signPutObject(key, 'video/mp4', 3, 60);
+    const altered = new URL(valid.url);
+    const token = altered.pathname.split('/').pop()!;
+    altered.pathname = altered.pathname.replace(
+      token,
+      token.slice(0, -1) + (token.endsWith('a') ? 'b' : 'a'),
+    );
+    await server().put(altered.pathname).send(Buffer.from('x')).expect(403);
+    const getLink = await storage.signGetObject(key, 60);
+    await server().put(new URL(getLink.url).pathname).send(Buffer.from('x')).expect(403);
+    await server().put(new URL(valid.url).pathname).send(Buffer.from('four')).expect(413);
+    expect(await storage.headObject(key)).toBeNull();
+    const stored = await storage.signPutObject(key, 'video/mp4', 4, 60);
+    await server().put(new URL(stored.url).pathname).send(Buffer.from('four')).expect(200);
+    const read = await storage.signGetObject(key, 60);
+    await server().get(new URL(read.url).pathname).set('Range', 'bytes=99-100').expect(416);
+  });
+
+  it('FR-100 and FR-103 expose every upload transition, retry, abort, wrong-state and deleted-media conflict over HTTP', async () => {
+    const body = await fixture('Task 19 transitions');
+    const created = await write('post', media, body).expect(201);
+    const id = created.body.id as string;
+    await write('post', `${media}/${id}/upload`, {
+      fileName: 'lesson.mp4',
+      sizeBytes: 12,
+      contentType: 'video/mp4',
+    }).expect(201);
+    expect((await get(`${media}/${id}`).expect(200)).body.processingStatus).toBe('uploading');
+    expect(
+      (
+        await server()
+          .delete(`${media}/${id}`)
+          .set('Cookie', cookie)
+          .set('X-CSRF-Token', csrf)
+          .set('X-Reauth-Token', 'media-owner-reauth')
+          .expect(409)
+      ).body.error.code,
+    ).toBe('MEDIA_UPLOAD_IN_PROGRESS');
+    expect(
+      (
+        await write('post', `${media}/${id}/upload`, {
+          fileName: 'lesson.mp4',
+          sizeBytes: 12,
+          contentType: 'video/mp4',
+        }).expect(409)
+      ).body.error.code,
+    ).toBe('INVALID_STATE');
+    await server()
+      .delete(`${media}/${id}/upload`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf)
+      .expect(200);
+    expect((await get(`${media}/${id}`).expect(200)).body.processingStatus).toBe('awaiting_upload');
+    await write('post', `${media}/${id}/upload`, {
+      fileName: 'lesson.mp4',
+      sizeBytes: 12,
+      contentType: 'video/mp4',
+    }).expect(201);
+    const deleted = await write('post', media, await fixture('Task 19 deleted')).expect(201);
+    const deletedId = deleted.body.id as string;
+    await db
+      .collection('media_assets')
+      .updateOne({ _id: new ObjectId(deletedId) }, { $set: { deletedAt: clock.now() } });
+    expect(
+      (
+        await write('post', `${media}/${deletedId}/upload`, {
+          fileName: 'lesson.mp4',
+          sizeBytes: 12,
+          contentType: 'video/mp4',
+        }).expect(409)
+      ).body.error.code,
+    ).toBe('MEDIA_DELETED');
+  });
+
+  it('FR-094 accepts JPEG and PNG thumbnails, rejects GIF, renamed MP4 and oversized data, deletes old objects and serves signed links', async () => {
+    const storage = testApp.app.get(LocalDiskStorage);
+    const body = await fixture('Task 19 thumbnails');
+    const created = await write('post', media, body).expect(201);
+    const id = created.body.id as string;
+    const jpeg = await write('post', `${media}/${id}/thumbnail`, {
+      contentType: 'image/jpeg',
+      sizeBytes: 3,
+    }).expect(200);
+    await server()
+      .put(new URL(jpeg.body.url).pathname)
+      .send(Buffer.from([0xff, 0xd8, 0xff]))
+      .expect(200);
+    const completed = await write('post', `${media}/${id}/thumbnail/complete`).expect(200);
+    expect(completed.body.thumbnailUrl).toMatch(/^http/);
+    await server().get(new URL(completed.body.thumbnailUrl).pathname).expect(200);
+    const png = await write('post', `${media}/${id}/thumbnail`, {
+      contentType: 'image/png',
+      sizeBytes: 8,
+    }).expect(200);
+    const oldAsset = await db
+      .collection<{ thumbnailKey?: string }>('media_assets')
+      .findOne({ _id: new ObjectId(id) });
+    await server()
+      .put(new URL(png.body.url).pathname)
+      .send(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+      .expect(200);
+    await write('post', `${media}/${id}/thumbnail/complete`).expect(200);
+    await expect(storage.headObject(oldAsset!.thumbnailKey!)).resolves.toBeNull();
+    for (const input of [
+      { contentType: 'image/gif', sizeBytes: 10 },
+      { contentType: 'image/jpeg', sizeBytes: 2 * 1024 * 1024 + 1 },
+    ]) {
+      await write('post', `${media}/${id}/thumbnail`, input).expect(422);
+    }
+    const renamed = await write('post', `${media}/${id}/thumbnail`, {
+      contentType: 'image/jpeg',
+      sizeBytes: 12,
+    }).expect(200);
+    await server().put(new URL(renamed.body.url).pathname).send(Buffer.from('0000ftypisom')).expect(200);
+    await write('post', `${media}/${id}/thumbnail/complete`).expect(422);
   });
 
   it('FR-093 migration 0010 registers the media indexes and reruns cleanly', async () => {
