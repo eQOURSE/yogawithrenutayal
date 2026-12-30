@@ -21,6 +21,11 @@ export type ErrorCode =
   | "ROLE_NOT_FOUND"
   | "CATEGORY_NAME_TAKEN"
   | "CATEGORY_NOT_FOUND"
+  | "DIFFICULTY_NAME_TAKEN"
+  | "DIFFICULTY_NOT_FOUND"
+  | "MEDIA_DELETED"
+  | "MEDIA_IN_USE"
+  | "MEDIA_IN_FALLBACK_LIST"
   | "NOT_FOUND"
   | "VALIDATION_FAILED"
   | "INVALID_STATE"
@@ -47,6 +52,11 @@ export const ERROR_USER_MESSAGES = {
   ROLE_NOT_FOUND: "The selected role no longer exists.",
   CATEGORY_NAME_TAKEN: "A category with this name already exists.",
   CATEGORY_NOT_FOUND: "The selected category no longer exists.",
+  DIFFICULTY_NAME_TAKEN: "A difficulty level with this name already exists.",
+  DIFFICULTY_NOT_FOUND: "The selected difficulty level is no longer available.",
+  MEDIA_DELETED: "This video was deleted and can't be edited.",
+  MEDIA_IN_USE: "This video is used by upcoming premieres.",
+  MEDIA_IN_FALLBACK_LIST: "Remove it from the premiere fallback list first.",
   NOT_FOUND: "This record no longer exists.",
   VALIDATION_FAILED: "Some details aren't valid. Check the form and try again.",
   INVALID_STATE: "This record changed. The latest version has been loaded.",
@@ -80,6 +90,7 @@ function looksSensitiveString(value: string): boolean {
   if (/^bearer\s+/i.test(value)) return true;
   if (/^[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/.test(value)) return true;
   if (/@/.test(value)) return true;
+  if (/^\d{4}-\d{2}-\d{2}(?:T[^\s]+)?$/.test(value)) return false;
   if (/^\+?[1-9]\d{7,14}$/.test(value.replace(/[\s-]/g, ""))) return true;
   if (value.length > 120) return true;
   return false;

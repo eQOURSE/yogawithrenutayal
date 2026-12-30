@@ -29,6 +29,12 @@ import { FaqCategoriesPage } from "@/features/content/FaqCategoriesPage";
 import { FaqsPage } from "@/features/content/FaqsPage";
 import { PoliciesPage } from "@/features/content/PoliciesPage";
 import { StudentsListPage, StudentDetailPage } from "@/features/students";
+import {
+  MediaDetailPage,
+  MediaEditorPage,
+  MediaVideosPage,
+  TaxonomyPage,
+} from "@/features/media/MediaPages";
 import { AppShell } from "@/shared/components/AppShell";
 import { ToastProvider } from "@/shared/ui/Primitives";
 import { useToast } from "@/shared/ui/toastContext";
@@ -265,6 +271,48 @@ export function AppShellRouter({
               element={wrapProtected(
                 "students",
                 <StudentDetailPage api={api} session={session} />,
+              )}
+            />
+            <Route
+              path="/media/videos"
+              element={wrapProtected(
+                "media-videos",
+                <MediaVideosPage api={api} />,
+              )}
+            />
+            <Route
+              path="/media/videos/new"
+              element={wrapProtected(
+                "media-videos",
+                <MediaEditorPage api={api} />,
+              )}
+            />
+            <Route
+              path="/media/videos/:id/edit"
+              element={wrapProtected(
+                "media-videos",
+                <MediaEditorPage api={api} />,
+              )}
+            />
+            <Route
+              path="/media/videos/:id"
+              element={wrapProtected(
+                "media-videos",
+                <MediaDetailPage api={api} />,
+              )}
+            />
+            <Route
+              path="/media/categories"
+              element={wrapProtected(
+                "video-categories",
+                <TaxonomyPage api={api} kind="category" />,
+              )}
+            />
+            <Route
+              path="/media/difficulty-levels"
+              element={wrapProtected(
+                "difficulty-levels",
+                <TaxonomyPage api={api} kind="difficulty" />,
               )}
             />
 
