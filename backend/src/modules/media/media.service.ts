@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { MongoServerError, ObjectId, type ClientSession, type Filter } from 'mongodb';
 import { z } from 'zod';
 import { Clock } from '../../core/clock/clock';
@@ -18,6 +18,8 @@ import type {
   TaxonomyInput,
   TaxonomyStatus,
 } from './media.types';
+import { OBJECT_STORAGE } from '../../platform/storage/storage.tokens';
+import type { ObjectStorage } from '../../platform/storage/object-storage';
 
 const cursorSchema = z.strictObject({ id: z.string().regex(/^[a-f0-9]{24}$/), createdAt: z.iso.datetime() });
 const taxonomyErrors = {
@@ -75,6 +77,7 @@ function listItem(asset: Omit<MediaAsset, 'description'> & MediaReferences) {
     durationSeconds: asset.durationSeconds,
     createdAt: asset.createdAt.toISOString(),
     deletedAt: asset.deletedAt?.toISOString(),
+    uploadFailureReason: asset.uploadFailureReason,
   };
 }
 
@@ -85,6 +88,7 @@ export class MediaService {
     private readonly transaction: TransactionRunner,
     private readonly clock: Clock,
     private readonly audit: AuditService,
+    @Optional() @Inject(OBJECT_STORAGE) private readonly storage?: ObjectStorage,
   ) {}
 
   async listTaxonomy(kind: Taxonomy, query: Record<string, unknown>) {
@@ -175,7 +179,9 @@ export class MediaService {
       filter.$or = [{ createdAt: { $lt: createdAt } }, { createdAt, _id: { $lt: id(parsed.id) } }];
     }
     const rows = await this.repository.listMedia(filter, query.limit + 1);
-    const items = rows.slice(0, query.limit).map(listItem);
+    const items = await Promise.all(
+      rows.slice(0, query.limit).map(async (row) => this.withThumbnail(listItem(row), row.thumbnailKey)),
+    );
     const last = items.at(-1);
     return {
       items,
@@ -187,6 +193,11 @@ export class MediaService {
           }
         : {}),
     };
+  }
+
+  private async withThumbnail<T extends Record<string, unknown>>(value: T, thumbnailKey?: string) {
+    if (!thumbnailKey || !this.storage) return value;
+    return { ...value, thumbnailUrl: (await this.storage.signGetObject(thumbnailKey, 10 * 60)).url };
   }
 
   private parseCursor(decoded: Buffer, cursor: string) {
@@ -205,13 +216,16 @@ export class MediaService {
   private async readDetail(key: ObjectId, session?: ClientSession) {
     const asset = await this.repository.detail(key, session);
     if (!asset) throw notFound();
-    return {
-      ...listItem(asset),
-      description: asset.description,
-      updatedAt: asset.updatedAt.toISOString(),
-      createdBy: asset.createdBy.toHexString(),
-      archivedAt: asset.archivedAt?.toISOString(),
-    };
+    return this.withThumbnail(
+      {
+        ...listItem(asset),
+        description: asset.description,
+        updatedAt: asset.updatedAt.toISOString(),
+        createdBy: asset.createdBy.toHexString(),
+        archivedAt: asset.archivedAt?.toISOString(),
+      },
+      asset.thumbnailKey,
+    );
   }
 
   create(input: MediaInputDto, actor: Actor, staffId: ObjectId) {

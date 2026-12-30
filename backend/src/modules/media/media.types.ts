@@ -36,6 +36,29 @@ export interface MediaAsset extends MediaFields {
   createdAt: Date;
   updatedAt: Date;
   createdBy: ObjectId;
+  sourceKey?: string;
+  sourceSizeBytes?: number;
+  uploadFailureReason?: 'invalid_file' | 'size_mismatch';
+  thumbnailKey?: string;
+  pendingThumbnailKey?: string;
+}
+
+export type MediaUploadStatus = 'active' | 'completed' | 'aborted' | 'expired';
+export interface MediaUpload {
+  _id: ObjectId;
+  mediaId: ObjectId;
+  kind: 'source';
+  storageKey: string;
+  uploadId: string;
+  fileName: string;
+  sizeBytes: number;
+  partSize: number;
+  partCount: number;
+  status: MediaUploadStatus;
+  createdAt: Date;
+  createdBy: ObjectId;
+  expiresAt: Date;
+  completedAt?: Date;
 }
 
 export interface MediaReferences {

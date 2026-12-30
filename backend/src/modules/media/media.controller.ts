@@ -29,11 +29,19 @@ import {
   MediaListDto,
   MediaPatchDto,
   MediaQueryDto,
+  MediaUploadStartDto,
+  MediaPartUrlsDto,
+  MediaCompleteDto,
+  MediaUploadSessionDto,
+  MediaPartUrlsResponseDto,
+  MediaThumbnailStartDto,
+  MediaThumbnailResponseDto,
   TaxonomyDto,
   TaxonomyListDto,
 } from './media.schemas';
 import { MediaDeletionService } from './media-deletion.service';
 import { MediaService } from './media.service';
+import { MediaUploadService } from './media-upload.service';
 
 type StaffRequest = { staff: StaffPrincipal };
 function actor(request: StaffRequest) {
@@ -158,6 +166,7 @@ export class MediaController {
   constructor(
     private readonly service: MediaService,
     private readonly deletion: MediaDeletionService,
+    private readonly uploads: MediaUploadService,
   ) {}
 
   @Get()
@@ -219,5 +228,61 @@ export class MediaController {
   ) {
     if (Object.keys(query).length) throw new AppError('VALIDATION_FAILED', 'Unexpected media query', 400);
     return this.deletion.delete(id, actor(request).staffId);
+  }
+
+  @Post(':id/upload')
+  @MediaMutation()
+  @ZodResponse({ status: HttpStatus.CREATED, type: MediaUploadSessionDto })
+  @MediaErrors(
+    validation,
+    missing,
+    { status: 409, description: 'INVALID_STATE or MEDIA_DELETED' },
+    { status: 422, description: 'UPLOAD_TOO_LARGE or UPLOAD_TYPE_INVALID' },
+  )
+  upload(@Param('id') id: string, @Body() input: MediaUploadStartDto, @Req() request: StaffRequest) {
+    return this.uploads.start(id, input, actor(request));
+  }
+
+  @Get(':id/upload')
+  @ZodResponse({ status: HttpStatus.OK, type: MediaUploadSessionDto })
+  @MediaErrors(missing)
+  uploadStatus(@Param('id') id: string) {
+    return this.uploads.get(id);
+  }
+
+  @Post(':id/upload/part-urls')
+  @MediaMutation()
+  @ZodResponse({ status: HttpStatus.OK, type: MediaPartUrlsResponseDto })
+  @MediaErrors(validation, missing, { status: 400, description: 'UPLOAD_PART_INVALID' })
+  uploadPartUrls(@Param('id') id: string, @Body() input: MediaPartUrlsDto) {
+    return this.uploads.partUrls(id, input.partNumbers);
+  }
+
+  @Post(':id/upload/complete')
+  @MediaMutation()
+  @ZodResponse({ status: HttpStatus.OK, type: MediaDetailDto })
+  uploadComplete(@Param('id') id: string, @Body() input: MediaCompleteDto, @Req() request: StaffRequest) {
+    return this.uploads.complete(id, input.parts, actor(request));
+  }
+
+  @Delete(':id/upload')
+  @MediaMutation()
+  @ZodResponse({ status: HttpStatus.OK, type: MediaDetailDto })
+  uploadAbort(@Param('id') id: string, @Req() request: StaffRequest) {
+    return this.uploads.abort(id, actor(request));
+  }
+
+  @Post(':id/thumbnail')
+  @MediaMutation()
+  @ZodResponse({ status: HttpStatus.OK, type: MediaThumbnailResponseDto })
+  thumbnail(@Param('id') id: string, @Body() input: MediaThumbnailStartDto, @Req() request: StaffRequest) {
+    return this.uploads.startThumbnail(id, input, actor(request));
+  }
+
+  @Post(':id/thumbnail/complete')
+  @MediaMutation()
+  @ZodResponse({ status: HttpStatus.OK, type: MediaDetailDto })
+  thumbnailComplete(@Param('id') id: string, @Req() request: StaffRequest) {
+    return this.uploads.completeThumbnail(id, actor(request));
   }
 }

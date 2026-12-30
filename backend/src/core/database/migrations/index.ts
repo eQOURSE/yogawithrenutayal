@@ -11,6 +11,7 @@ import { contentMigration } from '../../../modules/content/migrations/0006-conte
 import { studentsMigration } from '../../../modules/students/migrations/0007-students';
 import { studentAdminMigration } from '../../../modules/students/migrations/0008-student-admin';
 import { deletionMigration } from '../../../modules/students/migrations/0009-deletion';
+import { mediaUploadsMigration } from '../../../modules/media/migrations/0013-media-uploads';
 
 /**
  * Ordered migration registry. Append new migrations; never edit or reorder one that
@@ -29,4 +30,5 @@ export const MIGRATIONS: readonly Migration[] = [
   mediaMigration,
   premieresMigration,
   freeVideosMigration,
+  mediaUploadsMigration,
 ];

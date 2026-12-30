@@ -8,6 +8,7 @@ import {
   type MediaReferences,
   type Taxonomy,
   type TaxonomyDocument,
+  type MediaUpload,
 } from './media.types';
 
 const references: Document[] = [
@@ -37,6 +38,9 @@ export class MediaRepository {
 
   private get assets() {
     return this.db.collection<MediaAsset>('media_assets');
+  }
+  private get uploads() {
+    return this.db.collection<MediaUpload>('media_uploads');
   }
 
   private taxonomy(kind: Taxonomy) {
@@ -151,5 +155,39 @@ export class MediaRepository {
   async updateAsset(_id: ObjectId, changes: Partial<MediaAsset>, session: ClientSession) {
     const result = await this.assets.updateOne({ _id }, { $set: changes }, { session });
     return result.matchedCount === 1;
+  }
+  async updateAssetExpected(
+    _id: ObjectId,
+    expected: Partial<MediaAsset>,
+    changes: Partial<MediaAsset>,
+    session: ClientSession,
+  ) {
+    const result = await this.assets.updateOne({ _id, ...expected }, { $set: changes }, { session });
+    return result.matchedCount === 1;
+  }
+
+  findActiveUpload(mediaId: ObjectId, session: ClientSession) {
+    return this.uploads.findOne({ mediaId, kind: 'source', status: 'active' }, { session });
+  }
+  findUpload(_id: ObjectId, session?: ClientSession) {
+    return this.uploads.findOne({ _id }, { session });
+  }
+  listUploadPartsUpload(_id: ObjectId, session?: ClientSession) {
+    return this.uploads.findOne({ _id }, { session });
+  }
+  insertUpload(doc: MediaUpload, session: ClientSession) {
+    return this.uploads.insertOne(doc, { session });
+  }
+  async updateUpload(
+    _id: ObjectId,
+    filter: Filter<MediaUpload>,
+    changes: Partial<MediaUpload>,
+    session: ClientSession,
+  ) {
+    const result = await this.uploads.updateOne({ _id, ...filter }, { $set: changes }, { session });
+    if (result.matchedCount !== 1) throw new Error('Media upload state changed');
+  }
+  activeUploadsDue(now: Date) {
+    return this.uploads.find({ status: 'active', expiresAt: { $lte: now } }).toArray();
   }
 }
