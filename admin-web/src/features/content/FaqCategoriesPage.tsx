@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@/core/network/apiClient";
 import { SafeApiError } from "@/core/errors/ApiError";
-import { useSensitiveAction } from "@/core/auth/sensitiveActionContext";
 import { formatIst } from "@/core/clock";
 import {
   archiveFaqCategory,
@@ -30,8 +29,8 @@ import uiStyles from "@/shared/ui/ui.module.css";
 
 export function FaqCategoriesPage({ api }: { readonly api: ApiClient }) {
   const queryClient = useQueryClient();
-  const { run, isPending } = useSensitiveAction();
   const { pushToast } = useToast();
+  const [isPending, setIsPending] = useState(false);
 
   const [editing, setEditing] = useState<FaqCategoryRecord | null>(null);
   const [name, setName] = useState("");
@@ -80,56 +79,63 @@ export function FaqCategoriesPage({ api }: { readonly api: ApiClient }) {
       return;
     }
 
-    const result = await run((reauthToken) =>
-      editing
-        ? updateFaqCategory(
-            api,
-            editing.id,
-            { name: trimmedName, order: parsedOrder },
-            reauthToken,
-          )
-        : createFaqCategory(
-            api,
-            { name: trimmedName, order: parsedOrder },
-            reauthToken,
-          ),
-    );
-
-    if (result.status === "cancelled") return;
-    if (result.status === "error") {
-      if (result.error.code === "CATEGORY_NAME_TAKEN") {
-        setNameError(result.error.userMessage);
-        return;
+    setIsPending(true);
+    try {
+      if (editing) {
+        await updateFaqCategory(api, editing.id, {
+          name: trimmedName,
+          order: parsedOrder,
+        });
+      } else {
+        await createFaqCategory(api, { name: trimmedName, order: parsedOrder });
       }
-      setFormError(result.error.userMessage);
-      return;
+      pushToast(editing ? "Category updated." : "Category created.");
+      resetForm();
+      await queryClient.invalidateQueries({
+        queryKey: contentKeys.faqCategories,
+      });
+    } catch (err) {
+      const error =
+        err instanceof SafeApiError
+          ? err
+          : new SafeApiError({ code: "UNKNOWN_ERROR", status: 500 });
+      if (error.code === "CATEGORY_NAME_TAKEN") {
+        setNameError(error.userMessage);
+      } else {
+        setFormError(error.userMessage);
+      }
+    } finally {
+      setIsPending(false);
     }
-
-    pushToast(editing ? "Category updated." : "Category created.");
-    resetForm();
-    await queryClient.invalidateQueries({
-      queryKey: contentKeys.faqCategories,
-    });
   }
 
   async function handleArchiveRestore() {
     if (!confirmTarget) return;
     const { cat, mode } = confirmTarget;
-    const result = await run((reauthToken) =>
-      mode === "archive"
-        ? archiveFaqCategory(api, cat.id, reauthToken)
-        : restoreFaqCategory(api, cat.id, reauthToken),
-    );
-    setConfirmTarget(null);
-    if (result.status === "cancelled") return;
-    if (result.status === "error") {
-      pushToast(result.error.userMessage, "error");
-      return;
+    setIsPending(true);
+    try {
+      if (mode === "archive") {
+        await archiveFaqCategory(api, cat.id);
+      } else {
+        await restoreFaqCategory(api, cat.id);
+      }
+      setConfirmTarget(null);
+      pushToast(
+        mode === "archive" ? "Category archived." : "Category restored.",
+      );
+      await queryClient.invalidateQueries({
+        queryKey: contentKeys.faqCategories,
+      });
+    } catch (err) {
+      const error =
+        err instanceof SafeApiError
+          ? err
+          : new SafeApiError({ code: "UNKNOWN_ERROR", status: 500 });
+      setConfirmTarget(null);
+      pushToast(error.userMessage, "error");
+    } finally {
+      setIsPending(false);
     }
-    pushToast(mode === "archive" ? "Category archived." : "Category restored.");
-    await queryClient.invalidateQueries({
-      queryKey: contentKeys.faqCategories,
-    });
   }
 
   const categories = [...(categoriesQuery.data ?? [])].sort(

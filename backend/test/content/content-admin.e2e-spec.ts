@@ -254,7 +254,12 @@ describe('Task 12 admin content (FR-129, FR-130, FR-131, FR-115)', () => {
       .request()
       .post('/v1/admin/faqs')
       .set('X-CSRF-Token', session.csrf)
-      .send({ categoryId: category.body.id, question: `No reauth FAQ ${suffix}?`, answer: 'Answer', order: 1 })
+      .send({
+        categoryId: category.body.id,
+        question: `No reauth FAQ ${suffix}?`,
+        answer: 'Answer',
+        order: 1,
+      })
       .expect(201);
     await session
       .request()

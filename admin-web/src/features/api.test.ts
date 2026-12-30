@@ -97,36 +97,22 @@ describe("feature API request contracts (FR-109, FR-110, FR-114, FR-115, FR-128,
     const api = fakeApi();
     await content.listFaqCategories(api);
     await content.createFaqCategory(api, { name: "Help", order: 1 });
-    await content.updateFaqCategory(
-      api,
-      "category-1",
-      { order: 2 },
-    );
+    await content.updateFaqCategory(api, "category-1", { order: 2 });
     await content.archiveFaqCategory(api, "category-1");
     await content.restoreFaqCategory(api, "category-1");
     await content.listFaqs(api, { categoryId: "category-1", status: "draft" });
-    await content.createFaq(
-      api,
-      { categoryId: "category-1", question: "Q", answer: "A", order: 1 },
-    );
-    await content.updateFaq(
-      api,
-      "faq-1",
-      { answer: "Updated" },
-    );
+    await content.createFaq(api, {
+      categoryId: "category-1",
+      question: "Q",
+      answer: "A",
+      order: 1,
+    });
+    await content.updateFaq(api, "faq-1", { answer: "Updated" });
     await content.transitionFaq(api, "faq-1", "publish");
     await content.listPolicies(api);
     await content.getPolicyVersion(api, "terms", 2);
-    await content.createPolicyDraft(
-      api,
-      "terms",
-      { fromCurrent: true },
-    );
-    await content.updatePolicyDraft(
-      api,
-      "terms",
-      { title: "Updated" },
-    );
+    await content.createPolicyDraft(api, "terms", { fromCurrent: true });
+    await content.updatePolicyDraft(api, "terms", { title: "Updated" });
     await content.discardPolicyDraft(api, "terms");
     await content.publishPolicyDraft(api, "terms", "reauth-token");
     expect(api.request).toHaveBeenCalledTimes(15);
