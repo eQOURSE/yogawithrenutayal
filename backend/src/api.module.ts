@@ -16,6 +16,7 @@ import { MediaModule } from './modules/media/media.module';
 import { PremiereModule } from './modules/premieres/premiere.module';
 import { FreeVideoModule } from './modules/free-videos/free-video.module';
 import { StudentModule } from './modules/students/student.module';
+import { StorageModule } from './platform/storage/storage.module';
 
 /** Root module for the REST API process (main.api.ts). */
 @Module({
@@ -36,6 +37,7 @@ import { StudentModule } from './modules/students/student.module';
     MediaModule,
     PremiereModule,
     FreeVideoModule,
+    StorageModule,
     JobsCoreModule,
   ],
 })

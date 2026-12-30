@@ -11,7 +11,9 @@ const base = {
 
 describe('FR-100 storage configuration', () => {
   it('FR-100 defaults local storage in test and requires an absolute root and secret', () => {
-    expect(() => loadConfig({ ...base, LOCAL_STORAGE_ROOT: 'relative' })).toThrow(/LOCAL_STORAGE_ROOT/);
+    expect(() =>
+      loadConfig({ ...base, LOCAL_STORAGE_ROOT: 'relative', STORAGE_SIGNING_SECRET: 'x'.repeat(32) }),
+    ).toThrow(/LOCAL_STORAGE_ROOT/);
     expect(
       loadConfig({
         ...base,

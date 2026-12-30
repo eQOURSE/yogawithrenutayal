@@ -38,14 +38,29 @@ Commit: `docs(FR-100,FR-101): storage adapter decision and Task 19 brief`
 ```ts
 interface ObjectStorage {
   startMultipartUpload(key: string, contentType: string): Promise<{ uploadId: string }>;
-  signUploadPart(key: string, uploadId: string, partNumber: number, maxBytes: number,
-                 expiresInSeconds: number): Promise<{ url: string; expiresAt: Date }>;
-  listUploadedParts(key: string, uploadId: string): Promise<{ partNumber: number; etag: string; size: number }[]>;
-  completeMultipartUpload(key: string, uploadId: string,
-                          parts: { partNumber: number; etag: string }[]): Promise<{ size: number }>;
+  signUploadPart(
+    key: string,
+    uploadId: string,
+    partNumber: number,
+    maxBytes: number,
+    expiresInSeconds: number,
+  ): Promise<{ url: string; expiresAt: Date }>;
+  listUploadedParts(
+    key: string,
+    uploadId: string,
+  ): Promise<{ partNumber: number; etag: string; size: number }[]>;
+  completeMultipartUpload(
+    key: string,
+    uploadId: string,
+    parts: { partNumber: number; etag: string }[],
+  ): Promise<{ size: number }>;
   abortMultipartUpload(key: string, uploadId: string): Promise<void>;
-  signPutObject(key: string, contentType: string, maxBytes: number,
-                expiresInSeconds: number): Promise<{ url: string; expiresAt: Date }>;
+  signPutObject(
+    key: string,
+    contentType: string,
+    maxBytes: number,
+    expiresInSeconds: number,
+  ): Promise<{ url: string; expiresAt: Date }>;
   headObject(key: string): Promise<{ size: number } | null>;
   readRange(key: string, start: number, endInclusive: number): Promise<Buffer>;
   signGetObject(key: string, expiresInSeconds: number): Promise<{ url: string; expiresAt: Date }>;
@@ -149,13 +164,13 @@ Add to `media_assets`: `sourceKey?`, `sourceSizeBytes?`, `uploadFailureReason?`,
 
 ### Status transitions (FR-103)
 
-| From              | Action                          | To                 |
-| ----------------- | ------------------------------- | ------------------ |
-| `awaiting_upload` | start upload                    | `uploading`        |
-| `failed`          | start upload (retry)            | `uploading`        |
-| `uploading`       | complete, file valid            | `processing`       |
-| `uploading`       | complete, file invalid          | `failed`           |
-| `uploading`       | abort, or session expires       | `awaiting_upload`  |
+| From              | Action                    | To                |
+| ----------------- | ------------------------- | ----------------- |
+| `awaiting_upload` | start upload              | `uploading`       |
+| `failed`          | start upload (retry)      | `uploading`       |
+| `uploading`       | complete, file valid      | `processing`      |
+| `uploading`       | complete, file invalid    | `failed`          |
+| `uploading`       | abort, or session expires | `awaiting_upload` |
 
 - Anything else returns `409 INVALID_STATE`.
 - Deleted media returns `409 MEDIA_DELETED`.
@@ -170,7 +185,7 @@ Add to `media_assets`: `sourceKey?`, `sourceSizeBytes?`, `uploadFailureReason?`,
   - change the media status, filtered on the expected status;
   - insert the session;
   - write the audit event.
-  
+
   If the transaction fails, abort the storage upload.
 
 ### Part links
@@ -193,8 +208,9 @@ Add to `media_assets`: `sourceKey?`, `sourceSizeBytes?`, `uploadFailureReason?`,
    - bytes 4–7 are `ftyp`;
    - the brand at bytes 8–11 is one of `isom`, `iso2`, `iso4`, `iso5`, `iso6`, `mp41`, `mp42`,
      `avc1`, `dash`, `M4V `.
-   
+
    QuickTime `qt  ` is rejected. FFprobe in Task 20 does the deeper check.
+
 5. **Valid:** in one transaction, set `processing`, `sourceKey` and `sourceSizeBytes`, mark the
    session completed, and write the audit event.
 6. **Invalid:** delete the object, set `failed` with `uploadFailureReason: 'invalid_file'` or
@@ -238,15 +254,15 @@ exists. Student-facing thumbnail links come with playback.
 All need `@RequirePermission('media.manage')` and CSRF on mutations. Use real zod response
 schemas and `@ApiErrorResponses`.
 
-| Method and path                                  | Body                                             | Response                                     |
-| ------------------------------------------------ | ------------------------------------------------ | -------------------------------------------- |
-| `POST /v1/admin/media/:id/upload`                | `{ fileName, sizeBytes, contentType }`           | `201` session: id, partSize, partCount, expiresAt |
-| `GET /v1/admin/media/:id/upload`                 | —                                                | the active session and its uploaded parts, or `404 NOT_FOUND` |
-| `POST /v1/admin/media/:id/upload/part-urls`      | `{ partNumbers: number[] }`                      | `{ parts: [{ partNumber, url, expiresAt }] }` |
-| `POST /v1/admin/media/:id/upload/complete`       | `{ parts: [{ partNumber, etag }] }`              | media detail                                 |
-| `DELETE /v1/admin/media/:id/upload`              | —                                                | media detail                                 |
-| `POST /v1/admin/media/:id/thumbnail`             | `{ contentType, sizeBytes }`                     | `{ url, expiresAt }`                         |
-| `POST /v1/admin/media/:id/thumbnail/complete`    | —                                                | media detail                                 |
+| Method and path                               | Body                                   | Response                                                      |
+| --------------------------------------------- | -------------------------------------- | ------------------------------------------------------------- |
+| `POST /v1/admin/media/:id/upload`             | `{ fileName, sizeBytes, contentType }` | `201` session: id, partSize, partCount, expiresAt             |
+| `GET /v1/admin/media/:id/upload`              | —                                      | the active session and its uploaded parts, or `404 NOT_FOUND` |
+| `POST /v1/admin/media/:id/upload/part-urls`   | `{ partNumbers: number[] }`            | `{ parts: [{ partNumber, url, expiresAt }] }`                 |
+| `POST /v1/admin/media/:id/upload/complete`    | `{ parts: [{ partNumber, etag }] }`    | media detail                                                  |
+| `DELETE /v1/admin/media/:id/upload`           | —                                      | media detail                                                  |
+| `POST /v1/admin/media/:id/thumbnail`          | `{ contentType, sizeBytes }`           | `{ url, expiresAt }`                                          |
+| `POST /v1/admin/media/:id/thumbnail/complete` | —                                      | media detail                                                  |
 
 - Media detail adds `uploadFailureReason?` and `thumbnailUrl?`.
 - Never return storage keys or upload ids to the client.

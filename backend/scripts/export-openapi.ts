@@ -16,6 +16,9 @@ async function main(): Promise<void> {
   process.env.JOBS_AUTOSTART ??= 'false';
   process.env.DEV_ENTITLE_ALL_STUDENTS ??= 'false';
   process.env.MONGODB_SERVER_SELECTION_TIMEOUT_MS ??= '500';
+  process.env.STORAGE_DRIVER ??= 'local';
+  process.env.LOCAL_STORAGE_ROOT ??= 'C:\\outside\\yoga-openapi-storage';
+  process.env.STORAGE_SIGNING_SECRET ??= 'test-storage-signing-secret-0123456789012345';
 
   const app = await NestFactory.create<NestExpressApplication>(ApiModule, {
     logger: false,
