@@ -32,10 +32,10 @@ export const configSchema = z
     (value) => {
       if (value && typeof value === 'object') {
         const input = value as Record<string, unknown>;
-        if (input.STORAGE_DRIVER === undefined && (input.APP_ENV === 'dev' || input.APP_ENV === 'test')) {
+        if (input.APP_ENV === 'dev' || input.APP_ENV === 'test') {
           return {
             ...input,
-            STORAGE_DRIVER: 'local',
+            STORAGE_DRIVER: input.STORAGE_DRIVER ?? 'local',
             STORAGE_PUBLIC_BASE_URL:
               input.STORAGE_PUBLIC_BASE_URL ?? `http://127.0.0.1:${input.PORT ?? 3000}`,
           };
