@@ -224,7 +224,7 @@ export class MediaService {
         createdBy: asset.createdBy.toHexString(),
         archivedAt: asset.archivedAt?.toISOString(),
       },
-      asset.thumbnailKey,
+      session ? undefined : asset.thumbnailKey,
     );
   }
 
