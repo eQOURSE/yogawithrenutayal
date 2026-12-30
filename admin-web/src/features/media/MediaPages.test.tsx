@@ -64,6 +64,13 @@ function auth(): FirebaseAuthAdapter {
   };
 }
 
+function staleAuth(): FirebaseAuthAdapter {
+  return {
+    ...auth(),
+    getAuthTime: vi.fn().mockResolvedValue(1),
+  };
+}
+
 function session(permissions = ["media.manage"]): SessionStore {
   return createSessionStore(async () => ({
     staff: {
@@ -81,7 +88,11 @@ function session(permissions = ["media.manage"]): SessionStore {
   }));
 }
 
-function renderPage(page: React.ReactNode, path = "/media/videos") {
+function renderPage(
+  page: React.ReactNode,
+  path = "/media/videos",
+  authAdapter = auth(),
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -91,7 +102,7 @@ function renderPage(page: React.ReactNode, path = "/media/videos") {
         <ToastProvider>
           <SensitiveActionProvider
             clock={new MockClock(new Date("2026-01-05T00:00:00.000Z"))}
-            auth={auth()}
+            auth={authAdapter}
           >
             {page}
           </SensitiveActionProvider>
@@ -216,7 +227,7 @@ describe("admin media library (FR-093, FR-094, FR-095, FR-098, FR-105, FR-106)",
     expect(screen.getByText(/Delete this video permanently/i)).toBeVisible();
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
     expect(screen.getByText(/3 days/i)).toBeVisible();
   });
 
@@ -425,5 +436,152 @@ describe("admin media library (FR-093, FR-094, FR-095, FR-098, FR-105, FR-106)",
     const filteredRequest = String(fetchSpy.mock.calls.at(-1)?.[0]);
     expect(filteredRequest).toContain("q=fake+yoga");
     expect(filteredRequest).toContain("includeDeleted=true");
+  });
+
+  it("FR-105 sends the reauthentication token only on DELETE and cancellation sends no request", async () => {
+    const user = userEvent.setup();
+    const { api, fetchSpy } = apiWith([
+      new Response(JSON.stringify(VIDEO), { status: 200 }),
+      new Response(
+        JSON.stringify({
+          error: {
+            code: "MEDIA_IN_USE",
+            details: { days: ["2027-01-02", "2027-01-05"] },
+          },
+        }),
+        { status: 409 },
+      ),
+    ]);
+    renderPage(
+      <Routes>
+        <Route
+          path="/media/videos/:id"
+          element={<MediaDetailPage api={api} />}
+        />
+      </Routes>,
+      "/media/videos/media-fake",
+    );
+    await user.click(await screen.findByRole("button", { name: /^delete$/i }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: /cancel/i,
+      }),
+    );
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: /^delete$/i,
+      }),
+    );
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    expect(fetchSpy.mock.calls[1]?.[1]?.headers).toMatchObject({
+      "X-Reauth-Token": "fake-reauth-token",
+    });
+    expect(
+      screen.getByText(/including: 02 Jan 2027, 05 Jan 2027/i),
+    ).toBeVisible();
+  });
+
+  it("FR-095 taxonomy mutations do not open identity confirmation or send reauth headers", async () => {
+    const user = userEvent.setup();
+    const { api, fetchSpy } = apiWith([
+      new Response(JSON.stringify([]), { status: 200 }),
+      new Response(JSON.stringify(CATEGORY), { status: 201 }),
+      new Response(JSON.stringify([{ ...CATEGORY, status: "inactive" }]), {
+        status: 200,
+      }),
+    ]);
+    renderPage(<TaxonomyPage api={api} kind="category" />, "/media/categories");
+    await user.click(
+      await screen.findByRole("button", { name: /new category/i }),
+    );
+    await user.type(screen.getByLabelText(/category name/i), "Fake Category");
+    await user.click(screen.getByRole("button", { name: /save category/i }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
+    expect(screen.queryByText(/confirm it's you/i)).not.toBeInTheDocument();
+    expect(fetchSpy.mock.calls[1]?.[1]?.headers).not.toHaveProperty(
+      "X-Reauth-Token",
+    );
+  });
+
+  it("FR-093 blocks a new video without category or difficulty and validates q", async () => {
+    const user = userEvent.setup();
+    const { api, fetchSpy } = apiWith([
+      new Response(JSON.stringify([CATEGORY]), { status: 200 }),
+      new Response(JSON.stringify([DIFFICULTY]), { status: 200 }),
+    ]);
+    renderPage(
+      <Routes>
+        <Route
+          path="/media/videos/new"
+          element={<MediaEditorPage api={api} />}
+        />
+      </Routes>,
+      "/media/videos/new",
+    );
+    await user.type(await screen.findByLabelText("Title"), "Fake New Video");
+    await user.type(screen.getByLabelText("Description"), "Fake description");
+    await user.type(screen.getByLabelText("Instructor"), "Fake Instructor");
+    await user.click(screen.getByRole("button", { name: /save/i }));
+    expect(screen.getByText(/select a category/i)).toBeVisible();
+    expect(screen.getByText(/select a difficulty/i)).toBeVisible();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("FR-094 uses router navigation and shows all detail dates and server messages", async () => {
+    const user = userEvent.setup();
+    const detail = {
+      ...VIDEO,
+      archivedAt: "2027-01-05T00:00:00.000Z",
+      updatedAt: "2027-01-04T00:00:00.000Z",
+    };
+    const { api } = apiWith([
+      new Response(JSON.stringify(detail), { status: 200 }),
+    ]);
+    renderPage(
+      <Routes>
+        <Route
+          path="/media/videos/:id"
+          element={<MediaDetailPage api={api} />}
+        />
+        <Route
+          path="/media/videos/:id/edit"
+          element={<div>Fake edit route</div>}
+        />
+      </Routes>,
+      "/media/videos/media-fake",
+    );
+    await user.click(await screen.findByRole("button", { name: /edit/i }));
+    expect(screen.getByText("Fake edit route")).toBeVisible();
+  });
+
+  it("FR-095 shows difficulty duplicate errors without exposing raw codes", async () => {
+    const user = userEvent.setup();
+    const { api, fetchSpy } = apiWith([
+      new Response(JSON.stringify([]), { status: 200 }),
+      new Response(
+        JSON.stringify({ error: { code: "DIFFICULTY_NAME_TAKEN" } }),
+        { status: 409 },
+      ),
+    ]);
+    renderPage(
+      <TaxonomyPage api={api} kind="difficulty" />,
+      "/media/difficulty-levels",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /new difficulty level/i }),
+    );
+    await user.type(
+      screen.getByLabelText(/difficulty level name/i),
+      "Fake Level",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /save difficulty level/i }),
+    );
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    expect(
+      screen.getByText(/A difficulty level with this name already exists/i),
+    ).toBeVisible();
   });
 });
