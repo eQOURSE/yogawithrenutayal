@@ -25,6 +25,9 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     JOBS_SHUTDOWN_GRACE_MS: 25_000,
     JOBS_AUTOSTART: false,
     DEV_ENTITLE_ALL_STUDENTS: false,
+    STORAGE_DRIVER: 'local',
+    LOCAL_STORAGE_ROOT: 'C:\\yoga-test-storage',
+    STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
     ...overrides,
   };
 }

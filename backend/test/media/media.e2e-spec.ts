@@ -519,6 +519,9 @@ describe('Task 18 media administration', () => {
             FIREBASE_CREDENTIALS_JSON: '',
             FIREBASE_AUTH_EMULATOR_HOST: '',
             STAFF_CSRF_SECRET: 'test-only-'.repeat(4),
+            STORAGE_DRIVER: 'local',
+            LOCAL_STORAGE_ROOT: 'C:\\outside\\yoga-storage',
+            STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
           },
         },
       );

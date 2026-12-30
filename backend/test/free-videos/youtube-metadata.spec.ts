@@ -111,6 +111,9 @@ describe('FR-028 YouTube API metadata', () => {
       MONGODB_DB: 'test',
       FIREBASE_PROJECT_ID: 'test',
       STAFF_CSRF_SECRET: 'test-only-csrf-value-012345678901234567',
+      STORAGE_DRIVER: 'local',
+      LOCAL_STORAGE_ROOT: 'C:\\outside\\yoga-storage',
+      STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
     };
     expect(loadConfig({ ...env, YOUTUBE_API_KEY: key })).toHaveProperty('YOUTUBE_API_KEY', key);
     expect(loadConfig(env).YOUTUBE_API_KEY).toBeUndefined();
