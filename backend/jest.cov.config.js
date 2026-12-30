@@ -1,3 +1,4 @@
+// One combined project keeps unit and e2e coverage in a single deterministic run; Jest projects produced partial coverage and competing setup lifecycles.
 /** @type {import('jest').Config} */
 module.exports = {
   rootDir: '.',
@@ -9,7 +10,7 @@ module.exports = {
   clearMocks: true,
   globalSetup: '<rootDir>/test/support/mongo-global-setup.js',
   globalTeardown: '<rootDir>/test/support/mongo-global-teardown.js',
-  testTimeout: 60_000,
+  testTimeout: 20000,
   collectCoverageFrom: [
     'src/**/*.ts',
     '!src/main.*.ts',

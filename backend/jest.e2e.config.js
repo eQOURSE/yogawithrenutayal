@@ -10,7 +10,7 @@ module.exports = {
   clearMocks: true,
   globalSetup: '<rootDir>/test/support/mongo-global-setup.js',
   globalTeardown: '<rootDir>/test/support/mongo-global-teardown.js',
-  testTimeout: 60000,
+  testTimeout: 20000,
   collectCoverageFrom: [
     'src/**/*.ts',
     '!src/main.*.ts',
