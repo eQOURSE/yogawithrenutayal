@@ -164,4 +164,177 @@ describe('FR-094, FR-100, FR-101 and FR-103 MediaUploadService', () => {
     ).rejects.toMatchObject({ code: 'THUMBNAIL_INVALID' });
     expect(storage.signPutObject).not.toHaveBeenCalled();
   });
+
+  it('FR-100 covers start state failures, expired sessions and invalid part links', async () => {
+    const { service, media, storage, active } = setup();
+    await expect(
+      service.start('invalid', { fileName: 'lesson.mp4', sizeBytes: 1, contentType: 'video/mp4' }, actor),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    media.findAsset.mockResolvedValueOnce(null);
+    await expect(
+      service.start(
+        mediaId.toHexString(),
+        { fileName: 'lesson.mp4', sizeBytes: 1, contentType: 'video/mp4' },
+        actor,
+      ),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    media.findAsset.mockResolvedValueOnce({ ...asset, deletedAt: clock.now() });
+    await expect(
+      service.start(
+        mediaId.toHexString(),
+        { fileName: 'lesson.mp4', sizeBytes: 1, contentType: 'video/mp4' },
+        actor,
+      ),
+    ).rejects.toMatchObject({ code: 'MEDIA_DELETED' });
+    media.findAsset.mockResolvedValueOnce({ ...asset, processingStatus: 'processing' });
+    await expect(
+      service.start(
+        mediaId.toHexString(),
+        { fileName: 'lesson.mp4', sizeBytes: 1, contentType: 'video/mp4' },
+        actor,
+      ),
+    ).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    active.mockResolvedValueOnce({ expiresAt: new Date(0) });
+    await expect(service.get(mediaId.toHexString())).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    active.mockResolvedValueOnce({
+      expiresAt: new Date(clock.now().getTime() + 1000),
+      partCount: 1,
+      sizeBytes: 1,
+      storageKey: 'sources/a.mp4',
+      uploadId: 'a'.repeat(32),
+    });
+    await expect(service.partUrls(mediaId.toHexString(), [2])).rejects.toMatchObject({
+      code: 'UPLOAD_PART_INVALID',
+    });
+    expect(storage.signUploadPart).not.toHaveBeenCalled();
+  });
+
+  it('FR-103 records size and content failures and maps non-part storage failures', async () => {
+    const { service, storage, active, media } = setup();
+    const session = {
+      storageKey: 'sources/a.mp4',
+      uploadId: 'a'.repeat(32),
+      partCount: 1,
+      sizeBytes: 12,
+      expiresAt: new Date(clock.now().getTime() + 1000),
+      mediaId,
+      _id: new ObjectId(),
+    };
+    active.mockResolvedValue(session);
+    storage.completeMultipartUpload.mockRejectedValueOnce(new Error('missing part'));
+    await expect(
+      service.complete(mediaId.toHexString(), [{ partNumber: 1, etag: 'x' }], actor),
+    ).rejects.toMatchObject({ code: 'UPLOAD_PARTS_INVALID' });
+    storage.completeMultipartUpload.mockRejectedValueOnce(new Error('provider unavailable'));
+    await expect(
+      service.complete(mediaId.toHexString(), [{ partNumber: 1, etag: 'x' }], actor),
+    ).rejects.toThrow('provider unavailable');
+    storage.completeMultipartUpload.mockResolvedValueOnce({ size: 11 });
+    await expect(
+      service.complete(mediaId.toHexString(), [{ partNumber: 1, etag: 'x' }], actor),
+    ).resolves.toBeDefined();
+    media.updateAssetExpected.mockResolvedValueOnce(false);
+    active.mockResolvedValue(session);
+    storage.completeMultipartUpload.mockResolvedValueOnce({ size: 12 });
+    storage.readRange.mockResolvedValueOnce(Buffer.from('not-an-mp4!'));
+    await expect(
+      service.complete(mediaId.toHexString(), [{ partNumber: 1, etag: 'x' }], actor),
+    ).rejects.toMatchObject({ code: 'INVALID_STATE' });
+  });
+
+  it('FR-094 handles missing, deleted, pending and failed thumbnail transitions', async () => {
+    const { service, media, storage } = setup();
+    media.findAsset.mockResolvedValueOnce(null);
+    await expect(
+      service.startThumbnail(mediaId.toHexString(), { contentType: 'image/png', sizeBytes: 8 }, actor),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    media.findAsset.mockResolvedValueOnce({ ...asset, deletedAt: clock.now() });
+    await expect(
+      service.startThumbnail(mediaId.toHexString(), { contentType: 'image/png', sizeBytes: 8 }, actor),
+    ).rejects.toMatchObject({ code: 'MEDIA_DELETED' });
+    media.findAsset.mockResolvedValueOnce({ ...asset, pendingThumbnailKey: 'thumbnails/old.png' });
+    await service.startThumbnail(mediaId.toHexString(), { contentType: 'image/png', sizeBytes: 8 }, actor);
+    expect(storage.deleteObject).toHaveBeenCalledWith('thumbnails/old.png');
+    media.findAsset.mockResolvedValueOnce({ ...asset, pendingThumbnailKey: 'thumbnails/pending.png' });
+    storage.headObject.mockResolvedValueOnce(null);
+    await expect(service.completeThumbnail(mediaId.toHexString(), actor)).rejects.toMatchObject({
+      code: 'THUMBNAIL_INVALID',
+    });
+    expect(storage.deleteObject).toHaveBeenCalledWith('thumbnails/pending.png');
+    media.findAsset.mockResolvedValueOnce({ ...asset, pendingThumbnailKey: 'thumbnails/pending.png' });
+    storage.headObject.mockResolvedValueOnce({ size: 8 });
+    storage.readRange.mockResolvedValueOnce(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    media.updateAssetExpected.mockResolvedValueOnce(false);
+    await expect(service.completeThumbnail(mediaId.toHexString(), actor)).rejects.toMatchObject({
+      code: 'THUMBNAIL_INVALID',
+    });
+  });
+
+  it('FR-100 covers active-session, missing-asset and optimistic-write branches', async () => {
+    const { service, media, storage, active } = setup();
+    media.findActiveUpload.mockResolvedValueOnce({
+      _id: new ObjectId(),
+      expiresAt: new Date(clock.now().getTime() + 1000),
+    });
+    await expect(
+      service.start(
+        mediaId.toHexString(),
+        { fileName: 'lesson.mp4', sizeBytes: 1, contentType: 'video/mp4' },
+        actor,
+      ),
+    ).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    media.findActiveUpload.mockResolvedValueOnce(null);
+    media.updateAssetExpected.mockResolvedValueOnce(false);
+    await expect(
+      service.start(
+        mediaId.toHexString(),
+        { fileName: 'lesson.mp4', sizeBytes: 1, contentType: 'video/mp4' },
+        actor,
+      ),
+    ).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    active.mockResolvedValueOnce({
+      storageKey: 'sources/a.mp4',
+      uploadId: 'a'.repeat(32),
+      partCount: 1,
+      sizeBytes: 1,
+      expiresAt: new Date(clock.now().getTime() + 1000),
+      mediaId,
+      _id: new ObjectId(),
+    });
+    media.findAsset.mockResolvedValueOnce(null);
+    await expect(service.abort(mediaId.toHexString(), actor)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    active.mockResolvedValueOnce({
+      storageKey: 'sources/a.mp4',
+      uploadId: 'a'.repeat(32),
+      partCount: 1,
+      sizeBytes: 1,
+      expiresAt: new Date(clock.now().getTime() + 1000),
+      mediaId,
+      _id: new ObjectId(),
+    });
+    media.findAsset.mockResolvedValueOnce({ ...asset, uploadFailureReason: 'invalid_file' });
+    media.updateAssetExpected.mockResolvedValueOnce(false);
+    await expect(service.abort(mediaId.toHexString(), actor)).rejects.toMatchObject({
+      code: 'INVALID_STATE',
+    });
+    expect(storage.abortMultipartUpload).toHaveBeenCalled();
+  });
+
+  it('FR-094 rejects thumbnail completion without a pending asset and cleans failed starts', async () => {
+    const { service, media, storage } = setup();
+    media.findAsset.mockResolvedValueOnce(null);
+    await expect(service.completeThumbnail(mediaId.toHexString(), actor)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    media.findAsset.mockResolvedValueOnce({ ...asset });
+    await expect(service.completeThumbnail(mediaId.toHexString(), actor)).rejects.toMatchObject({
+      code: 'THUMBNAIL_INVALID',
+    });
+    media.findAsset.mockResolvedValueOnce({ ...asset });
+    media.updateAssetExpected.mockResolvedValueOnce(false);
+    await expect(
+      service.startThumbnail(mediaId.toHexString(), { contentType: 'image/png', sizeBytes: 8 }, actor),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(storage.deleteObject).toHaveBeenCalled();
+  });
 });

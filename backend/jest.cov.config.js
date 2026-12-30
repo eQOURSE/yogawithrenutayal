@@ -1,6 +1,15 @@
 /** @type {import('jest').Config} */
 module.exports = {
-  projects: ['<rootDir>/jest.config.js', '<rootDir>/jest.e2e.config.js'],
+  rootDir: '.',
+  roots: ['<rootDir>/src', '<rootDir>/test'],
+  testRegex: '\\.(spec|e2e-spec)\\.ts$',
+  moduleFileExtensions: ['ts', 'js', 'json'],
+  transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.json' }] },
+  testEnvironment: 'node',
+  clearMocks: true,
+  globalSetup: '<rootDir>/test/support/mongo-global-setup.js',
+  globalTeardown: '<rootDir>/test/support/mongo-global-teardown.js',
+  testTimeout: 60_000,
   collectCoverageFrom: [
     'src/**/*.ts',
     '!src/main.*.ts',

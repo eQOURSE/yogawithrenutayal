@@ -89,6 +89,7 @@ export function describeObjectStorageContract(
       await expect(fetch(expired.url, { method: 'PUT', body: Buffer.from('x') })).resolves.toMatchObject({
         status: 403,
       });
+      await expect(fetch(expired.url, { method: 'GET' })).resolves.toMatchObject({ status: 403 });
       await new Promise<void>((resolve) => server.close(() => resolve()));
     });
   });
