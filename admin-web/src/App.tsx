@@ -28,6 +28,7 @@ import { AuditPage } from "@/features/audit/AuditPage";
 import { FaqCategoriesPage } from "@/features/content/FaqCategoriesPage";
 import { FaqsPage } from "@/features/content/FaqsPage";
 import { PoliciesPage } from "@/features/content/PoliciesPage";
+import { StudentsListPage, StudentDetailPage } from "@/features/students";
 import { AppShell } from "@/shared/components/AppShell";
 import { ToastProvider } from "@/shared/ui/Primitives";
 import { useToast } from "@/shared/ui/toastContext";
@@ -251,6 +252,20 @@ export function AppShellRouter({
             <Route
               path="/content/policies"
               element={wrapProtected("policies", <PoliciesPage api={api} />)}
+            />
+            <Route
+              path="/students"
+              element={wrapProtected(
+                "students",
+                <StudentsListPage api={api} />,
+              )}
+            />
+            <Route
+              path="/students/:id"
+              element={wrapProtected(
+                "students",
+                <StudentDetailPage api={api} session={session} />,
+              )}
             />
 
             <Route path="*" element={wrapProtected(null, <NotFoundPage />)} />
