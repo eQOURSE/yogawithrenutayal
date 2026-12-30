@@ -83,6 +83,7 @@ describe('Task 12 admin content (FR-129, FR-130, FR-131, FR-115)', () => {
       request: () => ({
         post: (path: string) => request(app.getHttpServer()).post(path).set('Cookie', cookie),
         patch: (path: string) => request(app.getHttpServer()).patch(path).set('Cookie', cookie),
+        delete: (path: string) => request(app.getHttpServer()).delete(path).set('Cookie', cookie),
       }),
     };
   }
@@ -218,16 +219,100 @@ describe('Task 12 admin content (FR-129, FR-130, FR-131, FR-115)', () => {
       .set('X-Reauth-Token', await reauth())
       .send({ fromCurrent: false })
       .expect(201);
-    await session
+    const missingReauth = await session
       .request()
       .post('/v1/admin/policies/privacy/drafts/publish')
       .set('X-CSRF-Token', session.csrf)
       .expect(401);
+    expect(missingReauth.body.error.code).toBe('REAUTH_REQUIRED');
     await session
       .request()
       .post('/v1/admin/policies/privacy/drafts/publish')
       .set('X-Reauth-Token', await reauth())
       .expect(403);
+  });
+
+  it('FR-114/FR-128/FR-130 allows non-critical content mutations without re-authentication and ignores stray headers', async () => {
+    const session = await ownerSession();
+    const suffix = new ObjectId().toHexString().slice(-6);
+
+    const category = await session
+      .request()
+      .post('/v1/admin/faq-categories')
+      .set('X-CSRF-Token', session.csrf)
+      .send({ name: `No Reauth ${suffix}`, order: 1 })
+      .expect(201);
+    await session
+      .request()
+      .patch(`/v1/admin/faq-categories/${category.body.id}`)
+      .set('X-CSRF-Token', session.csrf)
+      .set('X-Reauth-Token', 'stray-header-is-ignored')
+      .send({ order: 2 })
+      .expect(200);
+
+    const faq = await session
+      .request()
+      .post('/v1/admin/faqs')
+      .set('X-CSRF-Token', session.csrf)
+      .send({
+        categoryId: category.body.id,
+        question: `No reauth FAQ ${suffix}?`,
+        answer: 'Answer',
+        order: 1,
+      })
+      .expect(201);
+    await session
+      .request()
+      .patch(`/v1/admin/faqs/${faq.body.id}`)
+      .set('X-CSRF-Token', session.csrf)
+      .set('X-Reauth-Token', 'stray-header-is-ignored')
+      .send({ answer: 'Updated answer' })
+      .expect(200);
+    await session
+      .request()
+      .post(`/v1/admin/faqs/${faq.body.id}/publish`)
+      .set('X-CSRF-Token', session.csrf)
+      .expect(200);
+    await session
+      .request()
+      .post(`/v1/admin/faqs/${faq.body.id}/unpublish`)
+      .set('X-CSRF-Token', session.csrf)
+      .expect(200);
+    await session
+      .request()
+      .post(`/v1/admin/faqs/${faq.body.id}/archive`)
+      .set('X-CSRF-Token', session.csrf)
+      .expect(200);
+    await session
+      .request()
+      .post(`/v1/admin/faq-categories/${category.body.id}/archive`)
+      .set('X-CSRF-Token', session.csrf)
+      .expect(200);
+    await session
+      .request()
+      .post(`/v1/admin/faq-categories/${category.body.id}/restore`)
+      .set('X-CSRF-Token', session.csrf)
+      .expect(200);
+
+    const draft = await session
+      .request()
+      .post(`/v1/admin/policies/refund/drafts`)
+      .set('X-CSRF-Token', session.csrf)
+      .send({ fromCurrent: false })
+      .expect(201);
+    await session
+      .request()
+      .patch('/v1/admin/policies/refund/drafts')
+      .set('X-CSRF-Token', session.csrf)
+      .set('X-Reauth-Token', 'stray-header-is-ignored')
+      .send({ title: `Refund ${suffix}`, body: 'Draft body' })
+      .expect(200);
+    expect(draft.body.status).toBe('draft');
+    await session
+      .request()
+      .delete('/v1/admin/policies/refund/drafts')
+      .set('X-CSRF-Token', session.csrf)
+      .expect(200);
   });
 
   it('FR-115 rolls back content and audit when the chain head is missing and never stores text in metadata', async () => {

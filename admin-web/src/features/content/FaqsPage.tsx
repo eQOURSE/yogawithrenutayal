@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@/core/network/apiClient";
 import { SafeApiError } from "@/core/errors/ApiError";
-import { useSensitiveAction } from "@/core/auth/sensitiveActionContext";
 import { formatIst } from "@/core/clock";
 import {
   availableFaqActions,
@@ -41,8 +40,8 @@ function statusTone(status: FaqStatus) {
 
 export function FaqsPage({ api }: { readonly api: ApiClient }) {
   const queryClient = useQueryClient();
-  const { run, isPending } = useSensitiveAction();
   const { pushToast } = useToast();
+  const [isPending, setIsPending] = useState(false);
 
   const [filterCategory, setFilterCategory] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
@@ -126,71 +125,66 @@ export function FaqsPage({ api }: { readonly api: ApiClient }) {
       return;
     }
 
-    const result = await run((reauthToken) =>
-      editingFaq
-        ? updateFaq(
-            api,
-            editingFaq.id,
-            {
-              categoryId,
-              question: trimmedQ,
-              answer: trimmedA,
-              order: parsedOrder,
-            },
-            reauthToken,
-          )
-        : createFaq(
-            api,
-            {
-              categoryId,
-              question: trimmedQ,
-              answer: trimmedA,
-              order: parsedOrder,
-            },
-            reauthToken,
-          ),
-    );
-
-    if (result.status === "cancelled") return;
-    if (result.status === "error") {
-      if (result.error.code === "CATEGORY_NOT_FOUND") {
-        setCategoryError(result.error.userMessage);
+    setIsPending(true);
+    try {
+      const data = editingFaq
+        ? await updateFaq(api, editingFaq.id, {
+            categoryId,
+            question: trimmedQ,
+            answer: trimmedA,
+            order: parsedOrder,
+          })
+        : await createFaq(api, {
+            categoryId,
+            question: trimmedQ,
+            answer: trimmedA,
+            order: parsedOrder,
+          });
+      pushToast(editingFaq ? "FAQ saved." : "FAQ draft created.");
+      setEditingFaq(data);
+      await queryClient.invalidateQueries({ queryKey: contentKeys.allFaqs });
+    } catch (err) {
+      const error =
+        err instanceof SafeApiError
+          ? err
+          : new SafeApiError({ code: "UNKNOWN_ERROR", status: 500 });
+      if (error.code === "CATEGORY_NOT_FOUND") {
+        setCategoryError(error.userMessage);
         void queryClient.invalidateQueries({
           queryKey: contentKeys.faqCategories,
         });
-        return;
+      } else {
+        setFormError(error.userMessage);
+        if (error.code === "INVALID_STATE") {
+          void queryClient.invalidateQueries({ queryKey: contentKeys.allFaqs });
+        }
       }
-      if (result.error.code === "INVALID_STATE") {
-        setFormError(result.error.userMessage);
-        void queryClient.invalidateQueries({ queryKey: contentKeys.allFaqs });
-        return;
-      }
-      setFormError(result.error.userMessage);
-      return;
+    } finally {
+      setIsPending(false);
     }
-
-    pushToast(editingFaq ? "FAQ saved." : "FAQ draft created.");
-    setEditingFaq(result.data);
-    await queryClient.invalidateQueries({ queryKey: contentKeys.allFaqs });
   }
 
   async function handleLifecycle(action: FaqAction) {
     if (!editingFaq) return;
     setFormError(null);
-    const result = await run((reauthToken) =>
-      transitionFaq(api, editingFaq.id, action, reauthToken),
-    );
-    if (result.status === "cancelled") return;
-    if (result.status === "error") {
-      if (result.error.code === "INVALID_STATE") {
+    setIsPending(true);
+    try {
+      const data = await transitionFaq(api, editingFaq.id, action);
+      setEditingFaq(data);
+      pushToast(`FAQ ${action}ed.`);
+      await queryClient.invalidateQueries({ queryKey: contentKeys.allFaqs });
+    } catch (err) {
+      const error =
+        err instanceof SafeApiError
+          ? err
+          : new SafeApiError({ code: "UNKNOWN_ERROR", status: 500 });
+      if (error.code === "INVALID_STATE") {
         await queryClient.invalidateQueries({ queryKey: contentKeys.allFaqs });
       }
-      setFormError(result.error.userMessage);
-      return;
+      setFormError(error.userMessage);
+    } finally {
+      setIsPending(false);
     }
-    setEditingFaq(result.data);
-    pushToast(`FAQ ${action}ed.`);
-    await queryClient.invalidateQueries({ queryKey: contentKeys.allFaqs });
   }
 
   const filteredFaqs = (faqsQuery.data ?? []).filter((faq) => {

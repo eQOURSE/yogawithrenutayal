@@ -95,13 +95,11 @@ export function listFaqCategories(api: ApiClient) {
 export function createFaqCategory(
   api: ApiClient,
   body: { readonly name: string; readonly order: number },
-  reauthToken: string,
 ) {
   return api.request<FaqCategoryRecord>({
     method: "POST",
     path: "/admin/faq-categories",
     body,
-    reauthToken,
   });
 }
 
@@ -109,37 +107,25 @@ export function updateFaqCategory(
   api: ApiClient,
   id: string,
   body: { readonly name?: string; readonly order?: number },
-  reauthToken: string,
 ) {
   return api.request<FaqCategoryRecord>({
     method: "PATCH",
     path: `/admin/faq-categories/${id}`,
     body,
-    reauthToken,
   });
 }
 
-export function archiveFaqCategory(
-  api: ApiClient,
-  id: string,
-  reauthToken: string,
-) {
+export function archiveFaqCategory(api: ApiClient, id: string) {
   return api.request<FaqCategoryRecord>({
     method: "POST",
     path: `/admin/faq-categories/${id}/archive`,
-    reauthToken,
   });
 }
 
-export function restoreFaqCategory(
-  api: ApiClient,
-  id: string,
-  reauthToken: string,
-) {
+export function restoreFaqCategory(api: ApiClient, id: string) {
   return api.request<FaqCategoryRecord>({
     method: "POST",
     path: `/admin/faq-categories/${id}/restore`,
-    reauthToken,
   });
 }
 
@@ -162,13 +148,11 @@ export function createFaq(
     readonly answer: string;
     readonly order: number;
   },
-  reauthToken: string,
 ) {
   return api.request<FaqRecord>({
     method: "POST",
     path: "/admin/faqs",
     body,
-    reauthToken,
   });
 }
 
@@ -181,26 +165,18 @@ export function updateFaq(
     readonly answer?: string;
     readonly order?: number;
   },
-  reauthToken: string,
 ) {
   return api.request<FaqRecord>({
     method: "PATCH",
     path: `/admin/faqs/${id}`,
     body,
-    reauthToken,
   });
 }
 
-export function transitionFaq(
-  api: ApiClient,
-  id: string,
-  action: FaqAction,
-  reauthToken: string,
-) {
+export function transitionFaq(api: ApiClient, id: string, action: FaqAction) {
   return api.request<FaqRecord>({
     method: "POST",
     path: `/admin/faqs/${id}/${action}`,
-    reauthToken,
   });
 }
 
@@ -230,13 +206,11 @@ export function createPolicyDraft(
     readonly title?: string;
     readonly body?: string;
   },
-  reauthToken: string,
 ) {
   return api.request<PolicyDraftRecord>({
     method: "POST",
     path: `/admin/policies/${type}/drafts`,
     body,
-    reauthToken,
   });
 }
 
@@ -244,25 +218,18 @@ export function updatePolicyDraft(
   api: ApiClient,
   type: PolicyType,
   body: { readonly title?: string; readonly body?: string },
-  reauthToken: string,
 ) {
   return api.request<PolicyDraftRecord>({
     method: "PATCH",
     path: `/admin/policies/${type}/drafts`,
     body,
-    reauthToken,
   });
 }
 
-export function discardPolicyDraft(
-  api: ApiClient,
-  type: PolicyType,
-  reauthToken: string,
-) {
+export function discardPolicyDraft(api: ApiClient, type: PolicyType) {
   return api.request<{ readonly discarded: boolean }>({
     method: "DELETE",
     path: `/admin/policies/${type}/drafts`,
-    reauthToken,
   });
 }
 

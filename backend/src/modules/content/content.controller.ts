@@ -197,10 +197,9 @@ export class FaqCategoryController {
   }
 
   @Post()
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.CREATED, type: CategoryResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
     { status: 409, description: 'Category name conflict' },
   )
@@ -209,10 +208,9 @@ export class FaqCategoryController {
   }
 
   @Patch(':id')
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: CategoryResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
     { status: 404, description: 'Category not found' },
   )
@@ -221,10 +219,9 @@ export class FaqCategoryController {
   }
 
   @Post(':id/archive')
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: CategoryResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
     { status: 404, description: 'Category not found' },
   )
@@ -233,10 +230,9 @@ export class FaqCategoryController {
   }
 
   @Post(':id/restore')
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: CategoryResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
     { status: 404, description: 'Category not found' },
   )
@@ -265,10 +261,9 @@ export class FaqController {
   }
 
   @Post()
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.CREATED, type: FaqResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
     { status: 422, description: 'Category not found' },
   )
@@ -277,10 +272,9 @@ export class FaqController {
   }
 
   @Patch(':id')
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: FaqResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
     { status: 404, description: 'FAQ not found' },
   )
@@ -289,10 +283,9 @@ export class FaqController {
   }
 
   @Post(':id/publish')
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: FaqResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
     { status: 422, description: 'Category not found' },
   )
@@ -301,10 +294,9 @@ export class FaqController {
   }
 
   @Post(':id/unpublish')
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: FaqResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
   )
   unpublish(@Param('id') id: string, @Req() request: StaffRequest) {
@@ -312,10 +304,9 @@ export class FaqController {
   }
 
   @Post(':id/archive')
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: FaqResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
   )
   archive(@Param('id') id: string, @Req() request: StaffRequest) {
@@ -352,10 +343,9 @@ export class PolicyController {
   }
 
   @Post(':type/drafts')
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.CREATED, type: DraftResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
     { status: 409, description: 'Draft already exists' },
   )
@@ -364,10 +354,9 @@ export class PolicyController {
   }
 
   @Patch(':type/drafts')
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: DraftResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
     { status: 404, description: 'Draft not found' },
   )
@@ -377,10 +366,9 @@ export class PolicyController {
 
   @Delete(':type/drafts')
   @HttpCode(HttpStatus.OK)
-  @SensitiveStaffAction()
   @ZodResponse({ status: HttpStatus.OK, type: DiscardResponseDto })
   @ApiErrorResponses(
-    { status: 401, description: 'Re-authentication required' },
+    { status: 401, description: 'Staff session is invalid' },
     { status: 403, description: 'Permission denied' },
   )
   discardDraft(@Param('type') type: string, @Req() request: StaffRequest) {

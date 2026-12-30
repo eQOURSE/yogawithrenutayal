@@ -106,37 +106,30 @@ export function PoliciesPage({ api }: { readonly api: ApiClient }) {
       return;
     }
 
-    const result = await run((reauthToken) =>
-      createPolicyDraft(
-        api,
+    try {
+      const data = await createPolicyDraft(api, type, {
+        fromCurrent,
+        ...(!fromCurrent ? { title: POLICY_TYPE_LABELS[type], body: "" } : {}),
+      });
+      setEditingDraft({
         type,
-        {
-          fromCurrent,
-          ...(!fromCurrent
-            ? { title: POLICY_TYPE_LABELS[type], body: "" }
-            : {}),
-        },
-        reauthToken,
-      ),
-    );
-    if (result.status === "cancelled") return;
-    if (result.status === "error") {
-      if (result.error.code === "POLICY_DRAFT_EXISTS") {
-        pushToast(result.error.userMessage);
+        version: data.version,
+        title: data.title,
+        body: data.body,
+      });
+      await queryClient.invalidateQueries({ queryKey: contentKeys.policies });
+    } catch (err) {
+      const error =
+        err instanceof SafeApiError
+          ? err
+          : new SafeApiError({ code: "UNKNOWN_ERROR", status: 500 });
+      if (error.code === "POLICY_DRAFT_EXISTS") {
+        pushToast(error.userMessage);
         await queryClient.invalidateQueries({ queryKey: contentKeys.policies });
-        return;
+      } else {
+        pushToast(error.userMessage, "error");
       }
-      pushToast(result.error.userMessage, "error");
-      return;
     }
-
-    setEditingDraft({
-      type,
-      version: result.data.version,
-      title: result.data.title,
-      body: result.data.body,
-    });
-    await queryClient.invalidateQueries({ queryKey: contentKeys.policies });
   }
 
   function validateDraft(title: string, body: string): string | null {
@@ -163,21 +156,20 @@ export function PoliciesPage({ api }: { readonly api: ApiClient }) {
       return;
     }
 
-    const result = await run((reauthToken) =>
-      updatePolicyDraft(
-        api,
-        editingDraft.type,
-        { title: editingDraft.title.trim(), body: editingDraft.body },
-        reauthToken,
-      ),
-    );
-    if (result.status === "cancelled") return;
-    if (result.status === "error") {
-      setDraftError(result.error.userMessage);
-      return;
+    try {
+      await updatePolicyDraft(api, editingDraft.type, {
+        title: editingDraft.title.trim(),
+        body: editingDraft.body,
+      });
+      pushToast("Policy draft saved.");
+      await queryClient.invalidateQueries({ queryKey: contentKeys.policies });
+    } catch (err) {
+      const error =
+        err instanceof SafeApiError
+          ? err
+          : new SafeApiError({ code: "UNKNOWN_ERROR", status: 500 });
+      setDraftError(error.userMessage);
     }
-    pushToast("Policy draft saved.");
-    await queryClient.invalidateQueries({ queryKey: contentKeys.policies });
   }
 
   async function handlePublishDraft() {
@@ -189,17 +181,18 @@ export function PoliciesPage({ api }: { readonly api: ApiClient }) {
       return;
     }
 
-    const saveRes = await run((reauthToken) =>
-      updatePolicyDraft(
-        api,
-        editingDraft.type,
-        { title: editingDraft.title.trim(), body: editingDraft.body },
-        reauthToken,
-      ),
-    );
-    if (saveRes.status !== "success") {
+    try {
+      await updatePolicyDraft(api, editingDraft.type, {
+        title: editingDraft.title.trim(),
+        body: editingDraft.body,
+      });
+    } catch (err) {
       setConfirmPublish(false);
-      if (saveRes.status === "error") setDraftError(saveRes.error.userMessage);
+      const error =
+        err instanceof SafeApiError
+          ? err
+          : new SafeApiError({ code: "UNKNOWN_ERROR", status: 500 });
+      setDraftError(error.userMessage);
       return;
     }
 
@@ -222,18 +215,19 @@ export function PoliciesPage({ api }: { readonly api: ApiClient }) {
 
   async function handleDiscardDraft() {
     if (!editingDraft) return;
-    const result = await run((reauthToken) =>
-      discardPolicyDraft(api, editingDraft.type, reauthToken),
-    );
     setConfirmDiscard(false);
-    if (result.status === "cancelled") return;
-    if (result.status === "error") {
-      setDraftError(result.error.userMessage);
-      return;
+    try {
+      await discardPolicyDraft(api, editingDraft.type);
+      pushToast("Policy draft discarded.");
+      setEditingDraft(null);
+      await queryClient.invalidateQueries({ queryKey: contentKeys.policies });
+    } catch (err) {
+      const error =
+        err instanceof SafeApiError
+          ? err
+          : new SafeApiError({ code: "UNKNOWN_ERROR", status: 500 });
+      setDraftError(error.userMessage);
     }
-    pushToast("Policy draft discarded.");
-    setEditingDraft(null);
-    await queryClient.invalidateQueries({ queryKey: contentKeys.policies });
   }
 
   if (editingDraft) {

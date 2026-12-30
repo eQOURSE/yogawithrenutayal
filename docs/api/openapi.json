@@ -2161,7 +2161,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2191,11 +2191,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin content"
         ]
@@ -2236,7 +2231,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2266,11 +2261,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin content"
         ]
@@ -2301,7 +2291,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2331,11 +2321,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin content"
         ]
@@ -2366,7 +2351,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2396,11 +2381,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin content"
         ]
@@ -2488,7 +2468,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2518,11 +2498,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin FAQs"
         ]
@@ -2563,7 +2538,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2593,11 +2568,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin FAQs"
         ]
@@ -2628,7 +2598,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2658,11 +2628,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin FAQs"
         ]
@@ -2693,7 +2658,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2713,11 +2678,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin FAQs"
         ]
@@ -2748,7 +2708,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2768,11 +2728,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin FAQs"
         ]
@@ -2932,7 +2887,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2962,11 +2917,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin policies"
         ]
@@ -3005,7 +2955,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -3035,11 +2985,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin policies"
         ]
@@ -3068,7 +3013,7 @@
             }
           },
           "401": {
-            "description": "Re-authentication required",
+            "description": "Staff session is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -3088,11 +3033,6 @@
             }
           }
         },
-        "security": [
-          {
-            "reauth-token": []
-          }
-        ],
         "tags": [
           "Admin policies"
         ]

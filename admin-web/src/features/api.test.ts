@@ -96,54 +96,38 @@ describe("feature API request contracts (FR-109, FR-110, FR-114, FR-115, FR-128,
   it("FR-128/129/130 sends content category, FAQ and policy lifecycle requests", async () => {
     const api = fakeApi();
     await content.listFaqCategories(api);
-    await content.createFaqCategory(
-      api,
-      { name: "Help", order: 1 },
-      "reauth-token",
-    );
-    await content.updateFaqCategory(
-      api,
-      "category-1",
-      { order: 2 },
-      "reauth-token",
-    );
-    await content.archiveFaqCategory(api, "category-1", "reauth-token");
-    await content.restoreFaqCategory(api, "category-1", "reauth-token");
+    await content.createFaqCategory(api, { name: "Help", order: 1 });
+    await content.updateFaqCategory(api, "category-1", { order: 2 });
+    await content.archiveFaqCategory(api, "category-1");
+    await content.restoreFaqCategory(api, "category-1");
     await content.listFaqs(api, { categoryId: "category-1", status: "draft" });
-    await content.createFaq(
-      api,
-      { categoryId: "category-1", question: "Q", answer: "A", order: 1 },
-      "reauth-token",
-    );
-    await content.updateFaq(
-      api,
-      "faq-1",
-      { answer: "Updated" },
-      "reauth-token",
-    );
-    await content.transitionFaq(api, "faq-1", "publish", "reauth-token");
+    await content.createFaq(api, {
+      categoryId: "category-1",
+      question: "Q",
+      answer: "A",
+      order: 1,
+    });
+    await content.updateFaq(api, "faq-1", { answer: "Updated" });
+    await content.transitionFaq(api, "faq-1", "publish");
     await content.listPolicies(api);
     await content.getPolicyVersion(api, "terms", 2);
-    await content.createPolicyDraft(
-      api,
-      "terms",
-      { fromCurrent: true },
-      "reauth-token",
-    );
-    await content.updatePolicyDraft(
-      api,
-      "terms",
-      { title: "Updated" },
-      "reauth-token",
-    );
-    await content.discardPolicyDraft(api, "terms", "reauth-token");
+    await content.createPolicyDraft(api, "terms", { fromCurrent: true });
+    await content.updatePolicyDraft(api, "terms", { title: "Updated" });
+    await content.discardPolicyDraft(api, "terms");
     await content.publishPolicyDraft(api, "terms", "reauth-token");
     expect(api.request).toHaveBeenCalledTimes(15);
     expect(api.request).toHaveBeenCalledWith(
       expect.objectContaining({
         path: "/admin/policies/terms/drafts/publish",
         method: "POST",
+        reauthToken: "reauth-token",
       }),
     );
+    for (const call of api.request.mock.calls) {
+      const request = call[0] as { path: string; reauthToken?: string };
+      if (request.path !== "/admin/policies/terms/drafts/publish") {
+        expect(request.reauthToken).toBeUndefined();
+      }
+    }
   });
 });
