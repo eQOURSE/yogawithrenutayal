@@ -22,6 +22,7 @@ describe('FR-100 storage configuration', () => {
       }),
     ).toMatchObject({
       STORAGE_DRIVER: 'local',
+      STORAGE_PUBLIC_BASE_URL: 'http://127.0.0.1:3000',
     });
   });
 

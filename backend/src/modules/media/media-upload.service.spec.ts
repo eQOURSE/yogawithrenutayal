@@ -118,6 +118,45 @@ describe('FR-094, FR-100, FR-101 and FR-103 MediaUploadService', () => {
     expect(storage.completeMultipartUpload).toHaveBeenCalled();
   });
 
+  it('FR-100 rejects non-contiguous, duplicate or out-of-range parts before storage complete', async () => {
+    const { service, storage } = setup();
+    const active = (service as unknown as { media: { findActiveUpload: jest.Mock } }).media.findActiveUpload;
+    active.mockResolvedValue({
+      storageKey: 'sources/media/file.mp4',
+      uploadId: 'a'.repeat(32),
+      partCount: 2,
+      sizeBytes: 2,
+      expiresAt: new Date(clock.now().getTime() + 10000),
+      mediaId,
+      _id: new ObjectId(),
+    });
+    await expect(
+      service.complete(mediaId.toHexString(), [{ partNumber: 2, etag: '"etag"' }], actor),
+    ).rejects.toMatchObject({ code: 'UPLOAD_PARTS_INVALID' });
+    expect(storage.completeMultipartUpload).not.toHaveBeenCalled();
+  });
+
+  it('FR-103 clears a previous upload failure when retrying', async () => {
+    const { service, media } = setup();
+    (media.findAsset as jest.Mock).mockResolvedValue({
+      ...asset,
+      processingStatus: 'failed',
+      uploadFailureReason: 'invalid_file',
+    });
+    await service.start(
+      mediaId.toHexString(),
+      { fileName: 'lesson.mp4', sizeBytes: 1, contentType: 'video/mp4' },
+      actor,
+    );
+    expect(media.updateAssetExpected).toHaveBeenCalledWith(
+      mediaId,
+      { processingStatus: 'failed' },
+      expect.objectContaining({ processingStatus: 'uploading' }),
+      expect.anything(),
+      ['uploadFailureReason'],
+    );
+  });
+
   it('FR-094 rejects a thumbnail over 2 MB before creating a signed link', async () => {
     const { service, storage } = setup();
     await expect(
