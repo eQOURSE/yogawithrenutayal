@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { open, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { loadLocalEnvFile } from '../../src/core/config/load-local-env';
 import { loadConfig } from '../../src/core/config/config.schema';
@@ -41,13 +41,14 @@ async function main(argv: string[]) {
   if (!signIn.ok) throw new Error(`Staff sign-in failed: ${signIn.status}`);
   const sessionCookie = cookie(signIn);
   const csrf = ((await signIn.json()) as { csrfToken: string }).csrfToken;
-  const bytes = await readFile(args.file as string);
+  const filePath = args.file as string;
+  const fileSize = (await stat(filePath)).size;
   const start = await fetch(`${base}/v1/admin/media/${args.media}/upload`, {
     method: 'POST',
     headers: { Cookie: sessionCookie, 'X-CSRF-Token': csrf, 'content-type': 'application/json' },
     body: JSON.stringify({
       fileName: basename(args.file as string),
-      sizeBytes: bytes.length,
+      sizeBytes: fileSize,
       contentType: 'video/mp4',
     }),
   });
@@ -66,8 +67,15 @@ async function main(argv: string[]) {
   const upload = async (numbers: number[]) => {
     for (const item of (await links(numbers)).parts) {
       const startAt = (item.partNumber - 1) * session.partSize;
-      const endAt = Math.min(bytes.length, startAt + session.partSize);
-      const result = await fetch(item.url, { method: 'PUT', body: bytes.subarray(startAt, endAt) });
+      const endAt = Math.min(fileSize, startAt + session.partSize);
+      const handle = await open(filePath, 'r');
+      const buffer = Buffer.alloc(endAt - startAt);
+      try {
+        await handle.read(buffer, 0, buffer.length, startAt);
+      } finally {
+        await handle.close();
+      }
+      const result = await fetch(item.url, { method: 'PUT', body: buffer });
       if (!result.ok) throw new Error(`Part ${item.partNumber} failed: ${result.status}`);
       parts.push({ partNumber: item.partNumber, etag: result.headers.get('etag')! });
     }
@@ -78,6 +86,7 @@ async function main(argv: string[]) {
   });
   if (!resumed.ok) throw new Error(`Resume failed: ${resumed.status}`);
   const existing = (await resumed.json()) as { uploadedParts?: { partNumber: number; etag: string }[] };
+  parts.push(...(existing.uploadedParts ?? []));
   const done = new Set((existing.uploadedParts ?? []).map((part) => part.partNumber));
   await upload(
     Array.from({ length: session.partCount }, (_, index) => index + 1).filter((part) => !done.has(part)),

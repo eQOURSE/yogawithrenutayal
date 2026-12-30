@@ -6,7 +6,8 @@ import { LocalDiskStorage } from './local-disk-storage';
 import { describeObjectStorageContract } from './object-storage.contract';
 
 describeObjectStorageContract(
-  (root) => new LocalDiskStorage({ root, signingSecret: 'test-signing-secret-0123456789012345' }),
+  (root, baseUrl) =>
+    new LocalDiskStorage({ root, signingSecret: 'test-signing-secret-0123456789012345', baseUrl }),
 );
 
 describe('FR-100 and FR-101 LocalDiskStorage edge cases', () => {

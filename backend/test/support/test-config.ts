@@ -1,4 +1,6 @@
 import type { AppConfig } from '../../src/core/config/config.schema';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 /** Deterministic config for tests. No real secrets; never points at shared infrastructure. */
 export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
@@ -26,8 +28,9 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     JOBS_AUTOSTART: false,
     DEV_ENTITLE_ALL_STUDENTS: false,
     STORAGE_DRIVER: 'local',
-    LOCAL_STORAGE_ROOT: 'C:\\yoga-test-storage',
+    LOCAL_STORAGE_ROOT: join(tmpdir(), 'yoga-test-storage'),
     STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
+    STORAGE_PUBLIC_BASE_URL: 'http://127.0.0.1:3000',
     ...overrides,
   };
 }

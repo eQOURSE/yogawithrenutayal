@@ -38,6 +38,17 @@ function safeName(value: string) {
 function key(mediaId: ObjectId, extension: string) {
   return `${extension === 'mp4' ? 'sources' : 'thumbnails'}/${mediaId.toHexString()}/${randomBytes(16).toString('hex')}.${extension}`;
 }
+function validateParts(parts: { partNumber: number; etag: string }[], partCount: number) {
+  if (
+    parts.length !== partCount ||
+    parts.some(
+      (part) => !Number.isInteger(part.partNumber) || part.partNumber < 1 || part.partNumber > partCount,
+    ) ||
+    new Set(parts.map((part) => part.partNumber)).size !== parts.length ||
+    parts.some((part, index) => part.partNumber !== index + 1)
+  )
+    throw new AppError('UPLOAD_PARTS_INVALID', 'Upload parts are invalid', 422);
+}
 
 @Injectable()
 export class MediaUploadService {
@@ -92,6 +103,7 @@ export class MediaUploadService {
             { processingStatus: asset.processingStatus },
             { processingStatus: 'uploading', updatedAt: now },
             dbSession,
+            ['uploadFailureReason'],
           ))
         )
           throw invalidState();
@@ -174,7 +186,15 @@ export class MediaUploadService {
       if (!asset) throw new AppError('NOT_FOUND', 'Media record not found', 404);
       return this.details.detail(value);
     }
-    const result = await this.storage.completeMultipartUpload(session.storageKey, session.uploadId, parts);
+    validateParts(parts, session.partCount);
+    let result: { size: number };
+    try {
+      result = await this.storage.completeMultipartUpload(session.storageKey, session.uploadId, parts);
+    } catch (error) {
+      if (error instanceof Error && /missing|etag|part/i.test(error.message))
+        throw new AppError('UPLOAD_PARTS_INVALID', 'Upload parts are invalid', 422);
+      throw error;
+    }
     let reason: 'invalid_file' | 'size_mismatch' | undefined;
     if (result.size !== session.sizeBytes) reason = 'size_mismatch';
     else {
@@ -309,11 +329,13 @@ export class MediaUploadService {
       2 * 1024 * 1024,
       PART_LINK_SECONDS,
     );
+    let previousPending: string | undefined;
     try {
       await this.transaction.run(async (session) => {
         const asset = await this.media.findAsset(mediaId, session);
         if (!asset) throw new AppError('NOT_FOUND', 'Media record not found', 404);
         if (asset.deletedAt) throw mediaDeleted();
+        previousPending = asset.pendingThumbnailKey;
         if (
           !(await this.media.updateAssetExpected(
             mediaId,
@@ -328,6 +350,7 @@ export class MediaUploadService {
       await this.storage.deleteObject(thumbnailKey).catch(() => undefined);
       throw error;
     }
+    if (previousPending && previousPending !== thumbnailKey) await this.storage.deleteObject(previousPending);
     return { url: signed.url, expiresAt: signed.expiresAt.toISOString() };
   }
 
@@ -352,8 +375,9 @@ export class MediaUploadService {
         this.media.updateAssetExpected(
           mediaId,
           { pendingThumbnailKey: asset.pendingThumbnailKey },
-          { pendingThumbnailKey: undefined, updatedAt: this.clock.now() },
+          { updatedAt: this.clock.now() },
           session,
+          ['pendingThumbnailKey'],
         ),
       );
       throw new AppError('THUMBNAIL_INVALID', 'Thumbnail content is invalid', 422);
@@ -365,10 +389,10 @@ export class MediaUploadService {
           { pendingThumbnailKey: asset.pendingThumbnailKey },
           {
             thumbnailKey: asset.pendingThumbnailKey,
-            pendingThumbnailKey: undefined,
             updatedAt: this.clock.now(),
           },
           session,
+          ['pendingThumbnailKey'],
         ))
       )
         throw new AppError('THUMBNAIL_INVALID', 'Thumbnail upload changed', 422);

@@ -19,6 +19,7 @@ async function main(): Promise<void> {
   process.env.STORAGE_DRIVER ??= 'local';
   process.env.LOCAL_STORAGE_ROOT ??= 'C:\\outside\\yoga-openapi-storage';
   process.env.STORAGE_SIGNING_SECRET ??= 'test-storage-signing-secret-0123456789012345';
+  process.env.STORAGE_PUBLIC_BASE_URL ??= 'http://127.0.0.1:3000';
 
   const app = await NestFactory.create<NestExpressApplication>(ApiModule, {
     logger: false,

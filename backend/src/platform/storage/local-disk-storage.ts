@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, open, readFile, readdir, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { Readable } from 'node:stream';
@@ -50,7 +50,7 @@ export class LocalDiskStorage implements ObjectStorage {
     this.root = resolve(options.root);
     this.secret = Buffer.from(options.signingSecret);
     this.now = options.clock ? () => options.clock!.now() : () => new SystemClock().now();
-    this.baseUrl = options.baseUrl ?? 'http://localhost';
+    this.baseUrl = options.baseUrl ?? 'http://127.0.0.1:3000';
   }
 
   private path(key: string): string {
@@ -125,13 +125,13 @@ export class LocalDiskStorage implements ObjectStorage {
     const result: { partNumber: number; etag: string; size: number }[] = [];
     for (const name of names.filter((item) => /^\d+\.part$/.test(item))) {
       const partNumber = Number(name.slice(0, -5));
-      const file = join(folder, 'parts', name);
-      const data = await readFile(file);
-      result.push({
-        partNumber,
-        etag: `"${createHash('sha256').update(data).digest('hex')}"`,
-        size: data.length,
-      });
+      const metadata = JSON.parse(
+        await readFile(join(folder, 'parts', `${partNumber}.part.meta`), 'utf8'),
+      ) as {
+        etag: string;
+        size: number;
+      };
+      result.push({ partNumber, etag: metadata.etag, size: metadata.size });
     }
     return result.sort((a, b) => a.partNumber - b.partNumber);
   }
@@ -144,14 +144,17 @@ export class LocalDiskStorage implements ObjectStorage {
     const target = this.path(key);
     const folder = this.uploadPath(uploadId);
     const temp = `${target}.${uploadId}.tmp`;
+    const uploadMetadata = JSON.parse(await readFile(join(folder, 'meta.json'), 'utf8')) as {
+      contentType: string;
+    };
     await mkdir(join(target, '..'), { recursive: true });
     const output = await open(temp, 'w');
     try {
       for (const part of [...parts].sort((a, b) => a.partNumber - b.partNumber)) {
         const file = join(folder, 'parts', `${part.partNumber}.part`);
+        const metadata = JSON.parse(await readFile(`${file}.meta`, 'utf8')) as { etag: string; size: number };
+        if (metadata.etag !== part.etag) throw new Error('Invalid multipart etag');
         const data = await readFile(file);
-        const etag = `"${createHash('sha256').update(data).digest('hex')}"`;
-        if (etag !== part.etag) throw new Error('Invalid multipart etag');
         await output.write(data);
       }
     } finally {
@@ -160,7 +163,7 @@ export class LocalDiskStorage implements ObjectStorage {
     const size = (await stat(temp)).size;
     await rename(temp, target);
     await rm(folder, { recursive: true, force: true });
-    await writeFile(`${target}.meta`, JSON.stringify({ contentType: 'application/octet-stream' }));
+    await writeFile(`${target}.meta`, JSON.stringify({ contentType: uploadMetadata.contentType }));
     return { size };
   }
 
@@ -197,12 +200,16 @@ export class LocalDiskStorage implements ObjectStorage {
       throw error;
     }
     await rename(temporary, destination);
-    if (!payload.uploadId)
+    const etag = `"${hasher.digest('hex')}"`;
+    if (payload.uploadId) {
+      await writeFile(`${destination}.meta`, JSON.stringify({ etag, size }));
+    } else {
       await writeFile(
         `${destination}.meta`,
         JSON.stringify({ contentType: payload.contentType ?? 'application/octet-stream' }),
       );
-    return { etag: `"${hasher.digest('hex')}"`, size };
+    }
+    return { etag, size };
   }
 
   async headObject(key: string) {
@@ -247,6 +254,19 @@ export class LocalDiskStorage implements ObjectStorage {
     } catch {
       return { contentType: 'application/octet-stream' };
     }
+  }
+
+  async prepareSignedRead(token: string) {
+    const payload = this.verifyToken(token, 'get');
+    const file = this.path(payload.key);
+    const info = await stat(file).catch(() => null);
+    if (!info) throw new Error('Not found');
+    const metadata = await this.readMetadata(payload.key);
+    return {
+      size: info.size,
+      contentType: metadata.contentType,
+      stream: (start?: number, end?: number) => createReadStream(file, { start, end }),
+    };
   }
   async readSignedObject(token: string, start?: number, end?: number) {
     const payload = this.verifyToken(token, 'get');

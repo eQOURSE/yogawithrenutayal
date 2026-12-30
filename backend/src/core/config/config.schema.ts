@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { isAbsolute, relative, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 
 export const APP_ENVS = ['dev', 'staging', 'prod', 'test'] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
@@ -16,13 +17,28 @@ const commaList = z
 
 const originList = commaList.pipe(z.array(z.url({ protocol: /^https?$/ })));
 
+function repositoryRoot(start: string): string {
+  let current = resolve(start);
+  while (true) {
+    if (existsSync(resolve(current, '.git'))) return current;
+    const parent = dirname(current);
+    if (parent === current) return resolve(start);
+    current = parent;
+  }
+}
+
 export const configSchema = z
   .preprocess(
     (value) => {
       if (value && typeof value === 'object') {
         const input = value as Record<string, unknown>;
         if (input.STORAGE_DRIVER === undefined && (input.APP_ENV === 'dev' || input.APP_ENV === 'test')) {
-          return { ...input, STORAGE_DRIVER: 'local' };
+          return {
+            ...input,
+            STORAGE_DRIVER: 'local',
+            STORAGE_PUBLIC_BASE_URL:
+              input.STORAGE_PUBLIC_BASE_URL ?? `http://127.0.0.1:${input.PORT ?? 3000}`,
+          };
         }
       }
       return value;
@@ -78,6 +94,7 @@ export const configSchema = z
       STORAGE_DRIVER: z.enum(['local', 's3']).optional(),
       LOCAL_STORAGE_ROOT: z.string().optional(),
       STORAGE_SIGNING_SECRET: z.string().optional(),
+      STORAGE_PUBLIC_BASE_URL: z.string().url().optional(),
     }),
   )
   .superRefine((config, ctx) => {
@@ -155,7 +172,7 @@ export const configSchema = z
         ctx.addIssue({ code: 'custom', path: ['LOCAL_STORAGE_ROOT'], message: 'must be an absolute path' });
       } else {
         const root = resolve(config.LOCAL_STORAGE_ROOT);
-        const repo = resolve(process.cwd(), '..');
+        const repo = repositoryRoot(__dirname);
         const fromRepo = relative(repo, root);
         if (fromRepo === '' || (!fromRepo.startsWith('..') && !isAbsolute(fromRepo))) {
           ctx.addIssue({
@@ -171,6 +188,9 @@ export const configSchema = z
           path: ['STORAGE_SIGNING_SECRET'],
           message: 'must be at least 32 characters',
         });
+      }
+      if (!config.STORAGE_PUBLIC_BASE_URL) {
+        ctx.addIssue({ code: 'custom', path: ['STORAGE_PUBLIC_BASE_URL'], message: 'is required' });
       }
     }
     if ((config.APP_ENV === 'staging' || config.APP_ENV === 'prod') && !config.STORAGE_DRIVER) {

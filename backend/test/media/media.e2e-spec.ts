@@ -15,6 +15,7 @@ import { IdentityVerifier } from '../../src/modules/identity/identity-verifier';
 import { createTestApp, type TestApp } from '../support/create-test-app';
 import { FakeIdentityVerifier } from '../support/fake-identity-verifier';
 import { mongoTestUri, uniqueDbName } from '../support/mongo';
+import { LocalDiskStorage } from '../../src/platform/storage/local-disk-storage';
 
 function barrier() {
   let release!: () => void;
@@ -394,6 +395,57 @@ describe('Task 18 media administration', () => {
       .set('Cookie', cookie)
       .set('X-CSRF-Token', csrf)
       .expect(401);
+  });
+
+  it('FR-094, FR-100, FR-101 and FR-103 upload through HTTP, resume, validate MP4 and serve a signed range', async () => {
+    const body = await fixture('Task 19 round two HTTP');
+    const created = await write('post', media, body).expect(201);
+    const id = created.body.id as string;
+    const bytes = Buffer.from([0, 0, 0, 12, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+    const started = await write('post', `${media}/${id}/upload`, {
+      fileName: 'lesson.mp4',
+      sizeBytes: bytes.length,
+      contentType: 'video/mp4',
+    }).expect(201);
+    const links = await write('post', `${media}/${id}/upload/part-urls`, { partNumbers: [1] }).expect(200);
+    const partPath = new URL(links.body.parts[0].url).pathname;
+    const uploaded = await server().put(partPath).send(bytes).expect(200);
+    const resumed = await get(`${media}/${id}/upload`).expect(200);
+    expect(resumed.body.uploadedParts).toHaveLength(1);
+    await write('post', `${media}/${id}/upload/complete`, {
+      parts: [{ partNumber: 1, etag: uploaded.headers.etag }],
+    }).expect(200);
+    expect((await get(`${media}/${id}`).expect(200)).body.processingStatus).toBe('processing');
+
+    const storage = testApp.app.get(LocalDiskStorage);
+    const objectKey = 'sources/range-test/large.mp4';
+    const put = await storage.signPutObject(objectKey, 'video/mp4', 4096, 60);
+    const putResponse = await server()
+      .put(new URL(put.url).pathname)
+      .send(Buffer.alloc(2048, 0x61))
+      .expect(200);
+    expect(putResponse.headers.etag).toMatch(/^"[a-f0-9]{64}"$/);
+    const getLink = await storage.signGetObject(objectKey, 60);
+    const ranged = await server()
+      .get(new URL(getLink.url).pathname)
+      .set('Range', 'bytes=1024-1535')
+      .expect(206);
+    expect(ranged.headers['content-length']).toBe('512');
+    expect(ranged.body).toHaveLength(512);
+  });
+
+  it('FR-100 rejects invalid part lists before storage completion and maps missing parts to 422', async () => {
+    const body = await fixture('Task 19 invalid parts');
+    const created = await write('post', media, body).expect(201);
+    const id = created.body.id as string;
+    await write('post', `${media}/${id}/upload`, {
+      fileName: 'lesson.mp4',
+      sizeBytes: 64 * 1024 * 1024 + 1,
+      contentType: 'video/mp4',
+    }).expect(201);
+    await write('post', `${media}/${id}/upload/complete`, {
+      parts: [{ partNumber: 2, etag: '"bad"' }],
+    }).expect(422);
   });
 
   it('FR-093 migration 0010 registers the media indexes and reruns cleanly', async () => {

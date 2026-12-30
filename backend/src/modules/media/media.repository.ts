@@ -161,8 +161,11 @@ export class MediaRepository {
     expected: Partial<MediaAsset>,
     changes: Partial<MediaAsset>,
     session: ClientSession,
+    unset: string[] = [],
   ) {
-    const result = await this.assets.updateOne({ _id, ...expected }, { $set: changes }, { session });
+    const update: { $set?: Partial<MediaAsset>; $unset?: Record<string, ''> } = { $set: changes };
+    if (unset.length) update.$unset = Object.fromEntries(unset.map((key) => [key, '']));
+    const result = await this.assets.updateOne({ _id, ...expected }, update, { session });
     return result.matchedCount === 1;
   }
 
