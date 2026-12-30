@@ -33,11 +33,11 @@ export const configSchema = z
       if (value && typeof value === 'object') {
         const input = value as Record<string, unknown>;
         if (input.APP_ENV === 'dev' || input.APP_ENV === 'test') {
+          const port = typeof input.PORT === 'number' ? input.PORT : Number(input.PORT ?? 3000);
           return {
             ...input,
             STORAGE_DRIVER: input.STORAGE_DRIVER ?? 'local',
-            STORAGE_PUBLIC_BASE_URL:
-              input.STORAGE_PUBLIC_BASE_URL ?? `http://127.0.0.1:${input.PORT ?? 3000}`,
+            STORAGE_PUBLIC_BASE_URL: input.STORAGE_PUBLIC_BASE_URL ?? `http://127.0.0.1:${port}`,
           };
         }
       }

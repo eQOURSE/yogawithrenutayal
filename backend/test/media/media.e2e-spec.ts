@@ -16,6 +16,7 @@ import { createTestApp, type TestApp } from '../support/create-test-app';
 import { FakeIdentityVerifier } from '../support/fake-identity-verifier';
 import { mongoTestUri, uniqueDbName } from '../support/mongo';
 import { LocalDiskStorage } from '../../src/platform/storage/local-disk-storage';
+import { MediaUploadExpiryJob } from '../../src/modules/media/media-upload-expiry.job';
 
 function barrier() {
   let release!: () => void;
@@ -578,6 +579,44 @@ describe('Task 18 media administration', () => {
     await write('post', `${media}/${id}/thumbnail/complete`).expect(422);
   });
 
+  it('FR-100 starts one concurrent upload session and returns one 409 for the loser', async () => {
+    const created = await write('post', media, await fixture('Task 19 concurrent')).expect(201);
+    const id = created.body.id as string;
+    const results = await Promise.all([
+      write('post', `${media}/${id}/upload`, {
+        fileName: 'lesson.mp4',
+        sizeBytes: 12,
+        contentType: 'video/mp4',
+      }),
+      write('post', `${media}/${id}/upload`, {
+        fileName: 'lesson.mp4',
+        sizeBytes: 12,
+        contentType: 'video/mp4',
+      }),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+    expect((await get(`${media}/${id}/upload`).expect(200)).body.id).toBeTruthy();
+  });
+
+  it('FR-100 expires an upload idempotently and records one system audit event', async () => {
+    const created = await write('post', media, await fixture('Task 19 expiry')).expect(201);
+    const id = created.body.id as string;
+    await write('post', `${media}/${id}/upload`, {
+      fileName: 'lesson.mp4',
+      sizeBytes: 12,
+      contentType: 'video/mp4',
+    }).expect(201);
+    await db
+      .collection('media_uploads')
+      .updateOne({ mediaId: new ObjectId(id), status: 'active' }, { $set: { expiresAt: new Date(0) } });
+    const job = testApp.app.get(MediaUploadExpiryJob);
+    const context = { jobId: 'task19-expiry', attempt: 1, heartbeat: () => Promise.resolve() };
+    expect(await job.handle({ day: '2026-12-22' }, context)).toEqual({ expired: 1 });
+    expect(await job.handle({ day: '2026-12-22' }, context)).toEqual({ expired: 0 });
+    expect((await get(`${media}/${id}`).expect(200)).body.processingStatus).toBe('awaiting_upload');
+    expect((await events()).filter((event) => event.action === 'media.upload_expire')).toHaveLength(1);
+  });
+
   it('FR-093 migration 0010 registers the media indexes and reruns cleanly', async () => {
     const migration = MIGRATIONS.find((item) => item.version === '0010');
     expect(migration).toBeDefined();
@@ -595,6 +634,22 @@ describe('Task 18 media administration', () => {
         expect.objectContaining({ weights: { title: 1 } }),
       ]),
     );
+  });
+
+  it('FR-100 migration 0013 registers, reruns and rolls down media upload indexes', async () => {
+    const migration = MIGRATIONS.find((entry) => entry.version === '0013');
+    expect(migration?.name).toBe('media-uploads');
+    await migration!.up(db);
+    expect(await db.collection('media_uploads').indexes()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: { mediaId: 1 }, unique: true }),
+        expect.objectContaining({ key: { status: 1, expiresAt: 1 } }),
+      ]),
+    );
+    await migration!.up(db);
+    await migration!.down(db);
+    expect(await db.listCollections({ name: 'media_uploads' }).hasNext()).toBe(false);
+    await migration!.up(db);
   });
 
   it('FR-095 serializes active-reference checks against concurrent deactivation', async () => {
@@ -704,6 +759,7 @@ describe('Task 18 media administration', () => {
             STORAGE_DRIVER: 'local',
             LOCAL_STORAGE_ROOT: 'C:\\outside\\yoga-storage',
             STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
+            STORAGE_PUBLIC_BASE_URL: 'http://127.0.0.1:3000',
           },
         },
       );

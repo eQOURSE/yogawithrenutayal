@@ -1,6 +1,5 @@
 import { ObjectId } from 'mongodb';
 import { FixedClock } from '../../core/clock/clock';
-import { AppError } from '../../core/errors/app-error';
 import { MediaUploadService } from './media-upload.service';
 
 describe('FR-094, FR-100, FR-101 and FR-103 MediaUploadService', () => {
@@ -33,7 +32,9 @@ describe('FR-094, FR-100, FR-101 and FR-103 MediaUploadService', () => {
       updateUpload: jest.fn(),
       findUpload: jest.fn(),
     };
-    const transaction = { run: jest.fn(async (callback: (session: object) => unknown) => callback({})) };
+    const transaction = {
+      run: jest.fn((callback: (session: object) => unknown) => Promise.resolve(callback({}))),
+    };
     const audit = { record: jest.fn() };
     const details = {
       detail: jest.fn().mockResolvedValue({ id: mediaId.toHexString(), processingStatus: 'processing' }),
@@ -45,13 +46,14 @@ describe('FR-094, FR-100, FR-101 and FR-103 MediaUploadService', () => {
         transaction as never,
         clock,
         audit as never,
-        storage as never,
+        storage,
       ),
       storage,
       media,
       transaction,
       audit,
       details,
+      active: media.findActiveUpload,
     };
   }
 
@@ -95,8 +97,7 @@ describe('FR-094, FR-100, FR-101 and FR-103 MediaUploadService', () => {
   });
 
   it('FR-101 signs only in-range parts and FR-103 completes a valid MP4', async () => {
-    const { service, storage } = setup();
-    const active = (service as unknown as { media: { findActiveUpload: jest.Mock } }).media.findActiveUpload;
+    const { service, storage, active } = setup();
     active.mockResolvedValue({
       storageKey: 'sources/media/file.mp4',
       uploadId: 'a'.repeat(32),
@@ -109,7 +110,7 @@ describe('FR-094, FR-100, FR-101 and FR-103 MediaUploadService', () => {
     await expect(service.partUrls(mediaId.toHexString(), [0])).rejects.toMatchObject({
       code: 'UPLOAD_PART_INVALID',
     });
-    (storage as { completeMultipartUpload: jest.Mock }).completeMultipartUpload.mockResolvedValue({
+    storage.completeMultipartUpload.mockResolvedValue({
       size: 12,
     });
     await expect(
@@ -119,8 +120,7 @@ describe('FR-094, FR-100, FR-101 and FR-103 MediaUploadService', () => {
   });
 
   it('FR-100 rejects non-contiguous, duplicate or out-of-range parts before storage complete', async () => {
-    const { service, storage } = setup();
-    const active = (service as unknown as { media: { findActiveUpload: jest.Mock } }).media.findActiveUpload;
+    const { service, storage, active } = setup();
     active.mockResolvedValue({
       storageKey: 'sources/media/file.mp4',
       uploadId: 'a'.repeat(32),
@@ -138,7 +138,7 @@ describe('FR-094, FR-100, FR-101 and FR-103 MediaUploadService', () => {
 
   it('FR-103 clears a previous upload failure when retrying', async () => {
     const { service, media } = setup();
-    (media.findAsset as jest.Mock).mockResolvedValue({
+    media.findAsset.mockResolvedValue({
       ...asset,
       processingStatus: 'failed',
       uploadFailureReason: 'invalid_file',

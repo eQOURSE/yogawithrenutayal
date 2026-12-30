@@ -12,28 +12,30 @@ export function describeObjectStorageContract(
   describe('FR-100 and FR-101 ObjectStorage contract', () => {
     it('supports multipart upload, list, complete, range, signed get and delete', async () => {
       const root = await mkdtemp(join(tmpdir(), 'contract-'));
-      let storage!: LocalDiskStorage;
-      const server = createServer(async (request, response) => {
-        const token = request.url?.split('/').pop() ?? '';
-        try {
-          if (request.method === 'PUT') {
-            const result = await storage.putSignedObject(token, request);
-            response.setHeader('ETag', result.etag).statusCode = 200;
+      const holder: { storage?: LocalDiskStorage } = {};
+      const server = createServer((request, response) => {
+        void (async () => {
+          const token = request.url?.split('/').pop() ?? '';
+          try {
+            if (request.method === 'PUT') {
+              const result = await holder.storage!.putSignedObject(token, request);
+              response.setHeader('ETag', result.etag).statusCode = 200;
+              response.end();
+            } else {
+              const prepared = await holder.storage!.prepareSignedRead(token);
+              response.setHeader('Content-Type', prepared.contentType).statusCode = 200;
+              prepared.stream().pipe(response);
+            }
+          } catch {
+            response.statusCode = 403;
             response.end();
-          } else {
-            const prepared = await storage.prepareSignedRead(token);
-            response.setHeader('Content-Type', prepared.contentType).statusCode = 200;
-            prepared.stream().pipe(response);
           }
-        } catch {
-          response.statusCode = 403;
-          response.end();
-        }
+        })();
       });
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
       const address = server.address();
       if (!address || typeof address === 'string') throw new Error('Contract server did not bind');
-      storage = create(root, `http://127.0.0.1:${address.port}`) as LocalDiskStorage;
+      const storage = (holder.storage = create(root, `http://127.0.0.1:${address.port}`) as LocalDiskStorage);
       const key = 'sources/media/contract.mp4';
       const { uploadId } = await storage.startMultipartUpload(key, 'video/mp4');
       const first = await storage.signUploadPart(key, uploadId, 1, 5, 60);
@@ -57,28 +59,30 @@ export function describeObjectStorageContract(
 
     it('FR-100 rejects invalid keys and expired links', async () => {
       const root = await mkdtemp(join(tmpdir(), 'contract-'));
-      let storage!: LocalDiskStorage;
-      const server = createServer(async (request, response) => {
-        const token = request.url?.split('/').pop() ?? '';
-        try {
-          if (request.method === 'PUT') {
-            await storage.putSignedObject(token, request);
-            response.statusCode = 200;
-            response.end();
-          } else {
-            storage.verifyToken(token, 'get');
-            response.statusCode = 200;
+      const holder: { storage?: LocalDiskStorage } = {};
+      const server = createServer((request, response) => {
+        void (async () => {
+          const token = request.url?.split('/').pop() ?? '';
+          try {
+            if (request.method === 'PUT') {
+              await holder.storage!.putSignedObject(token, request);
+              response.statusCode = 200;
+              response.end();
+            } else {
+              holder.storage!.verifyToken(token, 'get');
+              response.statusCode = 200;
+              response.end();
+            }
+          } catch {
+            response.statusCode = 403;
             response.end();
           }
-        } catch {
-          response.statusCode = 403;
-          response.end();
-        }
+        })();
       });
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
       const address = server.address();
       if (!address || typeof address === 'string') throw new Error('Contract server did not bind');
-      storage = create(root, `http://127.0.0.1:${address.port}`) as LocalDiskStorage;
+      const storage = (holder.storage = create(root, `http://127.0.0.1:${address.port}`) as LocalDiskStorage);
       await expect(storage.headObject('../escape')).rejects.toThrow();
       const { uploadId } = await storage.startMultipartUpload('sources/media/file.mp4', 'video/mp4');
       const expired = await storage.signUploadPart('sources/media/file.mp4', uploadId, 1, 5, -1);

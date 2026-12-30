@@ -7,7 +7,7 @@ import { describeObjectStorageContract } from './object-storage.contract';
 
 describeObjectStorageContract(
   (root, baseUrl) =>
-    new LocalDiskStorage({ root, signingSecret: 'test-signing-secret-0123456789012345', baseUrl }),
+    new LocalDiskStorage({ root, signingSecret: 'test-only-storage-signing-secret-0123456789', baseUrl }),
 );
 
 describe('FR-100 and FR-101 LocalDiskStorage edge cases', () => {
@@ -22,14 +22,17 @@ describe('FR-100 and FR-101 LocalDiskStorage edge cases', () => {
   });
 
   it('FR-100 rejects path escaping keys', async () => {
-    const storage = new LocalDiskStorage({ root, signingSecret: 'test-signing-secret-0123456789012345' });
+    const storage = new LocalDiskStorage({
+      root,
+      signingSecret: 'test-only-storage-signing-secret-0123456789',
+    });
     await expect(storage.headObject('../outside')).rejects.toThrow('Invalid storage key');
   });
 
   it('FR-100 signs local links from the configured public base URL', async () => {
     const storage = new LocalDiskStorage({
       root,
-      signingSecret: 'test-signing-secret-0123456789012345',
+      signingSecret: 'test-only-storage-signing-secret-0123456789',
       baseUrl: 'http://127.0.0.1:43123',
     });
     const signed = await storage.signGetObject('sources/media/random.mp4', 60);
@@ -37,7 +40,10 @@ describe('FR-100 and FR-101 LocalDiskStorage edge cases', () => {
   });
 
   it('FR-100 keeps part metadata so listing does not reread part bytes', async () => {
-    const storage = new LocalDiskStorage({ root, signingSecret: 'test-signing-secret-0123456789012345' });
+    const storage = new LocalDiskStorage({
+      root,
+      signingSecret: 'test-only-storage-signing-secret-0123456789',
+    });
     const key = 'sources/media/random.mp4';
     const { uploadId } = await storage.startMultipartUpload(key, 'video/mp4');
     const signed = await storage.signUploadPart(key, uploadId, 1, 3, 60);
@@ -51,7 +57,10 @@ describe('FR-100 and FR-101 LocalDiskStorage edge cases', () => {
   });
 
   it('FR-101 abort removes all multipart state', async () => {
-    const storage = new LocalDiskStorage({ root, signingSecret: 'test-signing-secret-0123456789012345' });
+    const storage = new LocalDiskStorage({
+      root,
+      signingSecret: 'test-only-storage-signing-secret-0123456789',
+    });
     const key = 'sources/media/random.mp4';
     const { uploadId } = await storage.startMultipartUpload(key, 'video/mp4');
     const signed = await storage.signUploadPart(key, uploadId, 1, 10, 60);
@@ -62,7 +71,10 @@ describe('FR-100 and FR-101 LocalDiskStorage edge cases', () => {
   });
 
   it('FR-100 writes a completed object with the quoted SHA-256 part etag', async () => {
-    const storage = new LocalDiskStorage({ root, signingSecret: 'test-signing-secret-0123456789012345' });
+    const storage = new LocalDiskStorage({
+      root,
+      signingSecret: 'test-only-storage-signing-secret-0123456789',
+    });
     const key = 'sources/media/random.mp4';
     const { uploadId } = await storage.startMultipartUpload(key, 'video/mp4');
     const signed = await storage.signUploadPart(key, uploadId, 1, 13, 60);

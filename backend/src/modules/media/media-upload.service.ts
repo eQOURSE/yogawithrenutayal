@@ -8,14 +8,13 @@ import { OBJECT_STORAGE } from '../../platform/storage/storage.tokens';
 import type { ObjectStorage } from '../../platform/storage/object-storage';
 import { AuditService } from '../audit/audit.service';
 import { MediaRepository } from './media.repository';
-import type { MediaAsset, MediaUpload } from './media.types';
+import type { MediaUpload } from './media.types';
 import { MediaService } from './media.service';
 
 const MAX_SOURCE = 8 * 1024 ** 3;
 const PART_SIZE = 64 * 1024 ** 2;
 const PART_LINK_SECONDS = 15 * 60;
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
-const READ_LINK_SECONDS = 10 * 60;
 type Actor = { type: 'staff'; staffId: ObjectId } | { type: 'system' };
 
 function parseId(value: string) {
@@ -31,7 +30,7 @@ function mediaDeleted() {
 }
 function safeName(value: string) {
   return value
-    .replace(/[\u0000-\u001f]/g, '')
+    .replace(/\p{Cc}/gu, '')
     .trim()
     .slice(0, 200);
 }
@@ -314,7 +313,7 @@ export class MediaUploadService {
     return this.details.detail(value);
   }
 
-  async startThumbnail(value: string, input: { contentType: string; sizeBytes: number }, actor: Actor) {
+  async startThumbnail(value: string, input: { contentType: string; sizeBytes: number }, _actor: Actor) {
     if (
       !['image/jpeg', 'image/png'].includes(input.contentType) ||
       input.sizeBytes < 1 ||
