@@ -1,15 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createSessionStore } from "@/core/auth/sessionStore";
 import type { SessionStore } from "@/core/auth/sessionStore";
+import type { SessionState } from "@/core/auth/sessionStore";
 import type { FirebaseAuthAdapter } from "@/core/auth/firebaseAuth";
 import { MockClock } from "@/core/clock";
 import { SensitiveActionProvider } from "@/core/auth/useSensitiveAction";
 import { ToastProvider } from "@/shared/ui/Primitives";
 import { ApiClient } from "@/core/network/apiClient";
+import { ProtectedRoute } from "@/core/routing/ProtectedRoute";
+import { MODULES } from "@/features/registry/modules";
 import {
   MediaDetailPage,
   MediaEditorPage,
@@ -68,6 +77,16 @@ function staleAuth(): FirebaseAuthAdapter {
   return {
     ...auth(),
     getAuthTime: vi.fn().mockResolvedValue(1),
+  };
+}
+
+function staticSession(state: SessionState): SessionStore {
+  return {
+    getSnapshot: () => state,
+    subscribe: () => () => undefined,
+    refresh: vi.fn().mockResolvedValue(undefined),
+    acceptSessionExchange: vi.fn().mockResolvedValue(undefined),
+    clear: vi.fn(),
   };
 }
 
@@ -227,8 +246,10 @@ describe("admin media library (FR-093, FR-094, FR-095, FR-098, FR-105, FR-106)",
     expect(screen.getByText(/Delete this video permanently/i)).toBeVisible();
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
-    expect(screen.getByText(/3 days/i)).toBeVisible();
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    expect(
+      screen.getByText(/This video is used by upcoming premieres/i),
+    ).toBeVisible();
   });
 
   it("FR-106 shows the deleted banner and hides editing actions", async () => {
@@ -318,6 +339,11 @@ describe("admin media library (FR-093, FR-094, FR-095, FR-098, FR-105, FR-106)",
       "<script>fake</script> **safe**",
     );
     await user.type(screen.getByLabelText("Instructor"), "Fake Teacher");
+    await user.selectOptions(screen.getByLabelText("Category"), CATEGORY.id);
+    await user.selectOptions(
+      screen.getByLabelText("Difficulty"),
+      DIFFICULTY.id,
+    );
     await user.click(screen.getByRole("button", { name: /save/i }));
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
     expect(screen.queryByText("<script>")).not.toBeInTheDocument();
@@ -432,7 +458,7 @@ describe("admin media library (FR-093, FR-094, FR-095, FR-098, FR-105, FR-106)",
       screen.getByRole("checkbox", { name: /include deleted/i }),
     );
     await user.click(screen.getByRole("button", { name: /apply filters/i }));
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(5));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(4));
     const filteredRequest = String(fetchSpy.mock.calls.at(-1)?.[0]);
     expect(filteredRequest).toContain("q=fake+yoga");
     expect(filteredRequest).toContain("includeDeleted=true");
@@ -483,6 +509,35 @@ describe("admin media library (FR-093, FR-094, FR-095, FR-098, FR-105, FR-106)",
     ).toBeVisible();
   });
 
+  it("FR-105 cancelling Confirm Identity never sends a DELETE request", async () => {
+    const user = userEvent.setup();
+    const { api, fetchSpy } = apiWith([
+      new Response(JSON.stringify(VIDEO), { status: 200 }),
+    ]);
+    renderPage(
+      <Routes>
+        <Route
+          path="/media/videos/:id"
+          element={<MediaDetailPage api={api} />}
+        />
+      </Routes>,
+      "/media/videos/media-fake",
+      staleAuth(),
+    );
+    await user.click(await screen.findByRole("button", { name: /^delete$/i }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: /^delete$/i,
+      }),
+    );
+    expect(screen.getByText(/Confirm it's you/i)).toBeVisible();
+    const identityDialog = screen.getAllByRole("dialog").at(-1);
+    await user.click(
+      within(identityDialog!).getByRole("button", { name: /cancel/i }),
+    );
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("FR-095 taxonomy mutations do not open identity confirmation or send reauth headers", async () => {
     const user = userEvent.setup();
     const { api, fetchSpy } = apiWith([
@@ -524,8 +579,10 @@ describe("admin media library (FR-093, FR-094, FR-095, FR-098, FR-105, FR-106)",
     await user.type(screen.getByLabelText("Description"), "Fake description");
     await user.type(screen.getByLabelText("Instructor"), "Fake Instructor");
     await user.click(screen.getByRole("button", { name: /save/i }));
-    expect(screen.getByText(/select a category/i)).toBeVisible();
-    expect(screen.getByText(/select a difficulty/i)).toBeVisible();
+    expect(screen.getAllByText(/select a category/i).length).toBeGreaterThan(1);
+    expect(screen.getAllByText(/select a difficulty/i).length).toBeGreaterThan(
+      1,
+    );
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
@@ -583,5 +640,135 @@ describe("admin media library (FR-093, FR-094, FR-095, FR-098, FR-105, FR-106)",
     expect(
       screen.getByText(/A difficulty level with this name already exists/i),
     ).toBeVisible();
+  });
+
+  it("FR-093 rejects a one-character search before sending the media request", async () => {
+    const user = userEvent.setup();
+    const { api, fetchSpy } = apiWith([
+      new Response(JSON.stringify([]), { status: 200 }),
+      new Response(JSON.stringify([]), { status: 200 }),
+      new Response(JSON.stringify({ items: [], nextCursor: null }), {
+        status: 200,
+      }),
+    ]);
+    renderPage(<MediaVideosPage api={api} />);
+    await screen.findByText(/No videos found/i);
+    await user.type(screen.getByLabelText("Search"), "x");
+    await user.click(screen.getByRole("button", { name: /apply filters/i }));
+    expect(screen.getByText(/between 2 and 100 characters/i)).toBeVisible();
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("FR-093 rejects an overlong search before sending the media request", async () => {
+    const user = userEvent.setup();
+    const { api, fetchSpy } = apiWith([
+      new Response(JSON.stringify([]), { status: 200 }),
+      new Response(JSON.stringify([]), { status: 200 }),
+      new Response(JSON.stringify({ items: [], nextCursor: null }), {
+        status: 200,
+      }),
+    ]);
+    renderPage(<MediaVideosPage api={api} />);
+    await screen.findByText(/No videos found/i);
+    await user.type(screen.getByLabelText("Search"), "x".repeat(101));
+    await user.click(screen.getByRole("button", { name: /apply filters/i }));
+    expect(screen.getByText(/between 2 and 100 characters/i)).toBeVisible();
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("FR-094 validates a new video's title before sending a request", async () => {
+    const user = userEvent.setup();
+    const { api, fetchSpy } = apiWith([
+      new Response(JSON.stringify([CATEGORY]), { status: 200 }),
+      new Response(JSON.stringify([DIFFICULTY]), { status: 200 }),
+    ]);
+    renderPage(
+      <Routes>
+        <Route
+          path="/media/videos/new"
+          element={<MediaEditorPage api={api} />}
+        />
+      </Routes>,
+      "/media/videos/new",
+    );
+    await screen.findByLabelText("Title");
+    await screen.findByRole("option", { name: "Beginner" });
+    await user.selectOptions(screen.getByLabelText("Category"), CATEGORY.id);
+    await user.selectOptions(
+      screen.getByLabelText("Difficulty"),
+      DIFFICULTY.id,
+    );
+    await user.click(screen.getByRole("button", { name: /save/i }));
+    expect(screen.getByText(/title must be between 3 and 150/i)).toBeVisible();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("FR-094 validates a new video's description before sending a request", async () => {
+    const user = userEvent.setup();
+    const { api, fetchSpy } = apiWith([
+      new Response(JSON.stringify([CATEGORY]), { status: 200 }),
+      new Response(JSON.stringify([DIFFICULTY]), { status: 200 }),
+    ]);
+    renderPage(
+      <Routes>
+        <Route
+          path="/media/videos/new"
+          element={<MediaEditorPage api={api} />}
+        />
+      </Routes>,
+      "/media/videos/new",
+    );
+    await screen.findByRole("option", { name: "Beginner" });
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Fake Video" },
+    });
+    fireEvent.change(screen.getByLabelText("Description"), {
+      target: { value: "x".repeat(5001) },
+    });
+    await user.selectOptions(screen.getByLabelText("Category"), CATEGORY.id);
+    await user.selectOptions(
+      screen.getByLabelText("Difficulty"),
+      DIFFICULTY.id,
+    );
+    await user.click(screen.getByRole("button", { name: /save/i }));
+    expect(screen.getByText(/5000 characters or fewer/i)).toBeVisible();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("FR-093 and FR-095 forbid all media routes without media.manage", () => {
+    const signedInWithoutMedia: SessionState = {
+      status: "signedIn",
+      staff: {
+        id: "fake-staff",
+        displayName: "Fake Admin",
+        isSuperAdmin: false,
+        isOwner: false,
+      },
+      csrfToken: "fake-csrf",
+      permissions: [],
+      session: {
+        idleExpiresAt: "2027-01-01T00:00:00.000Z",
+        absoluteExpiresAt: "2027-01-01T00:00:00.000Z",
+      },
+    };
+    for (const key of [
+      "media-videos",
+      "video-categories",
+      "difficulty-levels",
+    ]) {
+      const entry = MODULES.find((module) => module.key === key)!;
+      const rendered = render(
+        <MemoryRouter initialEntries={[entry.route]}>
+          <ProtectedRoute
+            session={staticSession(signedInWithoutMedia)}
+            moduleEntry={entry}
+          >
+            <div>Fake media content</div>
+          </ProtectedRoute>
+        </MemoryRouter>,
+      );
+      expect(screen.getByText(/Access Denied/i)).toBeVisible();
+      rendered.unmount();
+    }
   });
 });

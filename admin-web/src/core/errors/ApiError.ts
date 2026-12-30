@@ -56,7 +56,7 @@ export const ERROR_USER_MESSAGES = {
   DIFFICULTY_NOT_FOUND: "The selected difficulty level is no longer available.",
   MEDIA_DELETED: "This video was deleted and can't be edited.",
   MEDIA_IN_USE: "This video is used by upcoming premieres.",
-  MEDIA_IN_FALLBACK_LIST: "This video is still present in the fallback list.",
+  MEDIA_IN_FALLBACK_LIST: "Remove it from the premiere fallback list first.",
   NOT_FOUND: "This record no longer exists.",
   VALIDATION_FAILED: "Some details aren't valid. Check the form and try again.",
   INVALID_STATE: "This record changed. The latest version has been loaded.",
@@ -90,6 +90,7 @@ function looksSensitiveString(value: string): boolean {
   if (/^bearer\s+/i.test(value)) return true;
   if (/^[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/.test(value)) return true;
   if (/@/.test(value)) return true;
+  if (/^\d{4}-\d{2}-\d{2}(?:T[^\s]+)?$/.test(value)) return false;
   if (/^\+?[1-9]\d{7,14}$/.test(value.replace(/[\s-]/g, ""))) return true;
   if (value.length > 120) return true;
   return false;

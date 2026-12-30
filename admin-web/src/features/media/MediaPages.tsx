@@ -5,7 +5,12 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import type { ApiClient } from "@/core/network/apiClient";
 import { SafeApiError } from "@/core/errors/ApiError";
 import { formatIst } from "@/core/clock";
@@ -75,13 +80,13 @@ export function TaxonomyPage({
   readonly kind: TaxonomyKind;
 }) {
   const qc = useQueryClient();
-  const { run, isPending } = useSensitiveAction();
   const { pushToast } = useToast();
   const [editing, setEditing] = useState<TaxonomyRecord | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState("");
   const [order, setOrder] = useState("0");
   const [error, setError] = useState<string | null>(null);
+  const [mutationPending, setMutationPending] = useState(false);
   const [confirm, setConfirm] = useState<TaxonomyRecord | null>(null);
   const query = useQuery({
     queryKey: mediaKeys.taxonomy(kind),
@@ -108,15 +113,20 @@ export function TaxonomyPage({
       setError("Display order must be a non-negative integer.");
       return;
     }
-    const result = await run(() =>
-      editing
-        ? updateTaxonomy(api, kind, editing.id, { name: n, order: o })
-        : createTaxonomy(api, kind, { name: n, order: o }),
-    );
-    if (result.status === "cancelled") return;
-    if (result.status === "error") {
-      setError(result.error.userMessage);
+    setMutationPending(true);
+    try {
+      if (editing) {
+        await updateTaxonomy(api, kind, editing.id, { name: n, order: o });
+      } else {
+        await createTaxonomy(api, kind, { name: n, order: o });
+      }
+    } catch (cause) {
+      setError(
+        errorOf(cause)?.userMessage ?? "Something went wrong. Try again.",
+      );
       return;
+    } finally {
+      setMutationPending(false);
     }
     setEditing(null);
     setFormOpen(false);
@@ -127,21 +137,23 @@ export function TaxonomyPage({
   }
   async function toggle() {
     if (!confirm) return;
-    const result = await run(() =>
-      setTaxonomyStatus(
+    setMutationPending(true);
+    try {
+      await setTaxonomyStatus(
         api,
         kind,
         confirm.id,
         confirm.status === "active" ? "inactive" : "active",
-      ),
-    );
-    setConfirm(null);
-    if (result.status === "error") {
-      setError(result.error.userMessage);
-      return;
+      );
+    } catch (cause) {
+      setError(
+        errorOf(cause)?.userMessage ?? "Something went wrong. Try again.",
+      );
+    } finally {
+      setMutationPending(false);
     }
-    if (result.status === "success")
-      await qc.invalidateQueries({ queryKey: mediaKeys.taxonomy(kind) });
+    setConfirm(null);
+    await qc.invalidateQueries({ queryKey: mediaKeys.taxonomy(kind) });
   }
   const records = [...(query.data ?? [])].sort((a, b) => a.order - b.order);
   return (
@@ -226,7 +238,7 @@ export function TaxonomyPage({
               value={order}
               onChange={(e) => setOrder(e.target.value)}
             />
-            <Button type="submit" variant="primary" loading={isPending}>
+            <Button type="submit" variant="primary" loading={mutationPending}>
               Save {label}
             </Button>
           </form>
@@ -237,7 +249,7 @@ export function TaxonomyPage({
         title={`${confirm?.status === "active" ? "Deactivate" : "Reactivate"} ${label.toLowerCase()}?`}
         description={
           confirm?.status === "active"
-            ? "It's hidden from the pickers. Videos that already use it."
+            ? "It's hidden from the pickers. Videos that already use it keep it."
             : "It will be available in the pickers again."
         }
         confirmLabel={
@@ -245,7 +257,7 @@ export function TaxonomyPage({
         }
         onCancel={() => setConfirm(null)}
         onConfirm={() => void toggle()}
-        loading={isPending}
+        loading={mutationPending}
       />
     </div>
   );
@@ -255,6 +267,7 @@ export function MediaVideosPage({ api }: { readonly api: ApiClient }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
+  const [filterError, setFilterError] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState(params.get("categoryId") ?? "");
   const [difficultyId, setDifficultyId] = useState(
     params.get("difficultyId") ?? "",
@@ -279,10 +292,11 @@ export function MediaVideosPage({ api }: { readonly api: ApiClient }) {
       categoryId: params.get("categoryId") || undefined,
       difficultyId: params.get("difficultyId") || undefined,
       processingStatus: params.get("processingStatus") || undefined,
-      includeDeleted: includeDeleted || undefined,
+      includeDeleted:
+        params.get("includeDeleted") === "true" ? true : undefined,
       limit: 25,
     }),
-    [params, includeDeleted],
+    [params],
   );
   const query = useInfiniteQuery({
     queryKey: mediaKeys.list(filters),
@@ -293,8 +307,14 @@ export function MediaVideosPage({ api }: { readonly api: ApiClient }) {
   });
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
   function applySearch() {
+    const trimmedQ = q.trim();
+    if (trimmedQ && (trimmedQ.length < 2 || trimmedQ.length > 100)) {
+      setFilterError("Search must be between 2 and 100 characters.");
+      return;
+    }
+    setFilterError(null);
     const next = new URLSearchParams(params);
-    if (q.trim()) next.set("q", q.trim());
+    if (trimmedQ) next.set("q", trimmedQ);
     else next.delete("q");
     if (categoryId) next.set("categoryId", categoryId);
     else next.delete("categoryId");
@@ -381,6 +401,7 @@ export function MediaVideosPage({ api }: { readonly api: ApiClient }) {
           Include deleted
         </label>
       </div>
+      {filterError ? <div role="alert">{filterError}</div> : null}
       {query.isLoading ? (
         <LoadingSkeleton rows={5} />
       ) : query.error ? (
@@ -411,7 +432,7 @@ export function MediaVideosPage({ api }: { readonly api: ApiClient }) {
               {items.map((item) => (
                 <tr key={item.id}>
                   <td>
-                    <a href={`/media/videos/${item.id}`}>{item.title}</a>
+                    <Link to={`/media/videos/${item.id}`}>{item.title}</Link>
                     {item.deletedAt ? (
                       <StatusBadge tone="error">Deleted</StatusBadge>
                     ) : null}
@@ -467,7 +488,6 @@ function initialValues(record?: MediaDetail) {
 export function MediaEditorPage({ api }: { readonly api: ApiClient }) {
   const id = useParams().id;
   const navigate = useNavigate();
-  const { run, isPending } = useSensitiveAction();
   const { pushToast } = useToast();
   const tax = useTaxonomies(api);
   const detail = useQuery({
@@ -477,6 +497,9 @@ export function MediaEditorPage({ api }: { readonly api: ApiClient }) {
   });
   const [values, setValues] = useState(() => initialValues(detail.data));
   const [error, setError] = useState<string | null>(null);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [difficultyError, setDifficultyError] = useState<string | null>(null);
+  const [mutationPending, setMutationPending] = useState(false);
   // The query result is the external source of truth for the initial form state.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -507,6 +530,11 @@ export function MediaEditorPage({ api }: { readonly api: ApiClient }) {
   );
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    setCategoryError(null);
+    setDifficultyError(null);
+    if (!values.categoryId) setCategoryError("Select a category.");
+    if (!values.difficultyId) setDifficultyError("Select a difficulty level.");
+    if (!values.categoryId || !values.difficultyId) return;
     if (values.title.trim().length < 3 || values.title.trim().length > 150) {
       setError("Title must be between 3 and 150 characters.");
       return;
@@ -528,16 +556,24 @@ export function MediaEditorPage({ api }: { readonly api: ApiClient }) {
       ),
     );
     if (Object.keys(body).length === 0) return;
-    const result = await run(() =>
-      id ? updateMedia(api, id, body) : createMedia(api, values),
-    );
-    if (result.status === "error") {
-      setError(result.error.userMessage);
-      return;
-    }
-    if (result.status === "success") {
+    setMutationPending(true);
+    try {
+      const result = id
+        ? await updateMedia(api, id, body)
+        : await createMedia(api, values);
       pushToast("Video saved.");
-      navigate(`/media/videos/${result.data.id}`);
+      navigate(`/media/videos/${result.id}`);
+    } catch (cause) {
+      const apiError = errorOf(cause);
+      if (apiError?.code === "CATEGORY_NOT_FOUND") {
+        setCategoryError(apiError.userMessage);
+      } else if (apiError?.code === "DIFFICULTY_NOT_FOUND") {
+        setDifficultyError(apiError.userMessage);
+      } else {
+        setError(apiError?.userMessage ?? "Something went wrong. Try again.");
+      }
+    } finally {
+      setMutationPending(false);
     }
   }
   return (
@@ -560,8 +596,10 @@ export function MediaEditorPage({ api }: { readonly api: ApiClient }) {
           <SelectField
             label="Category"
             value={values.categoryId}
+            error={categoryError ?? undefined}
             onChange={(e) => set("categoryId", e.target.value)}
           >
+            <option value="">Select a category</option>
             {activeCategories.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -572,8 +610,10 @@ export function MediaEditorPage({ api }: { readonly api: ApiClient }) {
           <SelectField
             label="Difficulty"
             value={values.difficultyId}
+            error={difficultyError ?? undefined}
             onChange={(e) => set("difficultyId", e.target.value)}
           >
+            <option value="">Select a difficulty level</option>
             {activeDifficulties.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -589,7 +629,7 @@ export function MediaEditorPage({ api }: { readonly api: ApiClient }) {
           <Button
             type="submit"
             variant="primary"
-            loading={isPending}
+            loading={mutationPending}
             disabled={Boolean(id) && !changed}
           >
             Save
@@ -619,14 +659,56 @@ export function MediaDetailPage({ api }: { readonly api: ApiClient }) {
       />
     );
   const video = query.data!;
+  function formatPremiereDates(details: unknown) {
+    const days = (details as { days?: unknown } | undefined)?.days;
+    if (!Array.isArray(days)) return null;
+    const formatted = days
+      .filter((day): day is string => typeof day === "string")
+      .map((day) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+        const instant = match
+          ? new Date(
+              Date.UTC(
+                Number(match[1]),
+                Number(match[2]) - 1,
+                Number(match[3]),
+              ),
+            )
+          : day;
+        const formatted = formatIst(instant).split(",")[0];
+        if (formatted !== "Invalid date") return formatted;
+        if (match) {
+          const month = [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec",
+          ][Number(match[2]) - 1];
+          return `${match[3]} ${month} ${match[1]}`;
+        }
+        return formatted;
+      })
+      .join(", ");
+    return formatted || null;
+  }
   async function remove() {
-    const result = await run(() => deleteMedia(api, id));
+    const result = await run((token) => deleteMedia(api, id, token));
     if (result.status === "error") {
-      const days = (result.error.details as { days?: number } | undefined)
-        ?.days;
+      const dates =
+        result.error.code === "MEDIA_IN_USE"
+          ? formatPremiereDates(result.error.details)
+          : null;
       setError(
-        result.error.code === "MEDIA_IN_USE" && days
-          ? `This video is used by upcoming premieres for ${days} days.`
+        dates
+          ? `This video is used by upcoming premieres (including: ${dates}).`
           : result.error.userMessage,
       );
       return;
@@ -669,6 +751,8 @@ export function MediaDetailPage({ api }: { readonly api: ApiClient }) {
         <p>Instructor: {video.instructorName}</p>
         <p>Status: {MEDIA_STATUS_LABELS[video.processingStatus]}</p>
         <p>Duration: {formatMediaDuration(video.durationSeconds)}</p>
+        <p>Added (IST): {formatIst(video.createdAt)}</p>
+        <p>Updated (IST): {formatIst(video.updatedAt)}</p>
         <MarkdownPreview markdown={video.description} />
       </Card>
       <ConfirmDialog

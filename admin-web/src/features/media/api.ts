@@ -124,11 +124,12 @@ export function updateMedia(
     body,
   });
 }
-export function deleteMedia(api: ApiClient, id: string) {
+export function deleteMedia(api: ApiClient, id: string, reauthToken: string) {
   return api.request<MediaDetail>({
     method: "DELETE",
     path: `/admin/media/${id}`,
     body: {},
+    reauthToken,
   });
 }
 export interface MediaInput {
