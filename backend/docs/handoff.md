@@ -28,6 +28,7 @@ Task 16 landed in `develop` through PR #15, Task 18 through PR #16, and Task 22 
 | 13. Student registration and sessions           | `feature/FR-001-student-registration`      | pending PR                                          |
 | 16. Account deletion, recovery and purge        | PR #15                                     | `f213b0e`                                           |
 | 18. Media library metadata                      | PR #16                                     | `d85d512`                                           |
+| 19. Storage adapter and resumable uploads       | `feature/FR-100-storage-and-upload`        | `3f81dea`                                           |
 | 22. Premiere scheduling and guarded deletion    | `feature/FR-096-premiere-scheduling`       | See [Task 22](tasks/task-22-premiere-scheduling.md) |
 | 25. Free YouTube catalogue                      | `feature/FR-026-free-videos`               | See [Task 25](tasks/task-25-free-videos.md)         |
 
@@ -48,6 +49,17 @@ Task 18 writes `awaiting_upload`. Tasks 19–21 own `uploading`, `processing`, `
 Audit actions are `video_category.create`, `video_category.update`, `video_category.deactivate`, `video_category.reactivate`, `difficulty.create`, `difficulty.update`, `difficulty.deactivate`, `difficulty.reactivate`, `media.create` and `media.update`. Each event commits with its mutation and contains IDs and changed-field names. The dev/test seed writes the bootstrapped owner's staff ID in `createdBy` and uses the `cli` audit actor.
 
 Task 18 verification passed 80 suites and 431 tests (335 unit and 96 API tests). Global coverage was 96.39% statements, 89.92% branches, 96.07% functions and 97.72% lines. Media coverage was 98.92% statements, 95.83% branches, 100% functions and 99.60% lines.
+
+### Storage and uploads (Task 19)
+
+Task 19 adds `ObjectStorage` with a local disk adapter, signed HMAC links, resumable MP4 uploads,
+thumbnail validation, migration `0013`, upload expiry, audit actions and the dev upload sample.
+S3 is intentionally deferred. Storage calls are kept outside database transactions with compensating
+abort/delete operations.
+
+The functional suites pass, but the final coverage gate is not yet green: the new storage/media code
+needs additional branch coverage to reach the mandated 90% thresholds. This branch must not be
+promoted until that gate passes.
 
 ### Premieres (Task 22)
 

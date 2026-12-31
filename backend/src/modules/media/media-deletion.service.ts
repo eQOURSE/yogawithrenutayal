@@ -36,6 +36,8 @@ export class MediaDeletionService {
       const existing = await this.media.findAsset(id, session);
       if (!existing) throw notFound();
       if (existing.deletedAt !== undefined) return this.details.detail(value, session);
+      if (await this.media.findActiveUpload(id, session))
+        throw new AppError('MEDIA_UPLOAD_IN_PROGRESS', 'Media upload is in progress', 409);
 
       const days = await this.premieres.upcomingDaysForMedia(id, today, session);
       if (days.length)

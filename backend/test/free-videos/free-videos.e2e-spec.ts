@@ -566,10 +566,12 @@ describe('Task 25 free-video catalogue', () => {
       ]),
     );
     const runner = new MigrationRunner(db, MIGRATIONS, () => clock.now());
-    expect(await runner.down()).toEqual(['0012']);
+    expect(await runner.down()).toEqual(['0013']);
+    await migration!.down(db);
     expect(await db.listCollections({ name: 'free_videos' }).hasNext()).toBe(false);
     expect(await category().countDocuments()).toBe(2);
-    expect(await runner.up()).toEqual(['0012']);
+    await migration!.up(db);
+    expect(await runner.up()).toEqual(['0013']);
     expect(await runner.up()).toEqual([]);
   });
 

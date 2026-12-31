@@ -42,6 +42,7 @@
     "dev:seed-content": "ts-node --transpile-only scripts/dev/seed-content.ts",
     "dev:seed-students": "ts-node --transpile-only scripts/dev/seed-students.ts",
     "dev:purge-now": "ts-node --transpile-only scripts/dev/purge-now.ts",
+    "dev:upload-sample": "ts-node --transpile-only scripts/dev/upload-sample.ts",
     "audit:verify": "ts-node --transpile-only src/cli/audit-verify.ts"
   },
   "dependencies": {

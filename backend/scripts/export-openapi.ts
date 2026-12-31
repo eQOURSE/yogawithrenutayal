@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { tmpdir } from 'node:os';
+import path, { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ApiModule } from '../src/api.module';
@@ -16,6 +17,10 @@ async function main(): Promise<void> {
   process.env.JOBS_AUTOSTART ??= 'false';
   process.env.DEV_ENTITLE_ALL_STUDENTS ??= 'false';
   process.env.MONGODB_SERVER_SELECTION_TIMEOUT_MS ??= '500';
+  process.env.STORAGE_DRIVER ??= 'local';
+  process.env.LOCAL_STORAGE_ROOT ??= join(tmpdir(), 'yoga-openapi-storage');
+  process.env.STORAGE_SIGNING_SECRET ??= 'test-storage-signing-secret-0123456789012345';
+  process.env.STORAGE_PUBLIC_BASE_URL ??= 'http://127.0.0.1:3000';
 
   const app = await NestFactory.create<NestExpressApplication>(ApiModule, {
     logger: false,

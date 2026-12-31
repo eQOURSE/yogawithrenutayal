@@ -1,6 +1,16 @@
+// One combined project keeps unit and e2e coverage in a single deterministic run; Jest projects produced partial coverage and competing setup lifecycles.
 /** @type {import('jest').Config} */
 module.exports = {
-  projects: ['<rootDir>/jest.config.js', '<rootDir>/jest.e2e.config.js'],
+  rootDir: '.',
+  roots: ['<rootDir>/src', '<rootDir>/test'],
+  testRegex: '\\.(spec|e2e-spec)\\.ts$',
+  moduleFileExtensions: ['ts', 'js', 'json'],
+  transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.json' }] },
+  testEnvironment: 'node',
+  clearMocks: true,
+  globalSetup: '<rootDir>/test/support/mongo-global-setup.js',
+  globalTeardown: '<rootDir>/test/support/mongo-global-teardown.js',
+  testTimeout: 20000,
   collectCoverageFrom: [
     'src/**/*.ts',
     '!src/main.*.ts',
@@ -15,6 +25,7 @@ module.exports = {
     './src/modules/premieres/': { statements: 90, branches: 90, functions: 90, lines: 90 },
     './src/modules/free-videos/': { statements: 90, branches: 90, functions: 90, lines: 90 },
     './src/platform/youtube/': { statements: 90, branches: 90, functions: 90, lines: 90 },
+    './src/platform/storage/': { statements: 90, branches: 90, functions: 90, lines: 90 },
     global: { statements: 80, branches: 80, functions: 80, lines: 80 },
     './src/modules/identity/': { statements: 90, branches: 90, functions: 90, lines: 90 },
     './src/platform/firebase/': { statements: 90, branches: 90, functions: 90, lines: 90 },

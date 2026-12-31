@@ -1,5 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { generateKeyPairSync } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ConfigModule } from './config.module';
 import { ConfigValidationError, loadConfig } from './config.schema';
 
@@ -9,6 +11,9 @@ const validDev = {
   MONGODB_DB: 'yoga_dev',
   FIREBASE_PROJECT_ID: 'yoga-test',
   STAFF_CSRF_SECRET: 'test-only-staff-csrf-secret-0123456789012345',
+  STORAGE_DRIVER: 'local',
+  LOCAL_STORAGE_ROOT: join(tmpdir(), 'yoga-config-test-storage'),
+  STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
 };
 
 function testCredentials(projectId = 'yoga-test'): string {
@@ -96,6 +101,7 @@ describe('config (foundation)', () => {
       loadConfig({
         ...validDev,
         APP_ENV: appEnv,
+        STORAGE_DRIVER: 's3',
         ADMIN_ORIGINS: 'https://admin.example',
         FIREBASE_CREDENTIALS_JSON: testCredentials(),
       }).ADMIN_ORIGINS,
@@ -111,6 +117,7 @@ describe('config (foundation)', () => {
       loadConfig({
         ...validDev,
         APP_ENV: 'prod',
+        STORAGE_DRIVER: 's3',
         ADMIN_ORIGINS: 'https://admin.example',
         FIREBASE_CREDENTIALS_JSON: credentials,
       }),
@@ -119,6 +126,7 @@ describe('config (foundation)', () => {
       loadConfig({
         ...validDev,
         APP_ENV: 'prod',
+        STORAGE_DRIVER: 's3',
         ADMIN_ORIGINS: 'https://admin.example',
         FIREBASE_CREDENTIALS_JSON: credentials.replace('yoga-test', 'other-project'),
       }),
@@ -131,6 +139,7 @@ describe('config (foundation)', () => {
         loadConfig({
           ...validDev,
           APP_ENV,
+          STORAGE_DRIVER: 's3',
           ADMIN_ORIGINS: 'https://admin.example',
           FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
         }),

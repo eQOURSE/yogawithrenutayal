@@ -27,11 +27,11 @@ describe('clock lint rule', () => {
     const [file] = JSON.parse(stdout) as Array<{ messages: LintMessage[] }>;
     const clockHits = file!.messages.filter((m) => m.ruleId === 'no-restricted-syntax').map((m) => m.line);
     expect(clockHits).toEqual([4, 5]);
-  }, 60_000);
+  }, 180_000); // Runs ESLint over the whole codebase; slow under coverage instrumentation.
 
   it('is disabled inside src/core/clock', () => {
     const { stdout } = eslint(['--print-config', 'src/core/clock/system-clock.ts']);
     const config = JSON.parse(stdout) as { rules: Record<string, unknown[]> };
     expect(config.rules['no-restricted-syntax']?.[0]).toBe(0);
-  }, 60_000);
+  }, 180_000); // Runs ESLint over the whole codebase; slow under coverage instrumentation.
 });

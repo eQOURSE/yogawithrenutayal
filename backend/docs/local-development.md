@@ -48,7 +48,9 @@ Use disposable test data only. Never copy production or staging data, and never 
 
 ## Not covered yet
 
-Object storage for local runs is needed from Task 19. It remains an open decision before Phase 2.
+Task 19 provides local disk object storage for dev/test. Set `STORAGE_DRIVER=local`, an absolute
+`LOCAL_STORAGE_ROOT` outside the repository, and a 32+ character `STORAGE_SIGNING_SECRET`.
+The local adapter is refused in staging and production; the S3 adapter is a later task.
 
 ## Troubleshooting
 

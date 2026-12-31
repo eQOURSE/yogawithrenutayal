@@ -76,6 +76,8 @@ const mediaItem = z.object({
   durationSeconds: z.number().nonnegative().optional(),
   createdAt: z.iso.datetime(),
   deletedAt: z.iso.datetime().optional(),
+  uploadFailureReason: z.enum(['invalid_file', 'size_mismatch']).optional(),
+  thumbnailUrl: z.string().url().optional(),
 });
 export class MediaListDto extends createZodDto(
   z.object({
@@ -90,4 +92,39 @@ export class MediaDetailDto extends createZodDto(
     createdBy: z.string(),
     archivedAt: z.iso.datetime().optional(),
   }),
+) {}
+
+const uploadStart = z.strictObject({
+  fileName: z.string().min(1).max(200),
+  sizeBytes: z.number().int(),
+  contentType: z.string(),
+});
+export class MediaUploadStartDto extends createZodDto(uploadStart) {}
+export class MediaPartUrlsDto extends createZodDto(
+  z.strictObject({ partNumbers: z.array(z.number().int()).min(1).max(20) }),
+) {}
+export class MediaCompleteDto extends createZodDto(
+  z.strictObject({ parts: z.array(z.strictObject({ partNumber: z.number().int(), etag: z.string() })) }),
+) {}
+export class MediaUploadSessionDto extends createZodDto(
+  z.object({
+    id: z.string(),
+    partSize: z.number(),
+    partCount: z.number(),
+    expiresAt: z.iso.datetime(),
+    uploadedParts: z
+      .array(z.object({ partNumber: z.number(), etag: z.string(), size: z.number() }))
+      .optional(),
+  }),
+) {}
+export class MediaPartUrlsResponseDto extends createZodDto(
+  z.object({
+    parts: z.array(z.object({ partNumber: z.number(), url: z.string().url(), expiresAt: z.iso.datetime() })),
+  }),
+) {}
+export class MediaThumbnailStartDto extends createZodDto(
+  z.strictObject({ contentType: z.string(), sizeBytes: z.number().int() }),
+) {}
+export class MediaThumbnailResponseDto extends createZodDto(
+  z.object({ url: z.string().url(), expiresAt: z.iso.datetime() }),
 ) {}

@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Collection, ObjectId, type MongoClient, type Db } from 'mongodb';
 import request from 'supertest';
 import { Clock, FixedClock } from '../../src/core/clock/clock';
@@ -15,6 +17,8 @@ import { IdentityVerifier } from '../../src/modules/identity/identity-verifier';
 import { createTestApp, type TestApp } from '../support/create-test-app';
 import { FakeIdentityVerifier } from '../support/fake-identity-verifier';
 import { mongoTestUri, uniqueDbName } from '../support/mongo';
+import { LocalDiskStorage } from '../../src/platform/storage/local-disk-storage';
+import { MediaUploadExpiryJob } from '../../src/modules/media/media-upload-expiry.job';
 
 function barrier() {
   let release!: () => void;
@@ -88,6 +92,14 @@ describe('Task 18 media administration', () => {
     const owner = await signIn('media-owner', true);
     cookie = owner.headers['set-cookie']?.[0] ?? '';
     csrf = owner.body.csrfToken as string;
+    fake.register('media-owner-reauth', {
+      uid: 'media-owner',
+      signInProvider: 'phone',
+      emailVerified: false,
+      authTime: clock.now(),
+      issuedAt: clock.now(),
+      expiresAt: new Date('2026-12-22T02:00:00.000Z'),
+    });
     viewerCookie = (await signIn('media-viewer', false)).headers['set-cookie']?.[0] ?? '';
   });
 
@@ -396,6 +408,217 @@ describe('Task 18 media administration', () => {
       .expect(401);
   });
 
+  it('FR-094, FR-100, FR-101 and FR-103 upload through HTTP, resume, validate MP4 and serve a signed range', async () => {
+    const body = await fixture('Task 19 round two HTTP');
+    const created = await write('post', media, body).expect(201);
+    const id = created.body.id as string;
+    const bytes = Buffer.from([0, 0, 0, 12, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+    await write('post', `${media}/${id}/upload`, {
+      fileName: 'lesson.mp4',
+      sizeBytes: bytes.length,
+      contentType: 'video/mp4',
+    }).expect(201);
+    const links = await write('post', `${media}/${id}/upload/part-urls`, { partNumbers: [1] }).expect(200);
+    const partPath = new URL(links.body.parts[0].url).pathname;
+    const uploaded = await server().put(partPath).send(bytes).expect(200);
+    const resumed = await get(`${media}/${id}/upload`).expect(200);
+    expect(resumed.body.uploadedParts).toHaveLength(1);
+    await write('post', `${media}/${id}/upload/complete`, {
+      parts: [{ partNumber: 1, etag: uploaded.headers.etag }],
+    }).expect(200);
+    expect((await get(`${media}/${id}`).expect(200)).body.processingStatus).toBe('processing');
+
+    const storage = testApp.app.get(LocalDiskStorage);
+    const objectKey = 'sources/range-test/large.mp4';
+    const put = await storage.signPutObject(objectKey, 'video/mp4', 4096, 60);
+    const putResponse = await server()
+      .put(new URL(put.url).pathname)
+      .send(Buffer.alloc(2048, 0x61))
+      .expect(200);
+    expect(putResponse.headers.etag).toMatch(/^"[a-f0-9]{64}"$/);
+    const getLink = await storage.signGetObject(objectKey, 60);
+    const ranged = await server()
+      .get(new URL(getLink.url).pathname)
+      .set('Range', 'bytes=1024-1535')
+      .expect(206);
+    expect(ranged.headers['content-length']).toBe('512');
+    expect(ranged.body).toHaveLength(512);
+  });
+
+  it('FR-100 rejects invalid part lists before storage completion and maps missing parts to 422', async () => {
+    const body = await fixture('Task 19 invalid parts');
+    const created = await write('post', media, body).expect(201);
+    const id = created.body.id as string;
+    await write('post', `${media}/${id}/upload`, {
+      fileName: 'lesson.mp4',
+      sizeBytes: 64 * 1024 * 1024 + 1,
+      contentType: 'video/mp4',
+    }).expect(201);
+    await write('post', `${media}/${id}/upload/complete`, {
+      parts: [{ partNumber: 2, etag: '"bad"' }],
+    }).expect(422);
+  });
+
+  it('FR-100 rejects expired, altered and wrong-operation storage tokens, oversized PUTs and bad ranges over HTTP', async () => {
+    const storage = testApp.app.get(LocalDiskStorage);
+    const key = `sources/http-edge/${new ObjectId().toHexString()}.mp4`;
+    const expired = await storage.signPutObject(key, 'video/mp4', 3, -1);
+    await server().put(new URL(expired.url).pathname).send(Buffer.from('x')).expect(403);
+    const valid = await storage.signPutObject(key, 'video/mp4', 3, 60);
+    const altered = new URL(valid.url);
+    const token = altered.pathname.split('/').pop()!;
+    altered.pathname = altered.pathname.replace(
+      token,
+      token.slice(0, -1) + (token.endsWith('a') ? 'b' : 'a'),
+    );
+    await server().put(altered.pathname).send(Buffer.from('x')).expect(403);
+    const getLink = await storage.signGetObject(key, 60);
+    await server().put(new URL(getLink.url).pathname).send(Buffer.from('x')).expect(403);
+    await server().put(new URL(valid.url).pathname).send(Buffer.from('four')).expect(413);
+    expect(await storage.headObject(key)).toBeNull();
+    const stored = await storage.signPutObject(key, 'video/mp4', 4, 60);
+    await server().put(new URL(stored.url).pathname).send(Buffer.from('four')).expect(200);
+    const read = await storage.signGetObject(key, 60);
+    await server().get(new URL(read.url).pathname).set('Range', 'bytes=99-100').expect(416);
+  });
+
+  it('FR-100 and FR-103 expose every upload transition, retry, abort, wrong-state and deleted-media conflict over HTTP', async () => {
+    const body = await fixture('Task 19 transitions');
+    const created = await write('post', media, body).expect(201);
+    const id = created.body.id as string;
+    await write('post', `${media}/${id}/upload`, {
+      fileName: 'lesson.mp4',
+      sizeBytes: 12,
+      contentType: 'video/mp4',
+    }).expect(201);
+    expect((await get(`${media}/${id}`).expect(200)).body.processingStatus).toBe('uploading');
+    expect(
+      (
+        await server()
+          .delete(`${media}/${id}`)
+          .set('Cookie', cookie)
+          .set('X-CSRF-Token', csrf)
+          .set('X-Reauth-Token', 'media-owner-reauth')
+          .expect(409)
+      ).body.error.code,
+    ).toBe('MEDIA_UPLOAD_IN_PROGRESS');
+    expect(
+      (
+        await write('post', `${media}/${id}/upload`, {
+          fileName: 'lesson.mp4',
+          sizeBytes: 12,
+          contentType: 'video/mp4',
+        }).expect(409)
+      ).body.error.code,
+    ).toBe('INVALID_STATE');
+    await server()
+      .delete(`${media}/${id}/upload`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf)
+      .expect(200);
+    expect((await get(`${media}/${id}`).expect(200)).body.processingStatus).toBe('awaiting_upload');
+    await write('post', `${media}/${id}/upload`, {
+      fileName: 'lesson.mp4',
+      sizeBytes: 12,
+      contentType: 'video/mp4',
+    }).expect(201);
+    const deleted = await write('post', media, await fixture('Task 19 deleted')).expect(201);
+    const deletedId = deleted.body.id as string;
+    await db
+      .collection('media_assets')
+      .updateOne({ _id: new ObjectId(deletedId) }, { $set: { deletedAt: clock.now() } });
+    expect(
+      (
+        await write('post', `${media}/${deletedId}/upload`, {
+          fileName: 'lesson.mp4',
+          sizeBytes: 12,
+          contentType: 'video/mp4',
+        }).expect(409)
+      ).body.error.code,
+    ).toBe('MEDIA_DELETED');
+  });
+
+  it('FR-094 accepts JPEG and PNG thumbnails, rejects GIF, renamed MP4 and oversized data, deletes old objects and serves signed links', async () => {
+    const storage = testApp.app.get(LocalDiskStorage);
+    const body = await fixture('Task 19 thumbnails');
+    const created = await write('post', media, body).expect(201);
+    const id = created.body.id as string;
+    const jpeg = await write('post', `${media}/${id}/thumbnail`, {
+      contentType: 'image/jpeg',
+      sizeBytes: 3,
+    }).expect(200);
+    await server()
+      .put(new URL(jpeg.body.url).pathname)
+      .send(Buffer.from([0xff, 0xd8, 0xff]))
+      .expect(200);
+    const completed = await write('post', `${media}/${id}/thumbnail/complete`).expect(200);
+    expect(completed.body.thumbnailUrl).toMatch(/^http/);
+    await server().get(new URL(completed.body.thumbnailUrl).pathname).expect(200);
+    const png = await write('post', `${media}/${id}/thumbnail`, {
+      contentType: 'image/png',
+      sizeBytes: 8,
+    }).expect(200);
+    const oldAsset = await db
+      .collection<{ thumbnailKey?: string }>('media_assets')
+      .findOne({ _id: new ObjectId(id) });
+    await server()
+      .put(new URL(png.body.url).pathname)
+      .send(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+      .expect(200);
+    await write('post', `${media}/${id}/thumbnail/complete`).expect(200);
+    await expect(storage.headObject(oldAsset!.thumbnailKey!)).resolves.toBeNull();
+    for (const input of [
+      { contentType: 'image/gif', sizeBytes: 10 },
+      { contentType: 'image/jpeg', sizeBytes: 2 * 1024 * 1024 + 1 },
+    ]) {
+      await write('post', `${media}/${id}/thumbnail`, input).expect(422);
+    }
+    const renamed = await write('post', `${media}/${id}/thumbnail`, {
+      contentType: 'image/jpeg',
+      sizeBytes: 12,
+    }).expect(200);
+    await server().put(new URL(renamed.body.url).pathname).send(Buffer.from('0000ftypisom')).expect(200);
+    await write('post', `${media}/${id}/thumbnail/complete`).expect(422);
+  });
+
+  it('FR-100 starts one concurrent upload session and returns one 409 for the loser', async () => {
+    const created = await write('post', media, await fixture('Task 19 concurrent')).expect(201);
+    const id = created.body.id as string;
+    const results = await Promise.all([
+      write('post', `${media}/${id}/upload`, {
+        fileName: 'lesson.mp4',
+        sizeBytes: 12,
+        contentType: 'video/mp4',
+      }),
+      write('post', `${media}/${id}/upload`, {
+        fileName: 'lesson.mp4',
+        sizeBytes: 12,
+        contentType: 'video/mp4',
+      }),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+    expect((await get(`${media}/${id}/upload`).expect(200)).body.id).toBeTruthy();
+  });
+
+  it('FR-100 expires an upload idempotently and records one system audit event', async () => {
+    const created = await write('post', media, await fixture('Task 19 expiry')).expect(201);
+    const id = created.body.id as string;
+    await write('post', `${media}/${id}/upload`, {
+      fileName: 'lesson.mp4',
+      sizeBytes: 12,
+      contentType: 'video/mp4',
+    }).expect(201);
+    await db
+      .collection('media_uploads')
+      .updateOne({ mediaId: new ObjectId(id), status: 'active' }, { $set: { expiresAt: new Date(0) } });
+    const job = testApp.app.get(MediaUploadExpiryJob);
+    const context = { jobId: 'task19-expiry', attempt: 1, heartbeat: () => Promise.resolve() };
+    expect(await job.handle({ day: '2026-12-22' }, context)).toEqual({ expired: 1 });
+    expect(await job.handle({ day: '2026-12-22' }, context)).toEqual({ expired: 0 });
+    expect((await get(`${media}/${id}`).expect(200)).body.processingStatus).toBe('awaiting_upload');
+    expect((await events()).filter((event) => event.action === 'media.upload_expire')).toHaveLength(1);
+  });
+
   it('FR-093 migration 0010 registers the media indexes and reruns cleanly', async () => {
     const migration = MIGRATIONS.find((item) => item.version === '0010');
     expect(migration).toBeDefined();
@@ -413,6 +636,22 @@ describe('Task 18 media administration', () => {
         expect.objectContaining({ weights: { title: 1 } }),
       ]),
     );
+  });
+
+  it('FR-100 migration 0013 registers, reruns and rolls down media upload indexes', async () => {
+    const migration = MIGRATIONS.find((entry) => entry.version === '0013');
+    expect(migration?.name).toBe('media-uploads');
+    await migration!.up(db);
+    expect(await db.collection('media_uploads').indexes()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: { mediaId: 1 }, unique: true }),
+        expect.objectContaining({ key: { status: 1, expiresAt: 1 } }),
+      ]),
+    );
+    await migration!.up(db);
+    await migration!.down(db);
+    expect(await db.listCollections({ name: 'media_uploads' }).hasNext()).toBe(false);
+    await migration!.up(db);
   });
 
   it('FR-095 serializes active-reference checks against concurrent deactivation', async () => {
@@ -519,6 +758,10 @@ describe('Task 18 media administration', () => {
             FIREBASE_CREDENTIALS_JSON: '',
             FIREBASE_AUTH_EMULATOR_HOST: '',
             STAFF_CSRF_SECRET: 'test-only-'.repeat(4),
+            STORAGE_DRIVER: 'local',
+            LOCAL_STORAGE_ROOT: join(tmpdir(), 'yoga-test-storage'),
+            STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
+            STORAGE_PUBLIC_BASE_URL: 'http://127.0.0.1:3000',
           },
         },
       );

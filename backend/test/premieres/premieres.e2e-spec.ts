@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { seedPremiere } from '../../scripts/dev/seed-premiere';
 import { configSchema } from '../../src/core/config/config.schema';
 import { MediaRepository } from '../../src/modules/media/media.repository';
@@ -596,6 +598,9 @@ describe('Task 22 premiere scheduling', () => {
       FIREBASE_PROJECT_ID: 'yoga-test',
       STAFF_CSRF_SECRET: 'test-only-'.repeat(4),
       ADMIN_ORIGINS: 'https://admin.test.example',
+      STORAGE_DRIVER: 'local',
+      LOCAL_STORAGE_ROOT: join(tmpdir(), 'yoga-test-storage'),
+      STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
       FIREBASE_CREDENTIALS_JSON: JSON.stringify({
         project_id: 'yoga-test',
         client_email: 'fake@example.test',

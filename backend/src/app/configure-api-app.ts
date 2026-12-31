@@ -38,7 +38,7 @@ export function configureApiApp(app: NestExpressApplication): NestExpressApplica
       'X-Reauth-Token',
       'X-Request-Id',
     ],
-    exposedHeaders: [REQUEST_ID_HEADER],
+    exposedHeaders: [REQUEST_ID_HEADER, 'ETag'],
     maxAge: 600,
   });
 
