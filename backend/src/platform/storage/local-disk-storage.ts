@@ -1,8 +1,9 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, open, readFile, readdir, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
+import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Clock, SystemClock } from '../../core/clock/clock';
 import type { ObjectStorage } from './object-storage';
@@ -28,6 +29,11 @@ export interface LocalStorageOptions {
 
 export function validateStorageKey(key: string): void {
   if (!KEY.test(key) || key.includes('..')) throw new Error('Invalid storage key');
+}
+
+function validateStoragePrefix(prefix: string): void {
+  if (!prefix.endsWith('/') || prefix.length < 2) throw new Error('Invalid storage prefix');
+  validateStorageKey(prefix.slice(0, -1));
 }
 
 function encode(value: unknown): string {
@@ -248,6 +254,79 @@ export class LocalDiskStorage implements ObjectStorage {
     await unlink(file).catch(() => undefined);
     await unlink(`${file}.meta`).catch(() => undefined);
   }
+
+  async putObject(key: string, body: NodeJS.ReadableStream, contentType: string): Promise<{ size: number }> {
+    const destination = this.path(key);
+    await mkdir(dirname(destination), { recursive: true });
+    const temporary = `${destination}.${randomBytes(16).toString('hex')}.partial`;
+    let size = 0;
+    const counter = new Transform({
+      transform(chunk: Buffer, _encoding, callback) {
+        size += chunk.length;
+        callback(null, chunk);
+      },
+    });
+    try {
+      await pipeline(Readable.from(body).pipe(counter), createWriteStream(temporary));
+      await rename(temporary, destination);
+      await writeFile(`${destination}.meta`, JSON.stringify({ contentType }));
+      return { size };
+    } catch (error) {
+      await rm(temporary, { force: true });
+      throw error;
+    }
+  }
+
+  async downloadToFile(key: string, filePath: string): Promise<{ size: number }> {
+    const source = this.path(key);
+    const temporary = `${filePath}.${randomBytes(16).toString('hex')}.partial`;
+    await mkdir(dirname(filePath), { recursive: true });
+    let size = 0;
+    const counter = new Transform({
+      transform(chunk: Buffer, _encoding, callback) {
+        size += chunk.length;
+        callback(null, chunk);
+      },
+    });
+    try {
+      await pipeline(createReadStream(source), counter, createWriteStream(temporary));
+      await rename(temporary, filePath);
+      return { size };
+    } catch (error) {
+      await rm(temporary, { force: true });
+      throw error;
+    }
+  }
+
+  async listKeys(prefix: string): Promise<string[]> {
+    validateStoragePrefix(prefix);
+    const directory = this.path(prefix.slice(0, -1));
+    const keys: string[] = [];
+    const walk = async (current: string): Promise<void> => {
+      const entries = await readdir(current, { withFileTypes: true }).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') return [];
+          throw error;
+        },
+      );
+      for (const entry of entries) {
+        const absolute = join(current, entry.name);
+        if (entry.isDirectory()) await walk(absolute);
+        else if (entry.isFile() && !entry.name.endsWith('.meta')) {
+          keys.push(relative(this.root, absolute).split(sep).join('/'));
+        }
+      }
+    };
+    await walk(directory);
+    return keys.sort();
+  }
+
+  async deletePrefix(prefix: string): Promise<number> {
+    const keys = await this.listKeys(prefix);
+    for (const key of keys) await this.deleteObject(key);
+    return keys.length;
+  }
+
   async readMetadata(key: string): Promise<{ contentType: string }> {
     try {
       return JSON.parse(await readFile(`${this.path(key)}.meta`, 'utf8')) as { contentType: string };

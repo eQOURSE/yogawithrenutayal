@@ -113,8 +113,16 @@ export function describeObjectStorageContract(
       expect((await stat(downloaded)).size).toBe(expectedSize);
       expect((await readFile(downloaded)).subarray(-31)).toEqual(Buffer.alloc(31, 0x62));
 
-      await storage.putObject('hls/media/encode/master.m3u8', Readable.from(['#EXTM3U\n']), 'application/vnd.apple.mpegurl');
-      await storage.putObject('hls/media/encode/segment_0_00000.ts', Readable.from([Buffer.from('segment')]), 'video/mp2t');
+      await storage.putObject(
+        'hls/media/encode/master.m3u8',
+        Readable.from(['#EXTM3U\n']),
+        'application/vnd.apple.mpegurl',
+      );
+      await storage.putObject(
+        'hls/media/encode/segment_0_00000.ts',
+        Readable.from([Buffer.from('segment')]),
+        'video/mp2t',
+      );
       expect(await storage.listKeys('hls/media/encode/')).toEqual([
         'hls/media/encode/master.m3u8',
         'hls/media/encode/segment_0_00000.ts',

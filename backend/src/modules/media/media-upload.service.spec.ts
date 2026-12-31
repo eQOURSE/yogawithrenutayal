@@ -23,6 +23,10 @@ describe('FR-094, FR-100, FR-101 and FR-103 MediaUploadService', () => {
         .fn()
         .mockResolvedValue({ url: 'https://storage.test/thumb', expiresAt: clock.now() }),
       signGetObject: jest.fn(),
+      putObject: jest.fn(),
+      downloadToFile: jest.fn(),
+      listKeys: jest.fn(),
+      deletePrefix: jest.fn(),
     };
     const media = {
       findAsset: jest.fn().mockResolvedValue(asset),
