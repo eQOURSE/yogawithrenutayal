@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Collection, ObjectId, type MongoClient, type Db } from 'mongodb';
 import request from 'supertest';
 import { Clock, FixedClock } from '../../src/core/clock/clock';
@@ -757,7 +759,7 @@ describe('Task 18 media administration', () => {
             FIREBASE_AUTH_EMULATOR_HOST: '',
             STAFF_CSRF_SECRET: 'test-only-'.repeat(4),
             STORAGE_DRIVER: 'local',
-            LOCAL_STORAGE_ROOT: 'C:\\outside\\yoga-storage',
+            LOCAL_STORAGE_ROOT: join(tmpdir(), 'yoga-test-storage'),
             STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
             STORAGE_PUBLIC_BASE_URL: 'http://127.0.0.1:3000',
           },

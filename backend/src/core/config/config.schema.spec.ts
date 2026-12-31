@@ -1,5 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { generateKeyPairSync } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ConfigModule } from './config.module';
 import { ConfigValidationError, loadConfig } from './config.schema';
 
@@ -10,7 +12,7 @@ const validDev = {
   FIREBASE_PROJECT_ID: 'yoga-test',
   STAFF_CSRF_SECRET: 'test-only-staff-csrf-secret-0123456789012345',
   STORAGE_DRIVER: 'local',
-  LOCAL_STORAGE_ROOT: 'C:\\outside\\yoga-storage',
+  LOCAL_STORAGE_ROOT: join(tmpdir(), 'yoga-config-test-storage'),
   STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
 };
 

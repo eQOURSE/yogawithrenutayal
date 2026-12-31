@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { loadConfig } from '../../src/core/config/config.schema';
 import { GoogleYouTubeMetadataClient } from '../../src/platform/youtube/youtube-metadata-client';
 
@@ -112,7 +114,7 @@ describe('FR-028 YouTube API metadata', () => {
       FIREBASE_PROJECT_ID: 'test',
       STAFF_CSRF_SECRET: 'test-only-csrf-value-012345678901234567',
       STORAGE_DRIVER: 'local',
-      LOCAL_STORAGE_ROOT: 'C:\\outside\\yoga-storage',
+      LOCAL_STORAGE_ROOT: join(tmpdir(), 'yoga-test-storage'),
       STORAGE_SIGNING_SECRET: 'test-storage-signing-secret-0123456789012345',
     };
     expect(loadConfig({ ...env, YOUTUBE_API_KEY: key })).toHaveProperty('YOUTUBE_API_KEY', key);
