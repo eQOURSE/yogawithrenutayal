@@ -9,9 +9,7 @@ import { createTestApp, type TestApp } from '../support/create-test-app';
 import { FakeIdentityVerifier } from '../support/fake-identity-verifier';
 import { uploadSample } from '../../scripts/dev/upload-sample';
 
-const MP4_HEADER = Buffer.from([
-  0x00, 0x00, 0x00, 0x0c, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d,
-]);
+const MP4_HEADER = Buffer.from([0x00, 0x00, 0x00, 0x0c, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
 const PART_SIZE = 64 * 1024 ** 2;
 
 describe('FR-101 dev:upload-sample', () => {
@@ -23,7 +21,8 @@ describe('FR-101 dev:upload-sample', () => {
 
   beforeAll(async () => {
     testApp = await createTestApp({
-      override: (builder) => builder.overrideProvider(IdentityVerifier).useValue(fake).overrideProvider(Clock).useValue(clock),
+      override: (builder) =>
+        builder.overrideProvider(IdentityVerifier).useValue(fake).overrideProvider(Clock).useValue(clock),
     });
     db = testApp.app.get<Db>(MONGO_DB);
     const staffId = new ObjectId();
@@ -62,16 +61,28 @@ describe('FR-101 dev:upload-sample', () => {
     ['one-part', 1],
     ['three-part', 3],
   ])('FR-101 resumes %s files and completes processing', async (_name, partCount) => {
+    const initialToken = `upload-sample-owner-initial-${partCount}`;
+    const scriptToken = `upload-sample-owner-script-${partCount}`;
+    for (const token of [initialToken, scriptToken])
+      fake.register(token, {
+        uid: 'upload-sample-owner',
+        signInProvider: 'phone',
+        emailVerified: false,
+        authTime: clock.now(),
+        issuedAt: clock.now(),
+        expiresAt: new Date('2026-12-22T02:00:00.000Z'),
+      });
     const fetchImpl = (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input : input.url);
       if (url.hostname === '127.0.0.1' && url.port === '3000') url.port = String(port);
       return fetch(url, init);
     };
-    const request = (path: string, init: RequestInit = {}) => fetchImpl(`http://127.0.0.1:${port}${path}`, init);
+    const request = (path: string, init: RequestInit = {}) =>
+      fetchImpl(`http://127.0.0.1:${port}${path}`, init);
     const signIn = await request('/v1/admin/auth/sessions', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ idToken: 'upload-sample-owner' }),
+      body: JSON.stringify({ idToken: initialToken }),
     });
     const cookie = signIn.headers.get('set-cookie')?.split(';', 1)[0] ?? '';
     const csrf = ((await signIn.json()) as { csrfToken: string }).csrfToken;
@@ -98,8 +109,9 @@ describe('FR-101 dev:upload-sample', () => {
       }),
     });
     const mediaId = ((await media.json()) as { id: string }).id;
-    const filePath = join(tmpdir(), `fr101-upload-${partCount}-${Date.now()}.mp4`);
+    const filePath = join(tmpdir(), `fr101-upload-${partCount}.mp4`);
     const size = partCount === 1 ? MP4_HEADER.length : PART_SIZE * 2 + MP4_HEADER.length;
+    await writeFile(filePath, Buffer.alloc(0));
     await truncate(filePath, size);
     const handle = await open(filePath, 'r+');
     try {
@@ -115,7 +127,7 @@ describe('FR-101 dev:upload-sample', () => {
           email: 'owner@example.test',
           password: 'test-password',
           fetchImpl,
-          getStaffIdToken: async () => 'upload-sample-owner',
+          getStaffIdToken: () => Promise.resolve(scriptToken),
         },
       );
       expect(result.processingStatus).toBe('processing');
