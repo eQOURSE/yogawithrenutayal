@@ -584,6 +584,7 @@ describe('Task 25 free-video catalogue', () => {
     ).toEqual(
       [
         staffPath,
+        `${staffPath}/categories`,
         lookupPath,
         `${staffPath}/{id}`,
         `${staffPath}/{id}/publish`,
