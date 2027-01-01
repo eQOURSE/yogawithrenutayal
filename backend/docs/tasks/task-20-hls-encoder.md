@@ -55,13 +55,13 @@ deletePrefix(prefix: string): Promise<number>;
 
 Split into small, testable pieces:
 
-| File             | Responsibility                                                                                     |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
+| File             | Responsibility                                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- |
 | `probe.ts`       | Run `ffprobe` and return width, height (with rotation applied), whether there's audio, and duration in seconds. |
-| `renditions.ts`  | **Pure:** pick the renditions for a source size.                                                   |
-| `ffmpeg-args.ts` | **Pure:** build the `ffmpeg` argument array for a plan.                                            |
-| `run-process.ts` | Run a process with a timeout, kill it on timeout, and capture at most 64 KB of stderr.             |
-| `encoder.ts`     | `encodeMedia(input, deps)`: the whole flow.                                                        |
+| `renditions.ts`  | **Pure:** pick the renditions for a source size.                                                                |
+| `ffmpeg-args.ts` | **Pure:** build the `ffmpeg` argument array for a plan.                                                         |
+| `run-process.ts` | Run a process with a timeout, kill it on timeout, and capture at most 64 KB of stderr.                          |
+| `encoder.ts`     | `encodeMedia(input, deps)`: the whole flow.                                                                     |
 
 ### Rendition rules (FR-102)
 
@@ -104,13 +104,15 @@ Split into small, testable pieces:
    - each variant playlist exists and has at least one segment;
    - `ffprobe` on each variant reports the planned height;
    - the total duration is within 1 second of the source.
-   
+
    Otherwise fail with `ENCODE_OUTPUT_INVALID`.
+
 6. Upload every output file with `putObject` under `hls/<mediaId>/<encodeId>/`:
    - `.m3u8` as `application/vnd.apple.mpegurl`;
    - `.ts` as `video/mp2t`.
-   
+
    `encodeId` is at least 128 random bits, hex. File names must pass the storage key pattern.
+
 7. **On any failure after step 6 starts,** delete the partial outputs with
    `deletePrefix('hls/<mediaId>/<encodeId>/')`.
 8. **Always** remove the work folder, on success and on failure.
@@ -185,9 +187,10 @@ Add a 90% threshold in `jest.cov.config.js` for `src/workers/encoder/`. Make sur
      `durationSeconds` is about 4, and every object exists under the prefix with the right content
      type;
    - assert the work folder is removed.
-   
+
    On CI this must run (FFmpeg is installed). Locally, if FFmpeg is missing, fail with a clear
    message rather than skipping silently.
+
 5. **Failure clean-up:** a corrupt source (random bytes named `.mp4`) gives
    `ENCODE_SOURCE_INVALID` with no outputs. An upload failure halfway leaves no objects under the
    prefix. The work folder is removed in every case.
