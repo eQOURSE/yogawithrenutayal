@@ -5,10 +5,13 @@ void main() {
   test('FR-001 generates a valid device id once and reuses it', () async {
     final store = InMemorySecureStore();
     var calls = 0;
-    final ids = DeviceIdProvider(store, randomBytes: () {
-      calls++;
-      return List<int>.filled(32, 7);
-    });
+    final ids = DeviceIdProvider(
+      store,
+      randomBytes: () {
+        calls++;
+        return List<int>.filled(32, 7);
+      },
+    );
 
     final first = await ids.getOrCreate();
     final second = await ids.getOrCreate();
@@ -23,6 +26,6 @@ void main() {
     expect(await store.readSessionToken(), 'token');
     await store.clearSessionToken();
     expect(await store.readSessionToken(), isNull);
-    expect(store.values.keys, containsAll(<String>{SecureStore.sessionTokenKey}));
+    expect(store.values.keys, isNot(contains(SecureStore.sessionTokenKey)));
   });
 }
