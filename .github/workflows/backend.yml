@@ -97,6 +97,8 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npm run test:cov
       - run: npm audit --audit-level=high
       - name: Check OpenAPI drift
@@ -124,10 +126,16 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t yoga-backend:ci backend
+      - run: docker build --target encoder -t yoga-backend:encoder-ci backend
       - name: Check non-root runtime
         run: |
           uid="$(docker run --rm --entrypoint id yoga-backend:ci -u)"
           test "$uid" -gt 0
+      - name: Check encoder image
+        run: |
+          uid="$(docker run --rm --entrypoint id yoga-backend:encoder-ci -u)"
+          test "$uid" -gt 0
+          docker run --rm --entrypoint ffmpeg yoga-backend:encoder-ci -version
       - name: Smoke-test API liveness
         shell: bash
         run: |
