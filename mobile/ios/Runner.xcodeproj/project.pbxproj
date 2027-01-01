@@ -395,7 +395,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.yogaWithRenuTayal;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yogawithrenutayal.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -576,7 +576,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.yogaWithRenuTayal;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yogawithrenutayal.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -598,7 +598,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.yogaWithRenuTayal;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yogawithrenutayal.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -612,12 +612,12 @@
 		A00000000000000000000014 /* StagingRelease */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000004 /* StagingRelease.xcconfig */; buildSettings = {FLAVOR = staging;}; name = StagingRelease; };
 		A00000000000000000000015 /* ProdDebug */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000005 /* ProdDebug.xcconfig */; buildSettings = {FLAVOR = prod;}; name = ProdDebug; };
 		A00000000000000000000016 /* ProdRelease */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000006 /* ProdRelease.xcconfig */; buildSettings = {FLAVOR = prod;}; name = ProdRelease; };
-		A00000000000000000000021 /* DevDebug */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000001 /* DevDebug.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.example.yogaWithRenuTayal.dev; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = DevDebug; };
-		A00000000000000000000022 /* DevRelease */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000002 /* DevRelease.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.example.yogaWithRenuTayal.dev; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = DevRelease; };
-		A00000000000000000000023 /* StagingDebug */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000003 /* StagingDebug.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.example.yogaWithRenuTayal.staging; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = StagingDebug; };
-		A00000000000000000000024 /* StagingRelease */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000004 /* StagingRelease.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.example.yogaWithRenuTayal.staging; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = StagingRelease; };
-		A00000000000000000000025 /* ProdDebug */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000005 /* ProdDebug.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.example.yogaWithRenuTayal; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = ProdDebug; };
-		A00000000000000000000026 /* ProdRelease */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000006 /* ProdRelease.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.example.yogaWithRenuTayal; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = ProdRelease; };
+		A00000000000000000000021 /* DevDebug */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000001 /* DevDebug.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.yogawithrenutayal.app.dev; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = DevDebug; };
+		A00000000000000000000022 /* DevRelease */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000002 /* DevRelease.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.yogawithrenutayal.app.dev; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = DevRelease; };
+		A00000000000000000000023 /* StagingDebug */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000003 /* StagingDebug.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.yogawithrenutayal.app.staging; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = StagingDebug; };
+		A00000000000000000000024 /* StagingRelease */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000004 /* StagingRelease.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.yogawithrenutayal.app.staging; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = StagingRelease; };
+		A00000000000000000000025 /* ProdDebug */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000005 /* ProdDebug.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.yogawithrenutayal.app; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = ProdDebug; };
+		A00000000000000000000026 /* ProdRelease */ = {isa = XCBuildConfiguration; baseConfigurationReference = A00000000000000000000006 /* ProdRelease.xcconfig */; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; INFOPLIST_FILE = Runner/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.yogawithrenutayal.app; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0;}; name = ProdRelease; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */

@@ -12,12 +12,13 @@ enum ApiFailureType {
 
 enum KnownApiCode {
   studentSessionInvalid,
-  studentSessionReplaced,
-  studentSuspended,
-  studentBlocked,
+  studentAccessDenied,
   studentPendingDeletion,
-  notReady,
-  validation,
+  studentNotRegistered,
+  studentAlreadyRegistered,
+  validationFailed,
+  rateLimited,
+  invalidState,
   unknown,
 }
 

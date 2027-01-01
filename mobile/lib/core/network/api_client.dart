@@ -6,7 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:yoga_with_renu_tayal/core/config/app_config.dart';
 import 'package:yoga_with_renu_tayal/core/network/api_failure.dart';
 
-enum SessionEndedReason { sessionReplaced, suspended, blocked, pendingDeletion }
+enum SessionEndedReason { sessionInvalid, accessDenied, pendingDeletion }
 
 typedef SessionTokenProvider = Future<String?> Function();
 typedef IdTokenProvider = Future<String?> Function();
@@ -167,9 +167,16 @@ final class ApiClient {
       return const ApiFailure(type: ApiFailureType.network);
     }
     final rawPayload = error.response?.data;
-    final payload = rawPayload is String
-        ? (jsonDecode(rawPayload) as Object?)
-        : rawPayload;
+    Object? payload;
+    if (rawPayload is String) {
+      try {
+        payload = jsonDecode(rawPayload);
+      } on FormatException {
+        payload = null;
+      }
+    } else {
+      payload = rawPayload;
+    }
     final rawCode = payload is Map
         ? (payload['error'] is Map ? payload['error']['code'] : payload['code'])
         : null;
@@ -180,7 +187,7 @@ final class ApiClient {
       403 => ApiFailureType.forbidden,
       404 => ApiFailureType.notFound,
       409 => ApiFailureType.conflict,
-      422 => ApiFailureType.validation,
+      400 || 422 => ApiFailureType.validation,
       429 => ApiFailureType.rateLimited,
       >= 500 => ApiFailureType.server,
       _ => ApiFailureType.unknown,
@@ -198,25 +205,24 @@ final class ApiClient {
 
   KnownApiCode _knownCode(String? code) => switch (code) {
     'STUDENT_SESSION_INVALID' => KnownApiCode.studentSessionInvalid,
-    'STUDENT_SESSION_REPLACED' => KnownApiCode.studentSessionReplaced,
-    'STUDENT_SUSPENDED' => KnownApiCode.studentSuspended,
-    'STUDENT_BLOCKED' => KnownApiCode.studentBlocked,
+    'STUDENT_ACCESS_DENIED' => KnownApiCode.studentAccessDenied,
     'STUDENT_PENDING_DELETION' => KnownApiCode.studentPendingDeletion,
-    'NOT_READY' => KnownApiCode.notReady,
-    'VALIDATION_ERROR' => KnownApiCode.validation,
+    'STUDENT_NOT_REGISTERED' => KnownApiCode.studentNotRegistered,
+    'STUDENT_ALREADY_REGISTERED' => KnownApiCode.studentAlreadyRegistered,
+    'VALIDATION_FAILED' => KnownApiCode.validationFailed,
+    'RATE_LIMITED' => KnownApiCode.rateLimited,
+    'INVALID_STATE' => KnownApiCode.invalidState,
     _ => KnownApiCode.unknown,
   };
 
-  SessionEndedReason? _sessionEndedReason(
-    ApiFailure failure,
-  ) => switch (failure.knownCode) {
-    KnownApiCode.studentSessionReplaced => SessionEndedReason.sessionReplaced,
-    KnownApiCode.studentSessionInvalid => SessionEndedReason.sessionReplaced,
-    KnownApiCode.studentSuspended => SessionEndedReason.suspended,
-    KnownApiCode.studentBlocked => SessionEndedReason.blocked,
-    KnownApiCode.studentPendingDeletion => SessionEndedReason.pendingDeletion,
-    _ => null,
-  };
+  SessionEndedReason? _sessionEndedReason(ApiFailure failure) =>
+      switch (failure.knownCode) {
+        KnownApiCode.studentSessionInvalid => SessionEndedReason.sessionInvalid,
+        KnownApiCode.studentAccessDenied => SessionEndedReason.accessDenied,
+        KnownApiCode.studentPendingDeletion =>
+          SessionEndedReason.pendingDeletion,
+        _ => null,
+      };
 
   static BaseOptions _options(String baseUrl) => BaseOptions(
     baseUrl: '${baseUrl.replaceFirst(RegExp(r'/$'), '')}/v1',

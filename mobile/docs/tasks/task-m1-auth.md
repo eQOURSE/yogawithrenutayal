@@ -24,12 +24,12 @@ consent for minors).
 3. **Sign in:** `POST /v1/auth/student/sessions` with the ID token and the device id from secure
    storage.
    - **201:** save the session token in secure storage, load `GET /v1/me`, go to Home.
-   - **404 (no account):** go to registration, keeping the verified Firebase user. Check the exact
-     code in OpenAPI.
-   - **403 pending deletion:** go to the recovery entry screen (M2 builds the flow; here just
-     route to it with `purgeAfter`).
-   - **403 suspended or blocked:** show the message and stay signed out.
-   - **429:** show the wait time from `Retry-After`.
+   - **404 `STUDENT_NOT_REGISTERED`:** go to registration, keeping the verified Firebase user.
+   - **403 `STUDENT_PENDING_DELETION`:** go to the recovery entry screen (M2 builds the flow;
+     here just route to it with `purgeAfter`).
+   - **403 `STUDENT_ACCESS_DENIED` (suspended or blocked):** show one plain "Access restricted"
+     message and stay signed out. The backend intentionally does not distinguish those states.
+   - **429 `RATE_LIMITED`:** show the wait time from `Retry-After`.
 4. **Registration:**
    - load `registration-requirements` (current policy versions, allowed genders, minimum age);
    - form: full name, email, date of birth (date picker, IST), and gender (female, male or other,
@@ -50,6 +50,14 @@ consent for minors).
 7. **Logout:** `DELETE /v1/auth/student/sessions/current`, then clear the token and sign out of
    Firebase. A network failure still clears local state.
 
+### Backend error codes used by M1
+
+The mobile client uses only these backend codes: `STUDENT_SESSION_INVALID`,
+`STUDENT_ACCESS_DENIED`, `STUDENT_PENDING_DELETION`, `STUDENT_NOT_REGISTERED`,
+`STUDENT_ALREADY_REGISTERED`, `VALIDATION_FAILED`, `RATE_LIMITED`, and `INVALID_STATE`.
+Suspended and blocked accounts both use `STUDENT_ACCESS_DENIED` and show one plain
+"Access restricted" message.
+
 ## Rules
 
 - Remove `kMockOtp` and every mock path in `auth_controller.dart`.
@@ -66,8 +74,9 @@ consent for minors).
 1. **FR-001:** phone validation; send OTP; wrong and expired OTP messages; resend countdown with a
    fake clock.
 2. **FR-001/FR-003:** sign-in success saves the token, loads `/me` and routes Home; no account
-   routes to registration; suspended and blocked show messages; pending deletion routes to
-   recovery; 429 shows the wait time.
+   routes to registration; `STUDENT_ACCESS_DENIED` shows one access-restricted message for
+   suspended or blocked accounts; pending deletion routes to recovery; `RATE_LIMITED` shows the
+   wait time.
 3. **FR-002/FR-006/FR-131:** registration renders genders and policies from the response; adult
    without consent submits; a minor (by the IST clock, tested at a birthday boundary) must accept
    parental consent; field errors map to fields; a stale policy version reloads; a fresh ID token
@@ -92,7 +101,7 @@ then sign in on a second emulator and see the first one signed out.
    Phone → Phone numbers for testing).
 3. Run the dev flavor on the Android emulator, register with that number, and see Home.
 4. Check the admin panel's Students screen shows the new student.
-5. Suspend them from the admin panel. The app's next request shows the suspended message.
+5. Suspend them from the admin panel. The app's next request shows the access-restricted message.
 
 ## Commits
 
