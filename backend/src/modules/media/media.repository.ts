@@ -51,6 +51,10 @@ export class MediaRepository {
     return this.taxonomy(kind).find().sort({ order: 1, nameKey: 1 }).toArray();
   }
 
+  listActiveTaxonomy(kind: Taxonomy) {
+    return this.taxonomy(kind).find({ status: 'active' }).sort({ order: 1, name: 1 }).toArray();
+  }
+
   findTaxonomy(kind: Taxonomy, _id: ObjectId, session: ClientSession) {
     return this.taxonomy(kind).findOne({ _id }, { session });
   }

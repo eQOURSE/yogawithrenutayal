@@ -120,6 +120,10 @@ export class FreeVideoService {
     return (await this.repository.studentCategories()).map(categoryItem);
   }
 
+  async adminCategories() {
+    return (await this.media.listActiveTaxonomy('video_category')).map(categoryItem);
+  }
+
   async create(input: CreateFreeVideoDto, actor: FreeVideoActor) {
     const { youtubeUrl, categoryId, ...fields } = input;
     const youtubeVideoId = parseYouTubeVideoId(youtubeUrl);

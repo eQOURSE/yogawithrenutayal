@@ -17,6 +17,8 @@ import { ZodResponse } from 'nestjs-zod';
 import { AppError } from '../../core/errors/app-error';
 import { ApiErrorResponses } from '../../core/errors/error-response';
 import { RequirePermission, StudentAuth } from '../access/access.decorators';
+import { MediaService } from '../media/media.service';
+import { MediaOptionsDto, MediaOptionsQueryDto } from '../media/media.schemas';
 import type { StaffPrincipal } from '../staff/staff.types';
 import type { StudentPrincipal } from '../students/student.types';
 import {
@@ -65,7 +67,18 @@ function StaffErrors(...errors: Parameters<typeof ApiErrorResponses>) {
 @Controller('admin/premieres')
 @RequirePermission('premieres.schedule')
 export class AdminPremiereController {
-  constructor(private readonly service: PremiereService) {}
+  constructor(
+    private readonly service: PremiereService,
+    private readonly media: MediaService,
+  ) {}
+
+  @Get('media-options')
+  @ApiSecurity('staff-session')
+  @ZodResponse({ status: HttpStatus.OK, type: MediaOptionsDto })
+  @StaffErrors(validation)
+  mediaOptions(@Query() query: MediaOptionsQueryDto) {
+    return this.media.mediaOptions(query);
+  }
 
   @Get()
   @ApiSecurity('staff-session')

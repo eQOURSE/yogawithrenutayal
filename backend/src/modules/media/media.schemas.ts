@@ -65,6 +65,14 @@ const mediaQuery = z.strictObject({
 export class MediaQueryDto extends createZodDto(mediaQuery) {}
 export type MediaQuery = z.output<typeof mediaQuery>;
 
+const mediaOptionsQuery = z.strictObject({
+  q: text(2, 100).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  cursor: z.string().min(1).max(160).optional(),
+});
+export class MediaOptionsQueryDto extends createZodDto(mediaOptionsQuery) {}
+export type MediaOptionsQuery = z.output<typeof mediaOptionsQuery>;
+
 const reference = z.object({ id: z.string(), name: z.string() });
 const mediaItem = z.object({
   id: z.string(),
@@ -84,6 +92,17 @@ export class MediaListDto extends createZodDto(
     items: z.array(mediaItem),
     nextCursor: z.string().optional(),
   }),
+) {}
+const mediaOption = z.object({
+  id: z.string(),
+  title: z.string(),
+  category: reference,
+  difficulty: reference,
+  instructorName: z.string(),
+  durationSeconds: z.number().nonnegative().optional(),
+});
+export class MediaOptionsDto extends createZodDto(
+  z.object({ items: z.array(mediaOption), nextCursor: z.string().optional() }),
 ) {}
 export class MediaDetailDto extends createZodDto(
   mediaItem.extend({

@@ -104,6 +104,15 @@ export class AdminFreeVideoController {
     return this.videos.adminList(query);
   }
 
+  @Get('categories')
+  @ApiSecurity('staff-session')
+  @ZodResponse({ status: HttpStatus.OK, type: FreeVideoCategoriesDto })
+  @StaffErrors(validation)
+  categories(@Query() query: Record<string, unknown>) {
+    noQuery(query);
+    return this.videos.adminCategories();
+  }
+
   @Get(':id')
   @ApiSecurity('staff-session')
   @ZodResponse({ status: HttpStatus.OK, type: AdminFreeVideoDto })

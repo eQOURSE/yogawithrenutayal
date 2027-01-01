@@ -166,16 +166,16 @@ describe('Task 25a picker endpoints', () => {
   });
 
   it('FR-096 and FR-098 returns only ready, non-deleted media with references and cursor paging', async () => {
+    type MediaOptionsBody = { items: Array<{ title: string }>; nextCursor?: string };
+    const before = await db.collection('audit_events').countDocuments();
     const first = await server()
       .get('/v1/admin/premieres/media-options')
       .set('Cookie', scheduleCookie)
       .query({ limit: 2 })
       .expect(200);
-    expect(first.body.items.map((item: { title: string }) => item.title)).toEqual([
-      'Gamma Flow',
-      'Beta Flow',
-    ]);
-    expect(first.body.items[0]).toEqual(
+    const firstBody = first.body as MediaOptionsBody;
+    expect(firstBody.items.map((item) => item.title)).toEqual(['Gamma Flow', 'Beta Flow']);
+    expect(firstBody.items[0]).toEqual(
       expect.objectContaining({
         category: { id: categoryId.toHexString(), name: 'Hatha' },
         difficulty: { id: difficultyId.toHexString(), name: 'Beginner' },
@@ -187,18 +187,20 @@ describe('Task 25a picker endpoints', () => {
     const second = await server()
       .get('/v1/admin/premieres/media-options')
       .set('Cookie', scheduleCookie)
-      .query({ limit: 2, cursor: first.body.nextCursor })
+      .query({ limit: 2, cursor: firstBody.nextCursor })
       .expect(200);
-    expect(second.body.items.map((item: { title: string }) => item.title)).toEqual(['Alpha Flow']);
-    expect(second.body.nextCursor).toBeUndefined();
+    const secondBody = second.body as MediaOptionsBody;
+    expect(secondBody.items.map((item) => item.title)).toEqual(['Alpha Flow']);
+    expect(secondBody.nextCursor).toBeUndefined();
     await server()
       .get('/v1/admin/premieres/media-options')
       .set('Cookie', scheduleCookie)
       .query({ q: 'beta' })
       .expect(200)
       .then((response) =>
-        expect(response.body.items.map((item: { title: string }) => item.title)).toEqual(['Beta Flow']),
+        expect((response.body as MediaOptionsBody).items.map((item) => item.title)).toEqual(['Beta Flow']),
       );
+    expect(await db.collection('audit_events').countDocuments()).toBe(before);
   });
 
   it('FR-028 returns only active categories ordered by order then name', async () => {

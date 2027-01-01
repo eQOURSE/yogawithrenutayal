@@ -21,6 +21,6 @@ import { StorageModule } from '../../platform/storage/storage.module';
     MediaUploadExpiryJob,
     MediaUploadJobsModule,
   ],
-  exports: [MediaRepository],
+  exports: [MediaRepository, MediaService],
 })
 export class MediaModule {}
