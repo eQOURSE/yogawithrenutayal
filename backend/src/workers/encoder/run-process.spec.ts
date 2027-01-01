@@ -1,11 +1,11 @@
 import process from 'node:process';
-import { EncoderError, runProcess } from './run-process';
+import { runProcess } from './run-process';
 
 describe('FR-102 encoder process runner', () => {
   it('FR-102 kills a process at the timeout and returns ENCODE_TIMEOUT', async () => {
     await expect(
       runProcess(process.execPath, ['-e', 'setTimeout(() => {}, 10000)'], { timeoutMs: 20 }),
-    ).rejects.toMatchObject<EncoderError>({
+    ).rejects.toMatchObject({
       code: 'ENCODE_TIMEOUT',
     });
   });

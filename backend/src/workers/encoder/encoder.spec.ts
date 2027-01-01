@@ -40,7 +40,7 @@ describe('FR-102 and FR-107 HLS encoder integration', () => {
     await store.putObject(sourceKey, sourceStream, 'video/mp4');
     const heartbeat = jest.fn();
     const result = await encodeMedia(
-      { mediaId: 'a'.repeat(24), sourceKey, encodeId: `${width}${height}${audio ? '1' : '0'}`.repeat(4) },
+      { mediaId: 'a'.repeat(24), sourceKey, encodeId: `${width}${height}${audio ? '1' : '0'}`.repeat(5) },
       { storage: store, heartbeat, runProcess },
     );
     expect(result.renditions.map((rendition) => rendition.name)).toEqual(names);
@@ -51,9 +51,9 @@ describe('FR-102 and FR-107 HLS encoder integration', () => {
 
   it('FR-102 rejects corrupt MP4 input without outputs and removes its work folder', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'yoga-encoder-invalid-'));
-    const source = join(directory, 'invalid.mp4');
-    await writeFile(source, Buffer.from('not an mp4'));
+    await writeFile(join(directory, 'invalid.mp4'), Buffer.from('not an mp4'));
     const store = await storage();
+    let workDir: string | undefined;
     await store.putObject(
       'sources/encoder/invalid.mp4',
       Readable.from([Buffer.from('not an mp4')]),
@@ -61,12 +61,13 @@ describe('FR-102 and FR-107 HLS encoder integration', () => {
     );
     const result = encodeMedia(
       { mediaId: 'b'.repeat(24), sourceKey: 'sources/encoder/invalid.mp4', encodeId: 'c'.repeat(32) },
-      { storage: store, heartbeat: jest.fn(), runProcess },
+      { storage: store, heartbeat: jest.fn(), runProcess, onWorkDir: (path) => (workDir = path) },
     );
     await expect(result).rejects.toMatchObject({ code: 'ENCODE_SOURCE_INVALID' });
     await expect(
       store.listKeys('hls/bbbbbbbbbbbbbbbbbbbbbbbb/cccccccccccccccccccccccccccccccc/'),
     ).resolves.toEqual([]);
+    await expect(stat(workDir as string)).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
   it('FR-102 removes partial outputs after an upload failure', async () => {
@@ -77,6 +78,7 @@ describe('FR-102 and FR-107 HLS encoder integration', () => {
     await store.putObject(sourceKey, Readable.from([await readFile(file)]), 'video/mp4');
     const original = store.putObject.bind(store);
     let count = 0;
+    let workDir: string | undefined;
     store.putObject = async (...args) => {
       count += 1;
       if (count > 1) throw new Error('simulated upload failure');
@@ -85,11 +87,12 @@ describe('FR-102 and FR-107 HLS encoder integration', () => {
     await expect(
       encodeMedia(
         { mediaId: 'd'.repeat(24), sourceKey, encodeId: 'e'.repeat(32) },
-        { storage: store, heartbeat: jest.fn(), runProcess },
+        { storage: store, heartbeat: jest.fn(), runProcess, onWorkDir: (path) => (workDir = path) },
       ),
     ).rejects.toMatchObject({ code: 'ENCODE_FAILED' });
     expect(await store.listKeys('hls/dddddddddddddddddddddddd/dddddddddddddddddddddddddddddddddd/')).toEqual(
       [],
     );
+    await expect(stat(workDir as string)).rejects.toMatchObject({ code: 'ENOENT' });
   });
 });

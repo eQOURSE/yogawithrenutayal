@@ -1,11 +1,11 @@
-import { join } from 'node:path';
 import { buildFfmpegArgs } from './ffmpeg-args';
 import { planRenditions } from './renditions';
+import { join } from 'node:path';
 
 describe('FR-102 and FR-107 FFmpeg arguments', () => {
   it('FR-102 builds the exact audio HLS argv for a 720p source', () => {
-    const inputPath = join('tmp', 'source.mp4');
-    const outputDir = join('tmp', 'hls-output');
+    const inputPath = 'tmp/source.mp4';
+    const outputDir = 'tmp/hls-output';
     const args = buildFfmpegArgs({
       inputPath,
       outputDir,
@@ -76,18 +76,18 @@ describe('FR-102 and FR-107 FFmpeg arguments', () => {
       '-master_pl_name',
       'master.m3u8',
       '-hls_segment_filename',
-      join(outputDir, 'segment_%v_%05d.ts'),
+      join('tmp/hls-output', 'segment_%v_%05d.ts'),
       '-var_stream_map',
       'v:0,a:0 v:1,a:1 v:2,a:2',
-      join(outputDir, 'index_%v.m3u8'),
+      join('tmp/hls-output', 'index_%v.m3u8'),
     ]);
   });
 
   it('FR-102 builds no audio mapping and keeps an input path as one argv item', () => {
-    const inputPath = join('tmp', 'source $;&.mp4');
+    const inputPath = 'tmp/source $;&.mp4';
     const args = buildFfmpegArgs({
       inputPath,
-      outputDir: join('tmp', 'hls-output'),
+      outputDir: 'tmp/hls-output',
       renditions: planRenditions(1280, 720),
       hasAudio: false,
     });

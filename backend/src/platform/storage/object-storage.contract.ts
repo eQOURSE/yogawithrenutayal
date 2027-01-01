@@ -99,7 +99,7 @@ export function describeObjectStorageContract(
       const storage = create(root);
       const chunk = Buffer.alloc(128 * 1024, 0x61);
       const expectedSize = chunk.length * 17 + 31;
-      async function* source() {
+      function* source() {
         for (let index = 0; index < 17; index += 1) yield chunk;
         yield Buffer.alloc(31, 0x62);
       }
