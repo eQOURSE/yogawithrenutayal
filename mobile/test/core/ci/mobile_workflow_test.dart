@@ -10,5 +10,6 @@ void main() {
     expect(workflow, contains('java-version: \'17\''));
     expect(workflow, contains('flutter-version: \'3.50.1\''));
     expect(workflow, contains('subosito/flutter-action@'));
+    expect(workflow, contains('dart run tool/check_manifests.dart'));
   });
 }
