@@ -1,8 +1,16 @@
-import { buildFfmpegArgs } from './ffmpeg-args';
+import { buildFfmpegArgs, outputPath } from './ffmpeg-args';
 import { planRenditions } from './renditions';
 import { join } from 'node:path';
 
 describe('FR-102 and FR-107 FFmpeg arguments', () => {
+  it.each([
+    ['FR-102 Windows drive path', 'C:\\work\\hls', 'segment_0.ts', 'C:/work/hls/segment_0.ts'],
+    ['FR-102 Windows path escapes hash', 'C:\\work\\#hls', 'index_0.m3u8', 'C:/work/\\#hls/index_0.m3u8'],
+    ['FR-102 POSIX path', '/tmp/hls', 'index_0.m3u8', '/tmp/hls/index_0.m3u8'],
+  ])('%s stays an argv path without shell expansion', (_name, directory, fileName, expected) => {
+    expect(outputPath(directory, fileName)).toBe(expected);
+  });
+
   it('FR-102 builds the exact audio HLS argv for a 720p source', () => {
     const inputPath = 'tmp/source.mp4';
     const outputDir = 'tmp/hls-output';

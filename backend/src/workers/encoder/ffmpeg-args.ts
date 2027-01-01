@@ -1,8 +1,8 @@
 import type { Rendition } from './renditions';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 
-function outputPath(directory: string, fileName: string): string {
-  const path = join(directory, fileName);
+export function outputPath(directory: string, fileName: string): string {
+  const path = directory.startsWith('/') ? posix.join(directory, fileName) : join(directory, fileName);
   return /^[A-Za-z]:[\\/]/.test(path) ? path.replace(/\\/g, '/').replace(/#/g, '\\#') : path;
 }
 
