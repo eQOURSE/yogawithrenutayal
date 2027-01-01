@@ -5,6 +5,7 @@ import { Readable } from 'node:stream';
 import { LocalDiskStorage } from '../../platform/storage/local-disk-storage';
 import { encodeMedia } from './encoder';
 import { runProcess } from './run-process';
+import type { ProcessResult, RunProcessOptions } from './run-process';
 
 const rootPromise = mkdtemp(join(tmpdir(), 'yoga-encoder-storage-'));
 const secret = 'test-only-storage-signing-secret-0123456789';
@@ -94,5 +95,88 @@ describe('FR-102 and FR-107 HLS encoder integration', () => {
       [],
     );
     await expect(stat(workDir as string)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('FR-102 rejects invalid identifiers and unavailable sources with typed errors', async () => {
+    const store = await storage();
+    await expect(
+      encodeMedia(
+        { mediaId: 'bad', sourceKey: 'missing', encodeId: 'short' },
+        { storage: store, heartbeat: jest.fn() },
+      ),
+    ).rejects.toMatchObject({ code: 'ENCODE_FAILED' });
+    const missing = {
+      downloadToFile: jest.fn().mockRejectedValue(new Error('missing')),
+    } as unknown as LocalDiskStorage;
+    await expect(
+      encodeMedia(
+        { mediaId: 'f'.repeat(24), sourceKey: 'missing', encodeId: 'f'.repeat(32) },
+        { storage: missing, heartbeat: jest.fn() },
+      ),
+    ).rejects.toMatchObject({ code: 'ENCODE_SOURCE_INVALID' });
+  });
+
+  it.each([
+    ['missing master', 'missing-master'],
+    ['invalid variants', 'invalid-variants'],
+    ['missing playlist', 'missing-playlist'],
+    ['empty playlist', 'empty-playlist'],
+    ['missing segment', 'missing-segment'],
+    ['probe failure', 'probe-failure'],
+    ['wrong height', 'wrong-height'],
+    ['wrong duration', 'wrong-duration'],
+    ['ffmpeg failure', 'ffmpeg-failure'],
+  ])('FR-102 rejects %s output before upload', async (_name, scenario) => {
+    const sourceKey = `sources/encoder/${scenario}.mp4`;
+    const fakeStore = {
+      downloadToFile: async (_key: string, target: string) => writeFile(target, Buffer.from('source')),
+      putObject: jest.fn(),
+      deletePrefix: jest.fn(),
+    } as unknown as LocalDiskStorage;
+    let probeCount = 0;
+    const execute = async (
+      command: string,
+      _args: string[],
+      options: RunProcessOptions = {},
+    ): Promise<ProcessResult> => {
+      if (command === 'ffprobe') {
+        probeCount += 1;
+        if (scenario === 'probe-failure' && probeCount > 1) throw new Error('probe failed');
+        const isVariant = probeCount > 1;
+        return {
+          stdout: JSON.stringify({
+            streams: [
+              {
+                codec_type: 'video',
+                width: 320,
+                height: scenario === 'wrong-height' && isVariant ? 200 : 320,
+              },
+            ],
+            format: { duration: scenario === 'wrong-duration' && isVariant ? '9' : '4' },
+          }),
+          stderr: '',
+          code: 0,
+        };
+      }
+      if (scenario === 'ffmpeg-failure') throw new Error('ffmpeg failed');
+      const outputDir = options.cwd as string;
+      if (scenario === 'missing-master') return { stdout: '', stderr: '', code: 0 };
+      const master = scenario === 'invalid-variants' ? '#EXTM3U\nindex_1.m3u8\n' : '#EXTM3U\nindex_0.m3u8\n';
+      await writeFile(join(outputDir, 'master.m3u8'), master);
+      if (scenario === 'missing-playlist') return { stdout: '', stderr: '', code: 0 };
+      const playlist = scenario === 'empty-playlist' ? '#EXTM3U\n' : '#EXTM3U\nsegment_0_00000.ts\n';
+      await writeFile(join(outputDir, 'index_0.m3u8'), playlist);
+      if (scenario !== 'missing-segment')
+        await writeFile(join(outputDir, 'segment_0_00000.ts'), Buffer.from('segment'));
+      return { stdout: '', stderr: '', code: 0 };
+    };
+    await expect(
+      encodeMedia(
+        { mediaId: '1'.repeat(24), sourceKey, encodeId: '2'.repeat(32) },
+        { storage: fakeStore, heartbeat: jest.fn(), runProcess: execute },
+      ),
+    ).rejects.toMatchObject({
+      code: scenario === 'ffmpeg-failure' ? 'ENCODE_FAILED' : 'ENCODE_OUTPUT_INVALID',
+    });
   });
 });

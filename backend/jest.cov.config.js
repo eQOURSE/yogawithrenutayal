@@ -15,6 +15,7 @@ module.exports = {
     'src/**/*.ts',
     '!src/main.*.ts',
     '!src/cli/**',
+    '!src/workers/encoder/main.ts',
     '!src/**/*.spec.ts',
     '!src/**/index.ts',
   ],
