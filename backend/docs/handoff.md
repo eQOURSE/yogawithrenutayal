@@ -128,6 +128,15 @@ Supported links use HTTPS on `youtube.com`, `www.youtube.com`, `m.youtube.com`, 
 
 Task 25 verification passed 344 unit tests and 151 API tests. The combined run passed all 495 tests across 83 suites. The new module and adapter each enforce a 90% threshold on all four coverage metrics.
 
+### Picker endpoints (Task 25a)
+
+Task 25a adds the read-only staff picker endpoints for FR-096, FR-098 and FR-028:
+`GET /v1/admin/premieres/media-options` requires `premieres.schedule` and returns only ready,
+non-deleted media with cursor pagination, text search and category/difficulty references;
+`GET /v1/admin/free-videos/categories` requires `free-videos.manage` and returns active categories
+ordered by `order` and name. Both use strict Zod query/response schemas, do not write audit or
+business data, and preserve the existing broader `media.manage` routes.
+
 | Scope           | Statements | Branches | Functions |   Lines |
 | --------------- | ---------: | -------: | --------: | ------: |
 | Global          |     96.61% |   90.10% |    96.90% |  97.91% |
