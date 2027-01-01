@@ -61,6 +61,19 @@ The functional suites pass, but the final coverage gate is not yet green: the ne
 needs additional branch coverage to reach the mandated 90% thresholds. This branch must not be
 promoted until that gate passes.
 
+### HLS encoding (Tasks 20 and 21)
+
+Task 20 adds the server-side FFmpeg encoder for FR-102 and FR-107. It downloads the source through
+`ObjectStorage`, probes it, plans only non-upscaled 360p/480p/720p/1080p renditions, writes six-second
+HLS VOD output, validates every playlist and variant before upload, and removes partial objects on
+failure. The encoder uses `spawn` with an argument array, `-protocol_whitelist file`, a six-hour
+timeout, a 64 KB stderr cap, and a heartbeat every 30 seconds. It never writes database state;
+Task 21 owns job status transitions and retries.
+
+The bitrate/profile constants are deliberately centralized in `src/workers/encoder/renditions.ts`
+and are adjustable after the Phase 0 device test. The timeout is likewise adjustable. The
+`encoder` Docker target installs Debian's FFmpeg package and runs as the non-root `node` user.
+
 ### Premieres (Task 22)
 
 The premiere module implements FR-013, FR-015, FR-022, FR-023, FR-096–098, FR-105, FR-106, and FR-115. Reversible migration `0011-premieres` registers the calendar, revision, fallback list and fallback pick collections. Scheduling uses IST days from the injected clock. The adjustable engineering limits are 365 days ahead, 100 items per bulk request, 200 ordered fallback entries, and 92 inclusive days in an admin range.

@@ -1,8 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import type { ObjectStorage } from './object-storage';
 import { LocalDiskStorage } from './local-disk-storage';
 
@@ -91,6 +92,44 @@ export function describeObjectStorageContract(
       });
       await expect(fetch(expired.url, { method: 'GET' })).resolves.toMatchObject({ status: 403 });
       await new Promise<void>((resolve) => server.close(() => resolve()));
+    });
+
+    it('FR-102 streams server-side objects, lists prefixes and deletes HLS outputs', async () => {
+      const root = await mkdtemp(join(tmpdir(), 'contract-'));
+      const storage = create(root);
+      const chunk = Buffer.alloc(128 * 1024, 0x61);
+      const expectedSize = chunk.length * 17 + 31;
+      function* source() {
+        for (let index = 0; index < 17; index += 1) yield chunk;
+        yield Buffer.alloc(31, 0x62);
+      }
+
+      await storage.putObject('sources/media/input.mp4', Readable.from(source()), 'video/mp4');
+      expect(await storage.listKeys('sources/media/')).toEqual(['sources/media/input.mp4']);
+      const downloaded = join(root, 'downloaded.mp4');
+      await expect(storage.downloadToFile('sources/media/input.mp4', downloaded)).resolves.toEqual({
+        size: expectedSize,
+      });
+      expect((await stat(downloaded)).size).toBe(expectedSize);
+      expect((await readFile(downloaded)).subarray(-31)).toEqual(Buffer.alloc(31, 0x62));
+
+      await storage.putObject(
+        'hls/media/encode/master.m3u8',
+        Readable.from(['#EXTM3U\n']),
+        'application/vnd.apple.mpegurl',
+      );
+      await storage.putObject(
+        'hls/media/encode/segment_0_00000.ts',
+        Readable.from([Buffer.from('segment')]),
+        'video/mp2t',
+      );
+      expect(await storage.listKeys('hls/media/encode/')).toEqual([
+        'hls/media/encode/master.m3u8',
+        'hls/media/encode/segment_0_00000.ts',
+      ]);
+      await expect(storage.deletePrefix('hls/media/encode/')).resolves.toBe(2);
+      await expect(storage.listKeys('hls/media/encode/')).resolves.toEqual([]);
+      await expect(storage.listKeys('hls/media/encode')).rejects.toThrow('Invalid storage prefix');
     });
   });
 }

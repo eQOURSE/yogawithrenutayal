@@ -292,6 +292,25 @@ npm run audit:verify
 
 On a clean dev library, the list returns three items with `processingStatus: awaiting_upload`. The audit verifier prints the number of verified events.
 
+## HLS encoding (Task 20)
+
+Install FFmpeg on Windows if it is not already available:
+
+```powershell
+winget install Gyan.FFmpeg
+```
+
+With `APP_ENV=dev`, a media asset that has a completed source upload can be encoded without changing
+its database status:
+
+```powershell
+npm run dev:encode-sample '--' --media <24-hex-media-id>
+```
+
+The command prints the encode summary and master key. Open the resulting local file in VLC at
+`<LOCAL_STORAGE_ROOT>\hls\<mediaId>\<encodeId>\master.m3u8`. The helper is read-only with respect
+to media status; Task 21 owns processing transitions and retries.
+
 ## Premieres (Task 22)
 
 Use a disposable dev database, a bootstrapped staff owner and a registered test student. The staff session needs `premieres.schedule` for the calendar and `media.manage` for deletion. Follow [Media library (Task 18)](#media-library-task-18) for the staff account setup and [Student guard and profile (Task 14)](#student-guard-and-profile-task-14) for test student sessions.

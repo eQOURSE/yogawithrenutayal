@@ -27,4 +27,8 @@ export interface ObjectStorage {
   readRange(key: string, start: number, endInclusive: number): Promise<Buffer>;
   signGetObject(key: string, expiresInSeconds: number): Promise<{ url: string; expiresAt: Date }>;
   deleteObject(key: string): Promise<void>;
+  putObject(key: string, body: NodeJS.ReadableStream, contentType: string): Promise<{ size: number }>;
+  downloadToFile(key: string, filePath: string): Promise<{ size: number }>;
+  listKeys(prefix: string): Promise<string[]>;
+  deletePrefix(prefix: string): Promise<number>;
 }
