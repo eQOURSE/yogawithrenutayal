@@ -8,7 +8,7 @@ import { AppError } from '../../core/errors/app-error';
 import type { AuditAction } from '../audit/audit-actions';
 import { AuditService, type AuditRecordInput } from '../audit/audit.service';
 import { MediaRepository } from './media.repository';
-import type { MediaInputDto, MediaQuery } from './media.schemas';
+import type { MediaInputDto, MediaOptionsQuery, MediaQuery } from './media.schemas';
 import type {
   MediaAsset,
   MediaFields,
@@ -192,6 +192,21 @@ export class MediaService {
             ),
           }
         : {}),
+    };
+  }
+
+  async mediaOptions(query: MediaOptionsQuery) {
+    const result = await this.list({ ...query, processingStatus: 'ready', includeDeleted: false });
+    return {
+      items: result.items.map(({ id, title, category, difficulty, instructorName, durationSeconds }) => ({
+        id,
+        title,
+        category,
+        difficulty,
+        instructorName,
+        durationSeconds,
+      })),
+      ...(result.nextCursor ? { nextCursor: result.nextCursor } : {}),
     };
   }
 

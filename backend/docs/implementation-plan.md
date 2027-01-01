@@ -104,6 +104,7 @@ Task 16 is complete. Its exit checks cover OTP-confirmed deletion, the 30-day re
 | 23  | Playback sessions, server offset, CloudFront signed cookies, renewal, and progress. Pause playback on devices using an older premiere revision and direct the app to the free YouTube catalogue (Task 25). | 012, 014–021, 025                          |
 | 24  | Revoke playback on device transfer and add the notifier job. Notify devices playing an older premiere revision so they pause playback and the app opens the free YouTube catalogue (Task 25).              | 003, 015                                   |
 | 25  | ✅ [Free YouTube catalogue](tasks/task-25-free-videos.md)                                                                                                                                                  | 026–033, 099, 107, 115                     |
+| 25a | ✅ Premiere media and free-video category picker endpoints for permission-specific staff roles.                                                                                                            | 028, 096, 098                              |
 
 ### Phase 3: payments (🔒 Phases 1–2)
 
