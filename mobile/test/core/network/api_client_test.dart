@@ -80,10 +80,15 @@ void main() {
   test('FR-001 maps HTTP statuses and Retry-After', () async {
     for (final entry in <({int status, ApiFailureType type, String? code})>[
       (status: 401, type: ApiFailureType.unauthorized, code: null),
-      (status: 403, type: ApiFailureType.forbidden, code: 'STUDENT_BLOCKED'),
+      (status: 400, type: ApiFailureType.validation, code: 'VALIDATION_FAILED'),
+      (
+        status: 403,
+        type: ApiFailureType.forbidden,
+        code: 'STUDENT_ACCESS_DENIED',
+      ),
       (status: 404, type: ApiFailureType.notFound, code: null),
       (status: 409, type: ApiFailureType.conflict, code: null),
-      (status: 422, type: ApiFailureType.validation, code: null),
+      (status: 422, type: ApiFailureType.validation, code: 'VALIDATION_FAILED'),
       (status: 500, type: ApiFailureType.server, code: null),
       (status: 418, type: ApiFailureType.unknown, code: null),
     ]) {
@@ -185,4 +190,65 @@ void main() {
     expect(logger.entries.join(), isNot(contains('secret')));
     expect(logger.entries.join(), isNot(contains('9999999999')));
   });
+
+  test(
+    'FR-001 non-JSON error bodies map by status without parser failure',
+    () async {
+      final client = ApiClient.forTest(
+        baseUrl: 'https://api.example',
+        adapter: _Adapter(
+          (_) async => _json(403, '<html>access denied</html>'),
+        ),
+      );
+
+      expect(
+        () => client.get('/status'),
+        throwsA(
+          isA<ApiException>().having(
+            (error) => error.failure.type,
+            'type',
+            ApiFailureType.forbidden,
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    'FR-001 session-invalid and access-denied codes emit canonical events',
+    () async {
+      for (final entry in <({String code, SessionEndedReason reason})>[
+        (
+          code: 'STUDENT_SESSION_INVALID',
+          reason: SessionEndedReason.sessionInvalid,
+        ),
+        (
+          code: 'STUDENT_ACCESS_DENIED',
+          reason: SessionEndedReason.accessDenied,
+        ),
+        (
+          code: 'STUDENT_PENDING_DELETION',
+          reason: SessionEndedReason.pendingDeletion,
+        ),
+      ]) {
+        final client = ApiClient.forTest(
+          baseUrl: 'https://api.example',
+          adapter: _Adapter(
+            (_) async => _json(403, {
+              'error': {'code': entry.code},
+            }),
+          ),
+        );
+        final events = <SessionEndedReason>[];
+        final subscription = client.sessionEnded.listen(events.add);
+        await expectLater(
+          () => client.get('/status'),
+          throwsA(isA<ApiException>()),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(events, [entry.reason]);
+        await subscription.cancel();
+      }
+    },
+  );
 }
