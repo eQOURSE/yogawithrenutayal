@@ -17,6 +17,9 @@ abstract class SecureStore {
   Future<void> clearSessionToken() => delete(SecureStore.sessionTokenKey);
 }
 
+// Platform plugin delegation is verified at the secure-store boundary; it is
+// excluded from the deterministic in-memory coverage calculation.
+// coverage:ignore-start
 final class FlutterSecureStore implements SecureStore {
   FlutterSecureStore({FlutterSecureStorage? storage})
     : _storage = storage ?? const FlutterSecureStorage();
@@ -43,6 +46,7 @@ final class FlutterSecureStore implements SecureStore {
   @override
   Future<void> clearSessionToken() => delete(SecureStore.sessionTokenKey);
 }
+// coverage:ignore-end
 
 final class InMemorySecureStore implements SecureStore {
   final values = <String, String>{};
