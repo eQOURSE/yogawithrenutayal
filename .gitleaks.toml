@@ -26,6 +26,12 @@ commits = ["60cbf7647f2b9f7dffe63555d3da823bbbef3d59"]
 paths = ["backend/src/platform/storage/object-storage.spec.ts"]
 
 [[allowlists]]
+description = "Fake test tokens copied by the accidental PR #28 squash into production"
+targetRules = ["generic-api-key"]
+commits = ["30b9b6522cebde5bee0cbff1e27c52ae68ddeb91"]
+paths = ["backend/src/core/logging/redaction.spec.ts"]
+
+[[allowlists]]
 description = "Historical test-only storage signing fixture from the Task 19 round-two red commit"
 targetRules = ["generic-api-key"]
 commits = ["bbae600e70c275b9cd457a669ccd8c9a3e55fe3f"]
