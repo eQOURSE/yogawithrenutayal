@@ -1,10 +1,48 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yoga_with_renu_tayal/core/config/app_config.dart';
+import 'package:yoga_with_renu_tayal/core/config/app_strings.dart';
 import 'package:yoga_with_renu_tayal/core/routing/app_router.dart';
 import 'package:yoga_with_renu_tayal/core/theme/app_theme.dart';
 
 void main() {
-  runApp(const ProviderScope(child: YogaApp()));
+  runConfiguredApp(AppFlavor.dev);
+}
+
+Future<void> runConfiguredApp(AppFlavor flavor) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    final config = AppConfig.fromEnvironment(flavor: flavor);
+    await bootstrap(config);
+  } on AppConfigurationException catch (error) {
+    runApp(ConfigurationErrorScreen(message: error.message));
+  }
+}
+
+Future<void> bootstrap(AppConfig config) async {
+  if (const bool.fromEnvironment('FLUTTER_TEST')) {
+    runApp(
+      ProviderScope(
+        overrides: [appConfigProvider.overrideWithValue(config)],
+        child: const YogaApp(),
+      ),
+    );
+    return;
+  }
+  try {
+    await Firebase.initializeApp(options: config.firebaseOptions.options);
+    runApp(
+      ProviderScope(
+        overrides: [appConfigProvider.overrideWithValue(config)],
+        child: const YogaApp(),
+      ),
+    );
+  } on FirebaseException catch (error) {
+    runApp(
+      ConfigurationErrorScreen(message: 'Firebase setup error: ${error.code}.'),
+    );
+  }
 }
 
 /// Root application widget. Wires Riverpod, go_router auth guard, and the shared
@@ -25,4 +63,23 @@ class YogaApp extends ConsumerWidget {
       routerConfig: router,
     );
   }
+}
+
+final class ConfigurationErrorScreen extends StatelessWidget {
+  const ConfigurationErrorScreen({required this.message, super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: AppStrings.appTitle,
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text('Configuration error\n$message'),
+        ),
+      ),
+    ),
+  );
 }

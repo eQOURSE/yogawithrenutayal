@@ -26,6 +26,24 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
+
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "Yoga With Renu Tayal Dev")
+        }
+        create("staging") {
+            dimension = "environment"
+            applicationIdSuffix = ".staging"
+            resValue("string", "app_name", "Yoga With Renu Tayal Staging")
+        }
+        create("prod") {
+            dimension = "environment"
+            resValue("string", "app_name", "Yoga With Renu Tayal")
+        }
+    }
 }
 
 kotlin {
