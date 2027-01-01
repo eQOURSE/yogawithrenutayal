@@ -58,6 +58,8 @@ jobs:
           test -s coverage/lcov.info
           awk -F: '/^LH:/{lh+=$2} /^LF:/{lf+=$2} END{if (lf == 0 || lh / lf < 0.8) exit 1}' coverage/lcov.info
       - run: flutter build apk --debug --flavor dev -t lib/main_dev.dart
+      - name: Check merged Android manifests
+        run: dart run tool/check_manifests.dart
 
   mobile-ci:
     needs: [changes, checks]
