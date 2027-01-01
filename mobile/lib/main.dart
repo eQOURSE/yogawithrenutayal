@@ -21,23 +21,17 @@ Future<void> runConfiguredApp(AppFlavor flavor) async {
 }
 
 Future<void> bootstrap(AppConfig config) async {
+  runApp(
+    ProviderScope(
+      overrides: [appConfigProvider.overrideWithValue(config)],
+      child: const YogaApp(),
+    ),
+  );
   if (const bool.fromEnvironment('FLUTTER_TEST')) {
-    runApp(
-      ProviderScope(
-        overrides: [appConfigProvider.overrideWithValue(config)],
-        child: const YogaApp(),
-      ),
-    );
     return;
   }
   try {
     await Firebase.initializeApp(options: config.firebaseOptions.options);
-    runApp(
-      ProviderScope(
-        overrides: [appConfigProvider.overrideWithValue(config)],
-        child: const YogaApp(),
-      ),
-    );
   } on FirebaseException catch (error) {
     runApp(
       ConfigurationErrorScreen(message: 'Firebase setup error: ${error.code}.'),
