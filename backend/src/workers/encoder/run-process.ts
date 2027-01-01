@@ -98,6 +98,8 @@ export function runProcess(
         } else if (code !== 0) {
           reject(new EncoderError('ENCODE_FAILED', 'Encoder process failed', stderr));
         } else {
+          // The close handler rejects null before reaching this branch.
+          /* istanbul ignore next */
           resolve({ stdout, stderr, code: code ?? 0 });
         }
       });

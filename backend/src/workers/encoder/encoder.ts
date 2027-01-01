@@ -73,6 +73,8 @@ async function validateOutput(
   let checkedDuration = false;
   for (const [index, variant] of variants.entries()) {
     const target = planned[index];
+    // The variant list is checked against the plan immediately above, so this is defensive only.
+    /* istanbul ignore next */
     if (!target) throw encoderError('ENCODE_OUTPUT_INVALID', 'Variant count is invalid');
     const playlistPath = join(outputDir, variant);
     const playlist = await readFile(playlistPath, 'utf8').catch(() => {
