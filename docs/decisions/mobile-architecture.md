@@ -12,6 +12,7 @@
 | Navigation | `go_router` | Single declarative router with typed route paths, `StatefulShellRoute` for the 4 bottom-nav tabs, and auth/session guard support (`AGENTS.md` §6). |
 | Typography | `Playfair Display` (headings) & `Inter` (UI/body) | Defined in shared `AppTypography` theme tokens with system fallbacks (`Georgia`/`serif`, `sans-serif`). Bundle `.ttf` assets under `mobile/assets/fonts/` before release builds (`design.md` §3.1). |
 | Icons | Material outlined icons (`Icons.*_outlined`) | Consistent outlined stroke style without unpinned third-party icon dependencies. |
+| App identifiers | Android namespace/application IDs and iOS bundle IDs use `com.yogawithrenutayal.app`, with `.dev` and `.staging` suffixes for non-production flavors | Approved by the user in chat on 2027-01-01; permanent once published. |
 
 ## 2. Design reconciliation (Stitch vs `design.md` & `docs/spec.md`)
 

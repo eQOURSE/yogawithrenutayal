@@ -4,8 +4,15 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val googleServicesConfigured = listOf("dev", "staging", "prod")
+    .map { file("src/$it/google-services.json") }
+    .any { it.isFile }
+if (googleServicesConfigured) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
-    namespace = "com.example.yoga_with_renu_tayal"
+    namespace = "com.yogawithrenutayal.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -14,9 +21,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.yoga_with_renu_tayal"
+        applicationId = "com.yogawithrenutayal.app"
         minSdk = 29
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -25,6 +36,24 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "Yoga With Renu Tayal Dev")
+        }
+        create("staging") {
+            dimension = "environment"
+            applicationIdSuffix = ".staging"
+            resValue("string", "app_name", "Yoga With Renu Tayal Staging")
+        }
+        create("prod") {
+            dimension = "environment"
+            resValue("string", "app_name", "Yoga With Renu Tayal")
+        }
     }
 }
 
