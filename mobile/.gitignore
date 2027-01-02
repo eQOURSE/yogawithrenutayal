@@ -42,5 +42,8 @@ app.*.map.json
 # Firebase configuration is developer-local and must never be committed
 android/app/src/*/google-services.json
 android/app/src/*/google-services.json.*
+android/app/google-services.json
+**/google-services.json
+**/GoogleService-Info.plist
 ios/Runner/GoogleService-Info.plist
 ios/Runner/GoogleService-Info.plist.*

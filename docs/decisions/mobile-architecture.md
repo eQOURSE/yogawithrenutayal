@@ -13,6 +13,7 @@
 | Typography | `Playfair Display` (headings) & `Inter` (UI/body) | Defined in shared `AppTypography` theme tokens with system fallbacks (`Georgia`/`serif`, `sans-serif`). Bundle `.ttf` assets under `mobile/assets/fonts/` before release builds (`design.md` §3.1). |
 | Icons | Material outlined icons (`Icons.*_outlined`) | Consistent outlined stroke style without unpinned third-party icon dependencies. |
 | App identifiers | Android namespace/application IDs and iOS bundle IDs use `com.yogawithrenutayal.app`, with `.dev` and `.staging` suffixes for non-production flavors | Approved by the user in chat on 2027-01-01; permanent once published. |
+| Firebase config | Native configuration files per flavor, not committed | Android uses the Google Services Gradle plugin and `Firebase.initializeApp()` without FlutterFire-generated options. Local files are supplied per flavor. |
 
 ## 2. Design reconciliation (Stitch vs `design.md` & `docs/spec.md`)
 

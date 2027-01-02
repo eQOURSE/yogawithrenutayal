@@ -442,7 +442,7 @@ Remove-Variable staffToken, staffSignIn, staffCookieLine, staffCookie, csrf, stu
 
 ### YouTube API key (optional)
 
-1. In Google Cloud Console, open the Firebase project `yoga-app-4106f`.
+1. In Google Cloud Console, open the Firebase project `yogawithrenutayal`.
 2. Enable YouTube Data API v3.
 3. Under Credentials, create an API key restricted to YouTube Data API v3.
 4. Put the key in `backend/.env` as `YOUTUBE_API_KEY` and restart the local API. Keep the key out of Git. Staging and production keys come from the secret manager in Task 7.

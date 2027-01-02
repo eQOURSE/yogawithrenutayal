@@ -251,7 +251,7 @@ Write these steps, including the `curl.exe` sequences for a staff session (cooki
 re-auth token) and a student session, into `local-development.md` under
 "Free videos (Task 25)". Also add a short "YouTube API key (optional)" section:
 
-1. In Google Cloud Console, open the Firebase project `yoga-app-4106f`.
+1. In Google Cloud Console, open the Firebase project `yogawithrenutayal`.
 2. Enable "YouTube Data API v3".
 3. Create an API key under "Credentials" and restrict it to "YouTube Data API v3" only.
 4. Put it in `backend/.env` as `YOUTUBE_API_KEY`. Never commit it. Staging and production keys

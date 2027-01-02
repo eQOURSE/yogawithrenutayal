@@ -20,18 +20,35 @@ flutter run --flavor prod -t lib/main_prod.dart --dart-define=API_BASE_URL=https
 The Android emulator reaches the PC's backend at `10.0.2.2:8000`. A real phone can use
 `adb reverse tcp:8000 tcp:8000`, then `http://127.0.0.1:8000` for the dev flavor.
 
-Firebase setup is local-only. In Firebase project `yoga-app-4106`, register/download the Android
-configuration for each app ID and place the files at:
+### Firebase setup (dev)
+
+Firebase setup is local-only. In Firebase project `yogawithrenutayal`, add the Android app with
+package `com.yogawithrenutayal.app.dev`. Add the devDebug SHA-1 and SHA-256 from
+`android/gradlew.bat signingReport`, download `google-services.json`, and place it at
+`android/app/src/dev/google-services.json`. In Firebase Authentication, enable the Phone
+provider and add a test phone number.
+
+Run the dev flavor with:
+
+```sh
+flutter run --flavor dev -t lib/main_dev.dart
+```
+
+The emulator reaches the backend at `http://10.0.2.2:8000`. A real phone needs
+`adb reverse tcp:8000 tcp:8000` and `API_BASE_URL=http://127.0.0.1:8000`.
+
+Staging, prod and iOS apps are registered later with their own local configuration files.
+For reference, the Android files will be placed at:
 
 - `android/app/src/dev/google-services.json` for `com.yogawithrenutayal.app.dev`;
 - `android/app/src/staging/google-services.json` for `com.yogawithrenutayal.app.staging`;
 - `android/app/src/prod/google-services.json` for `com.yogawithrenutayal.app`.
 
 For iOS, download the matching `GoogleService-Info.plist` for each flavor and use the local
-scheme/configuration setup. The Android Google Services Gradle plugin is applied only when at
-least one flavor file exists, so CI builds without Firebase files. If a runtime configuration is
-missing, the app shows the setup error screen. These files are gitignored and must never be
-committed.
+scheme/configuration setup. The Android Google Services Gradle plugin is applied for all flavors;
+the task for a flavor without a local file is disabled, so CI and staging/prod builds still work.
+If a runtime configuration is missing, the app shows the setup error screen. These files are
+gitignored and must never be committed.
 
 Run the smoke test, Dart formatting check, and static analysis locally.
 
