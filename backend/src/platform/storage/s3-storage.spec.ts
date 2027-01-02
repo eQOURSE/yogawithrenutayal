@@ -50,7 +50,11 @@ describe('FR-100, FR-101 and FR-102 S3 storage', () => {
       IsTruncated: true,
       NextPartNumberMarker: '1',
     });
-    send.mockResolvedValueOnce({ Parts: [{ PartNumber: 2, Size: 4, ETag: '"last"' }] });
+    send.mockResolvedValueOnce({
+      Parts: [{ PartNumber: 2, Size: 4, ETag: '"last"' }],
+      IsTruncated: false,
+      NextPartNumberMarker: '2',
+    });
     await expect(storage.listUploadedParts('sources/input.mp4', 'upload')).resolves.toEqual([
       { partNumber: 1, size: 10, etag: '"first"' },
       { partNumber: 2, size: 4, etag: '"last"' },
@@ -59,6 +63,7 @@ describe('FR-100, FR-101 and FR-102 S3 storage', () => {
       2,
       expect.objectContaining({ input: expect.objectContaining({ PartNumberMarker: '1' }) }),
     );
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('reports partial prefix deletion failures', async () => {
