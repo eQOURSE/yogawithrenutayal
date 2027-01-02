@@ -10,6 +10,8 @@ void main() {
   runConfiguredApp(AppFlavor.dev);
 }
 
+typedef FirebaseInitializer = Future<void> Function();
+
 Future<void> runConfiguredApp(AppFlavor flavor) async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
@@ -20,23 +22,31 @@ Future<void> runConfiguredApp(AppFlavor flavor) async {
   }
 }
 
-Future<void> bootstrap(AppConfig config) async {
+Future<void> bootstrap(
+  AppConfig config, {
+  FirebaseInitializer? firebaseInitializer,
+}) async {
   runApp(
     ProviderScope(
       overrides: [appConfigProvider.overrideWithValue(config)],
       child: const YogaApp(),
     ),
   );
-  if (const bool.fromEnvironment('FLUTTER_TEST')) {
+  if (const bool.fromEnvironment('FLUTTER_TEST') &&
+      firebaseInitializer == null) {
     return;
   }
   try {
-    await Firebase.initializeApp();
-  } on FirebaseException catch (error) {
+    await (firebaseInitializer ?? _initializeFirebase)();
+  } catch (_) {
     runApp(
-      ConfigurationErrorScreen(message: 'Firebase setup error: ${error.code}.'),
+      const ConfigurationErrorScreen(message: 'Firebase setup error.'),
     );
   }
+}
+
+Future<void> _initializeFirebase() async {
+  await Firebase.initializeApp();
 }
 
 /// Root application widget. Wires Riverpod, go_router auth guard, and the shared
