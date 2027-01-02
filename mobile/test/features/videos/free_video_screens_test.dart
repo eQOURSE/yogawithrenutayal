@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,7 @@ import 'package:yoga_with_renu_tayal/core/config/app_strings.dart';
 import 'package:yoga_with_renu_tayal/features/videos/data/free_video_repository.dart';
 import 'package:yoga_with_renu_tayal/features/videos/domain/free_videos.dart';
 import 'package:yoga_with_renu_tayal/features/videos/presentation/free_video_detail_screen.dart';
+import 'package:yoga_with_renu_tayal/features/videos/presentation/free_video_display.dart';
 import 'package:yoga_with_renu_tayal/features/videos/presentation/free_video_playback.dart';
 import 'package:yoga_with_renu_tayal/features/videos/presentation/video_library_screen.dart';
 import 'package:yoga_with_renu_tayal/shared/widgets/loading_skeleton.dart';
@@ -92,10 +95,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.requests.last.query, 'missing');
       expect(find.text(AppStrings.freeVideoEmpty), findsOneWidget);
-      await tester.enterText(search, '');
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text(AppStrings.freeVideoShowAll));
       await tester.pumpAndSettle();
       expect(repo.requests.last.query, isNull);
+      expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'FR-028 FR-029 a previous filter cannot append an in-flight page',
+    (tester) async {
+      final firstFilterPage = Completer<FreeVideoPage>();
+      repo.pendingPage = firstFilterPage.future;
+      await tester.pumpWidget(app(const VideoLibraryScreen()));
+      await tester.pumpAndSettle();
+      final more = find.text(AppStrings.freeVideoLoadMore);
+      await tester.ensureVisible(more);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(repo.requests.last.cursor, 'next');
+
+      final search = find.byKey(const Key('video_search_input'));
+      await tester.ensureVisible(search);
+      await tester.enterText(search, 'missing');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.freeVideoEmpty), findsOneWidget);
+
+      firstFilterPage.complete(const FreeVideoPage(items: [testVideo]));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.freeVideoEmpty), findsOneWidget);
+      expect(find.text(testVideo.title), findsNothing);
     },
   );
 
@@ -183,7 +213,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.freeVideoUnavailable), findsOneWidget);
     expect(returned, 1);
     expect(starts, isEmpty);
   });

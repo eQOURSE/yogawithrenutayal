@@ -181,6 +181,7 @@ void main() {
       expect(find.byType(SubscriptionScreen), findsOneWidget);
       router.go('/videos/unknown-video');
       await tester.pumpAndSettle();
+      expect(find.byType(FreeVideoDetailScreen), findsNothing);
       expect(find.text('Free video library'), findsOneWidget);
       expect(find.text('This video is no longer available'), findsOneWidget);
       await tap(tester, find.text(testVideo.title));

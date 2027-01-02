@@ -113,6 +113,23 @@ abstract final class AppStrings {
   static const String freeLibraryNotice =
       'Free sessions start from the beginning and do not count toward attendance or streaks.';
 
+  // Task M3 free videos (FR-026, FR-028..FR-033, FR-107)
+  static const String freeVideoAllCategories = 'All';
+  static const String freeVideoEmpty = 'No matching videos';
+  static const String freeVideoShowAll = 'Show all';
+  static const String freeVideoEmptyHelp =
+      'Try a different search or category.';
+  static const String freeVideoLoadMore = 'Load more';
+  static const String freeVideoDurationMissing = '—';
+  static const String freeVideoLoadError = 'Could not load free videos.';
+  static const String freeVideoCategoriesError = 'Could not load categories.';
+  static const String freeVideoPagingError = 'Could not load more videos.';
+  static const String freeVideoDetailError = 'Could not load this video.';
+  static const String freeVideoPlaybackError =
+      'Could not start the YouTube player.';
+  static const String freeVideoUnavailable =
+      'This video is no longer available';
+
   // Video Player (FR-012..FR-025, FR-030)
   static const String premiereSyncLabel = 'Daily premiere preview';
   static const String freeVideoLabel = 'Free library • On-demand';

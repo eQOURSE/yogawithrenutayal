@@ -25,57 +25,6 @@ class FreeVideoItem {
   final int publishedOrder;
 }
 
-/// Pure-Dart state for the Free Video Library screen.
-class VideoLibraryState {
-  const VideoLibraryState({
-    required this.videos,
-    this.selectedCategory = 'All',
-    this.searchQuery = '',
-    this.isLoading = false,
-  });
-
-  final List<FreeVideoItem> videos;
-  final String selectedCategory;
-  final String searchQuery;
-  final bool isLoading;
-
-  List<String> get categories => const [
-    'All',
-    'Vinyasa',
-    'Pranayama',
-    'Mobility',
-  ];
-
-  List<FreeVideoItem> get filteredVideos {
-    final query = searchQuery.trim().toLowerCase();
-    final filtered = videos.where((video) {
-      final matchesCategory =
-          selectedCategory == 'All' || video.category == selectedCategory;
-      final matchesQuery =
-          query.isEmpty ||
-          video.title.toLowerCase().contains(query) ||
-          video.description.toLowerCase().contains(query) ||
-          video.category.toLowerCase().contains(query);
-      return matchesCategory && matchesQuery;
-    }).toList()..sort((a, b) => b.publishedOrder.compareTo(a.publishedOrder));
-    return filtered;
-  }
-
-  VideoLibraryState copyWith({
-    List<FreeVideoItem>? videos,
-    String? selectedCategory,
-    String? searchQuery,
-    bool? isLoading,
-  }) {
-    return VideoLibraryState(
-      videos: videos ?? this.videos,
-      selectedCategory: selectedCategory ?? this.selectedCategory,
-      searchQuery: searchQuery ?? this.searchQuery,
-      isLoading: isLoading ?? this.isLoading,
-    );
-  }
-}
-
 /// Pure-Dart playback state for Portrait & Landscape Video Player.
 class VideoPlayerState {
   const VideoPlayerState({

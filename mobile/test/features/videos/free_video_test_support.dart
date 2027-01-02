@@ -18,6 +18,7 @@ class FakeFreeVideos implements FreeVideoRepository {
   FreeVideoFailure? detailFailure;
   FreeVideoFailure? categoryFailure;
   FreeVideoFailure? pagingFailure;
+  Future<FreeVideoPage>? pendingPage;
 
   @override
   Future<List<FreeVideoCategory>> categories() async {
@@ -47,6 +48,7 @@ class FakeFreeVideos implements FreeVideoRepository {
     if (listFailure case final failure?) throw failure;
     if (query == 'missing') return const FreeVideoPage(items: []);
     if (cursor == 'next') {
+      if (pendingPage case final page?) return page;
       if (pagingFailure case final failure?) throw failure;
       return const FreeVideoPage(
         items: [

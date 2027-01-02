@@ -95,7 +95,7 @@ void main() {
 
     adapter.status = 404;
     adapter.body = {
-      'error': {'code': 'NOT_FOUND'},
+      'error': {'code': 'NOT_FOUND', 'message': 'Free video not found'},
     };
     await expectLater(
       repository.detail('missing'),
@@ -105,6 +105,9 @@ void main() {
 
   test('FR-026 server and connection failures have distinct states', () async {
     adapter.status = 503;
+    adapter.body = {
+      'error': {'code': 'UNAVAILABLE', 'message': 'Service unavailable'},
+    };
     await expectLater(repository.list(), throwsA(FreeVideoFailure.failed));
     adapter.offline = true;
     await expectLater(

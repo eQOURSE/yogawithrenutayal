@@ -21,6 +21,8 @@ import 'package:yoga_with_renu_tayal/features/profile/presentation/subscription_
 import 'package:yoga_with_renu_tayal/features/progress/presentation/history_screen.dart';
 import 'package:yoga_with_renu_tayal/features/progress/presentation/progress_screen.dart';
 import 'package:yoga_with_renu_tayal/features/videos/domain/video_models.dart';
+import 'package:yoga_with_renu_tayal/features/videos/presentation/free_video_controllers.dart';
+import 'package:yoga_with_renu_tayal/features/videos/presentation/free_video_detail_screen.dart';
 import 'package:yoga_with_renu_tayal/features/videos/presentation/video_library_screen.dart';
 import 'package:yoga_with_renu_tayal/features/videos/presentation/video_player_screen.dart';
 import 'package:yoga_with_renu_tayal/features/videos/presentation/videos_controller.dart';
@@ -130,6 +132,7 @@ class AppRouter {
                 path: '/videos',
                 name: 'videos',
                 builder: (context, state) => VideoLibraryScreen(
+                  showUnavailableMessage: state.extra == true,
                   onOpenFreeVideo: (video) => context.pushNamed(
                     'free-video',
                     pathParameters: {'videoId': video.id},
@@ -140,28 +143,11 @@ class AppRouter {
                     path: ':videoId',
                     name: 'free-video',
                     parentNavigatorKey: _rootNavigator,
-                    redirect: (context, state) {
-                      final id = state.pathParameters['videoId'];
-                      final videos = _ref
-                          .read(videoLibraryControllerProvider)
-                          .videos;
-                      return videos.any((video) => video.id == id)
-                          ? null
-                          : '/videos';
-                    },
-                    builder: (context, state) {
-                      final id = state.pathParameters['videoId'];
-                      final video = _ref
-                          .read(videoLibraryControllerProvider)
-                          .videos
-                          .firstWhere((video) => video.id == id);
-                      return VideoPlayerScreen(
-                        mode: PlaybackMode.freeLibrary,
-                        video: video,
-                        onOpenChat: () =>
-                            _openChat(context, ChatChannel.instructor),
-                      );
-                    },
+                    builder: (context, state) => FreeVideoDetailScreen(
+                      videoId: state.pathParameters['videoId']!,
+                      onUnavailable: () =>
+                          context.goNamed('videos', extra: true),
+                    ),
                   ),
                 ],
               ),
