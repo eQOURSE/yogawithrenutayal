@@ -47,6 +47,9 @@
     "audit:verify": "ts-node --transpile-only src/cli/audit-verify.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1200.0",
+    "@aws-sdk/lib-storage": "3.1200.0",
+    "@aws-sdk/s3-request-presigner": "3.1200.0",
     "@nestjs/common": "11.2.12",
     "@nestjs/core": "11.2.12",
     "@nestjs/platform-express": "11.2.12",
