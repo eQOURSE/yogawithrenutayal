@@ -48,6 +48,7 @@ final class _FakeRepository implements AuthRepository {
   bool logoutCalled = false;
   int requirementsCalls = 0;
   String? verifyError;
+  ApiException? profileError;
 
   @override
   Future<String> sendOtp(String phoneNumber) async => 'verification-id';
@@ -89,13 +90,38 @@ final class _FakeRepository implements AuthRepository {
   Future<SignInResult> register(RegistrationInput input) async => signInResult!;
 
   @override
-  Future<StudentProfile> currentProfile() async => profile!;
+  Future<StudentProfile> currentProfile() async {
+    if (profileError != null) throw profileError!;
+    return profile!;
+  }
 
   @override
   Future<void> logout() async => logoutCalled = true;
 }
 
 void main() {
+  test('FR-001 restore keeps the token and exposes retryable offline state', () async {
+    final store = InMemorySecureStore()
+      ..values[SecureStore.sessionTokenKey] = 'existing-session';
+    final repository = _FakeRepository()
+      ..profileError = const ApiException(
+        ApiFailure(type: ApiFailureType.network),
+      );
+    final container = ProviderContainer(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(repository),
+        secureStoreProvider.overrideWithValue(store),
+        authGatewayProvider.overrideWithValue(_FakeGateway()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(authControllerProvider.notifier).restoreSession();
+
+    expect(await store.readSessionToken(), 'existing-session');
+    expect(container.read(authControllerProvider).status, AuthStatus.offline);
+  });
+
   test(
     'FR-001 OTP errors and resend countdown are plain and deterministic',
     () async {
