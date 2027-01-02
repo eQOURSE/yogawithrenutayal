@@ -6,12 +6,12 @@ import {
   DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListPartsCommand,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
   UploadPartCommand,
   paginateListObjectsV2,
-  paginateListParts,
 } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -90,17 +90,22 @@ export class S3Storage implements ObjectStorage {
 
   async listUploadedParts(key: string, uploadId: string) {
     const parts: { partNumber: number; etag: string; size: number }[] = [];
-    for await (const page of paginateListParts(
-      { client: this.client },
-      { ...this.object(key), UploadId: uploadId },
-    )) {
+    const object = this.object(key);
+    let marker: string | undefined;
+    for (;;) {
+      const page = await this.client.send(
+        new ListPartsCommand({ ...object, UploadId: uploadId, PartNumberMarker: marker }),
+      );
       for (const part of page.Parts ?? []) {
         if (part.PartNumber === undefined || part.Size === undefined || !part.ETag)
           throw new Error('S3 returned incomplete part metadata');
         parts.push({ partNumber: part.PartNumber, etag: part.ETag, size: part.Size });
       }
+      if (!page.IsTruncated) return parts;
+      if (!page.NextPartNumberMarker || page.NextPartNumberMarker === marker)
+        throw new Error('S3 did not advance the multipart listing');
+      marker = page.NextPartNumberMarker;
     }
-    return parts;
   }
 
   async completeMultipartUpload(
