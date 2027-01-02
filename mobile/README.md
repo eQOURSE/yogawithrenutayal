@@ -66,6 +66,10 @@ dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 ```
 
+For the M1 pre-push check, run `flutter test --coverage`, the dev APK build, and
+`dart run tool/check_manifests.dart`; the latter also proves a staging build succeeds without
+a staging Firebase file.
+
 iOS development requires a Mac with Xcode. The generated `com.example` identifiers are for local development. Set the production application IDs and signing configuration before registering the apps for store distribution.
 
 The iOS dev debug ATS exception is limited to `localhost`; release builds keep ATS fully enabled.
