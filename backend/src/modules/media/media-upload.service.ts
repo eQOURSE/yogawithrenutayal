@@ -325,7 +325,7 @@ export class MediaUploadService {
     const signed = await this.storage.signPutObject(
       thumbnailKey,
       input.contentType,
-      2 * 1024 * 1024,
+      input.sizeBytes,
       PART_LINK_SECONDS,
     );
     let previousPending: string | undefined;

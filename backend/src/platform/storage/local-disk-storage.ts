@@ -7,8 +7,8 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Clock, SystemClock } from '../../core/clock/clock';
 import type { ObjectStorage } from './object-storage';
+import { validateStorageKey, validateStoragePrefix } from './storage-key';
 
-const KEY = /^[a-z0-9]+(?:\/[a-z0-9_-]+)*(?:\.[a-z0-9]+)?$/;
 const LINK_PATH = '/v1/storage/local/';
 type LinkOperation = 'put' | 'get';
 interface LinkPayload {
@@ -25,15 +25,6 @@ export interface LocalStorageOptions {
   signingSecret: string;
   clock?: Clock;
   baseUrl?: string;
-}
-
-export function validateStorageKey(key: string): void {
-  if (!KEY.test(key) || key.includes('..')) throw new Error('Invalid storage key');
-}
-
-function validateStoragePrefix(prefix: string): void {
-  if (!prefix.endsWith('/') || prefix.length < 2) throw new Error('Invalid storage prefix');
-  validateStorageKey(prefix.slice(0, -1));
 }
 
 function encode(value: unknown): string {

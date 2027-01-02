@@ -55,7 +55,10 @@ describe('FR-100, FR-101 and FR-102 S3 storage', () => {
       { partNumber: 1, size: 10, etag: '"first"' },
       { partNumber: 2, size: 4, etag: '"last"' },
     ]);
-    expect(send).toHaveBeenNthCalledWith(2, expect.objectContaining({ input: expect.objectContaining({ PartNumberMarker: '1' }) }));
+    expect(send).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ input: expect.objectContaining({ PartNumberMarker: '1' }) }),
+    );
   });
 
   it('reports partial prefix deletion failures', async () => {

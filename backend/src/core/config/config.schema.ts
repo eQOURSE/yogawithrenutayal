@@ -92,6 +92,8 @@ export const configSchema = z
         .default('true')
         .transform((value) => value === 'true'),
       STORAGE_DRIVER: z.enum(['local', 's3']).optional(),
+      S3_BUCKET: z.string().min(3).optional(),
+      S3_REGION: z.string().min(1).optional(),
       LOCAL_STORAGE_ROOT: z.string().optional(),
       STORAGE_SIGNING_SECRET: z.string().optional(),
       STORAGE_PUBLIC_BASE_URL: z.string().url().optional(),
