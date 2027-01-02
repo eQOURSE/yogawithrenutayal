@@ -34,6 +34,26 @@ abstract final class AppStrings {
   static const String singleDeviceBody =
       'Your account stays active on one device at a time. Signing in here automatically logs out any previous device.';
   static const String verifyAndSignIn = 'Verify & sign in';
+  static const String sendOtp = 'Send code';
+  static const String resendOtp = 'Resend code';
+  static const String otpSent = 'Code sent. It expires in 5 minutes.';
+  static const String wrongOtpError =
+      'That code is incorrect. Check it and try again.';
+  static const String expiredOtpError =
+      'That code expired. Request a new code.';
+  static const String tooManyOtpAttemptsError =
+      'Too many attempts. Try again later.';
+  static const String accessRestricted = 'Access restricted';
+  static const String rateLimited = 'Please wait before trying again.';
+  static const String offlineError =
+      'You appear to be offline. Check your connection and try again.';
+  static const String authUnavailable =
+      'Sign-in is temporarily unavailable. Please try again.';
+  static const String sessionReplaced = 'You signed in on another device.';
+  static const String dobLabel = 'Date of birth';
+  static const String dobHint = 'YYYY-MM-DD';
+  static const String policyRequiredError =
+      'Please accept each required policy to continue.';
 
   // Onboarding & Profile Setup (FR-002, FR-006, FR-131)
   static const String onboardingStepLabel = 'Step 2 of 2';

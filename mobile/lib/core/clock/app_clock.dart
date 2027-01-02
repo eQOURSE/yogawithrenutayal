@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'dart:async';
+
 /// Injectable clock abstraction so time-dependent business logic never calls
 /// `DateTime.now()` directly.
 abstract interface class AppClock {
@@ -40,3 +42,17 @@ class FixedAppClock implements AppClock {
 
 /// Global clock provider overridable in tests.
 final appClockProvider = Provider<AppClock>((ref) => const SystemAppClock());
+
+abstract interface class AppTicker {
+  Stream<void> every(Duration interval);
+}
+
+final class SystemAppTicker implements AppTicker {
+  const SystemAppTicker();
+
+  @override
+  Stream<void> every(Duration interval) =>
+      Stream<void>.periodic(interval, (_) {});
+}
+
+final appTickerProvider = Provider<AppTicker>((ref) => const SystemAppTicker());

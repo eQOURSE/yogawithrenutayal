@@ -21,6 +21,8 @@ class AppTextField extends StatelessWidget {
     this.autofillHints,
     this.inputFormatters,
     this.maxLength,
+    this.readOnly = false,
+    this.onTap,
   });
 
   final String label;
@@ -36,6 +38,8 @@ class AppTextField extends StatelessWidget {
   final Iterable<String>? autofillHints;
   final List<TextInputFormatter>? inputFormatters;
   final int? maxLength;
+  final bool readOnly;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +60,8 @@ class AppTextField extends StatelessWidget {
             autofillHints: autofillHints,
             inputFormatters: inputFormatters,
             maxLength: maxLength,
+            readOnly: readOnly,
+            onTap: onTap,
             style: AppTypography.bodyLg,
             decoration: InputDecoration(
               hintText: hintText,

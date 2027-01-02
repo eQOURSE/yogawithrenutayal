@@ -50,6 +50,14 @@ the task for a flavor without a local file is disabled, so CI and staging/prod b
 If a runtime configuration is missing, the app shows the setup error screen. These files are
 gitignored and must never be committed.
 
+### Firebase authentication smoke check (M1)
+
+With the backend running, use a Firebase test phone number to register a student, sign out,
+and sign in again. Start a second dev emulator and sign in with the same number; the first
+emulator must show “You signed in on another device.” The app obtains fresh Firebase ID tokens
+for session and registration exchanges, and stores only the backend session token in secure
+storage. Do not print or commit phone numbers, OTPs, tokens, or Firebase configuration files.
+
 Run the smoke test, Dart formatting check, and static analysis locally.
 
 ```sh
@@ -57,6 +65,10 @@ flutter test
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 ```
+
+For the M1 pre-push check, run `flutter test --coverage`, the dev APK build, and
+`dart run tool/check_manifests.dart`; the latter also proves a staging build succeeds without
+a staging Firebase file.
 
 iOS development requires a Mac with Xcode. The generated `com.example` identifiers are for local development. Set the production application IDs and signing configuration before registering the apps for store distribution.
 

@@ -12,7 +12,8 @@ import 'package:yoga_with_renu_tayal/shared/widgets/app_text_field.dart';
 import 'package:yoga_with_renu_tayal/shared/widgets/primary_button.dart';
 import 'package:yoga_with_renu_tayal/shared/widgets/responsive_body.dart';
 
-/// Registration & profile setup screen (`FR-002`, `FR-006`, `FR-131`).
+/// Registration form driven by the backend's current requirements
+/// (`FR-002`, `FR-006`, `FR-131`).
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -23,22 +24,56 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _ageController = TextEditingController();
-
-  static const _genderOptions = ['Female', 'Male', 'Other'];
+  final _dobController = TextEditingController();
+  final _acceptedPolicies = <String>{};
+  bool _parentalConsent = false;
+  String _gender = '';
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _ageController.dispose();
+    _dobController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final selected = await showDatePicker(
+      context: context,
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      initialDate: DateTime.now().subtract(const Duration(days: 365 * 18)),
+    );
+    if (selected != null) {
+      _dobController.text =
+          '${selected.year.toString().padLeft(4, '0')}-${selected.month.toString().padLeft(2, '0')}-${selected.day.toString().padLeft(2, '0')}';
+      setState(() {});
+    }
+  }
+
+  Future<void> _submit() async {
+    await ref
+        .read(authControllerProvider.notifier)
+        .register(
+          fullName: _nameController.text,
+          email: _emailController.text,
+          dateOfBirth: _dobController.text,
+          gender: _gender,
+          acceptedPolicyTypes: _acceptedPolicies,
+          parentalConsent: _parentalConsent,
+        );
+    if (!mounted) return;
+    if (ref.read(authControllerProvider).isAuthenticated) context.go('/home');
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final controller = ref.read(authControllerProvider.notifier);
+    final requirements = authState.requirements;
+    if (requirements == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -48,37 +83,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: AppSpacing.md,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    Text(
-                      AppStrings.onboardingStepLabel,
-                      style: AppTypography.labelSm.copyWith(
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    Text(
-                      AppStrings.onboardingSectionLabel,
-                      style: AppTypography.labelSm.copyWith(
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
+                Text(
+                  AppStrings.onboardingStepLabel,
+                  style: AppTypography.labelSm,
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  child: const LinearProgressIndicator(
-                    value: 1,
-                    minHeight: 4,
-                    backgroundColor: AppColors.surfaceHighlight,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
                 Text(
                   AppStrings.onboardingTitle,
                   style: AppTypography.headlineLg,
@@ -94,6 +103,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   fieldKey: const Key('onboarding_name_input'),
                   controller: _nameController,
                   hintText: AppStrings.fullNameHint,
+                  errorText: authState.fieldErrors['fullName'],
                   onChanged: (_) => controller.clearError(),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -103,105 +113,115 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   controller: _emailController,
                   hintText: AppStrings.emailHint,
                   keyboardType: TextInputType.emailAddress,
+                  errorText: authState.fieldErrors['email'],
                   onChanged: (_) => controller.clearError(),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppTextField(
-                  label: AppStrings.ageLabel,
-                  fieldKey: const Key('onboarding_age_input'),
-                  controller: _ageController,
-                  hintText: AppStrings.ageHint,
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => controller.clearError(),
+                  label: AppStrings.dobLabel,
+                  fieldKey: const Key('onboarding_dob_input'),
+                  controller: _dobController,
+                  hintText: AppStrings.dobHint,
+                  readOnly: true,
+                  onTap: _pickDate,
+                  errorText: authState.fieldErrors['dateOfBirth'],
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 Text(AppStrings.genderLabel, style: AppTypography.labelMd),
                 const SizedBox(height: AppSpacing.sm),
                 Wrap(
                   spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: _genderOptions.map((option) {
-                    final selected = authState.gender == option;
-                    return Semantics(
-                      selected: selected,
-                      child: OutlinedButton(
-                        onPressed: () => controller.setGender(option),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, AppSizes.touchMin),
-                          backgroundColor: selected
-                              ? AppColors.surfaceHighlight
-                              : AppColors.surfaceAlt,
-                          side: BorderSide(
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.divider,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.button,
-                            ),
-                          ),
+                  children: requirements.genders.map((option) {
+                    final selected = _gender == option;
+                    return OutlinedButton(
+                      onPressed: () => setState(() => _gender = option),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, AppSizes.touchMin),
+                        backgroundColor: selected
+                            ? AppColors.surfaceHighlight
+                            : AppColors.surfaceAlt,
+                        side: BorderSide(
+                          color: selected
+                              ? AppColors.primary
+                              : AppColors.divider,
                         ),
-                        child: Text(
-                          option,
-                          style: AppTypography.labelMd.copyWith(
-                            color: selected
-                                ? AppColors.textPrimary
-                                : AppColors.textSecondary,
-                          ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.button),
                         ),
                       ),
+                      child: Text(option),
                     );
                   }).toList(),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                CheckboxListTile(
-                  value: authState.acceptedPolicies,
-                  onChanged: (val) =>
-                      controller.togglePolicyConsent(val ?? false),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: AppColors.primary,
-                  title: Text(
-                    AppStrings.policyConsentLabel,
-                    style: AppTypography.bodyMd.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-                if (authState.validationError != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Semantics(
-                    liveRegion: true,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                        color: AppColors.errorSurface,
-                        borderRadius: BorderRadius.circular(AppRadius.input),
-                      ),
-                      child: Text(
-                        authState.validationError!,
-                        style: AppTypography.bodyMd.copyWith(
-                          color: AppColors.error,
+                for (final policy in requirements.policies)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: CheckboxListTile(
+                          value: _acceptedPolicies.contains(policy.type),
+                          onChanged: (value) => setState(() {
+                            if (value == true) {
+                              _acceptedPolicies.add(policy.type);
+                            } else {
+                              _acceptedPolicies.remove(policy.type);
+                            }
+                          }),
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: Text(policy.title),
                         ),
                       ),
+                      TextButton(
+                        onPressed: () async {
+                          final text = await controller.loadPolicyText(
+                            policy.type,
+                          );
+                          if (!mounted || text == null) return;
+                          if (!mounted) return;
+                          await showDialog<void>(
+                            context: this.context,
+                            builder: (context) => AlertDialog(
+                              title: Text(policy.title),
+                              content: SingleChildScrollView(child: Text(text)),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('Close'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                        child: const Text('Open'),
+                      ),
+                    ],
+                  ),
+                CheckboxListTile(
+                  value: _parentalConsent,
+                  onChanged: (value) =>
+                      setState(() => _parentalConsent = value ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(requirements.parentalConsent.title),
+                ),
+                if (authState.validationError != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Text(
+                      authState.validationError!,
+                      style: AppTypography.bodyMd.copyWith(
+                        color: AppColors.error,
+                      ),
                     ),
                   ),
-                ],
                 const SizedBox(height: AppSpacing.xl),
                 PrimaryButton(
                   label: AppStrings.saveAndContinue,
-                  onPressed: () {
-                    final success = controller.completeOnboarding(
-                      fullName: _nameController.text,
-                      email: _emailController.text,
-                      age: _ageController.text,
-                    );
-                    if (success) {
-                      context.go('/home');
-                    }
-                  },
+                  onPressed: _submit,
+                  isLoading: authState.isLoading,
                 ),
               ],
             ),

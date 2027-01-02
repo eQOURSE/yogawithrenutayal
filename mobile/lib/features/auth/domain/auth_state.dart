@@ -1,8 +1,13 @@
+import 'package:yoga_with_renu_tayal/features/auth/domain/auth_repository.dart';
+
 /// Authentication and account lifecycle states (`FR-001`–`FR-011`).
 enum AuthStatus {
+  initializing,
   unauthenticated,
+  offline,
   needsOnboarding,
   pendingDeletion,
+  sessionReplaced,
   authenticated,
 }
 
@@ -27,6 +32,7 @@ class AuthState {
     this.fullName = '',
     this.email = '',
     this.age = '',
+    this.dateOfBirth = '',
     this.gender = '',
     this.acceptedPolicies = false,
     this.acceptedPolicyVersion = 'v1.0',
@@ -37,7 +43,12 @@ class AuthState {
       platformLabel: 'Android / iOS',
       verifiedMethodLabel: 'Verified via OTP',
     ),
-    this.deletionDeadlineDaysRemaining = 30,
+    this.verificationId = '',
+    this.otpSent = false,
+    this.isLoading = false,
+    this.requirements,
+    this.fieldErrors = const {},
+    this.purgeAfter,
   });
 
   final AuthStatus status;
@@ -45,13 +56,19 @@ class AuthState {
   final String fullName;
   final String email;
   final String age;
+  final String dateOfBirth;
   final String gender;
   final bool acceptedPolicies;
   final String acceptedPolicyVersion;
   final int resendSecondsRemaining;
   final String? validationError;
   final ActiveDeviceInfo activeDevice;
-  final int deletionDeadlineDaysRemaining;
+  final String verificationId;
+  final bool otpSent;
+  final bool isLoading;
+  final RegistrationRequirements? requirements;
+  final Map<String, String> fieldErrors;
+  final String? purgeAfter;
 
   bool get isAuthenticated => status == AuthStatus.authenticated;
 
@@ -61,6 +78,7 @@ class AuthState {
     String? fullName,
     String? email,
     String? age,
+    String? dateOfBirth,
     String? gender,
     bool? acceptedPolicies,
     String? acceptedPolicyVersion,
@@ -68,7 +86,12 @@ class AuthState {
     String? validationError,
     bool clearError = false,
     ActiveDeviceInfo? activeDevice,
-    int? deletionDeadlineDaysRemaining,
+    String? verificationId,
+    bool? otpSent,
+    bool? isLoading,
+    RegistrationRequirements? requirements,
+    Map<String, String>? fieldErrors,
+    String? purgeAfter,
   }) {
     return AuthState(
       status: status ?? this.status,
@@ -76,6 +99,7 @@ class AuthState {
       fullName: fullName ?? this.fullName,
       email: email ?? this.email,
       age: age ?? this.age,
+      dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       gender: gender ?? this.gender,
       acceptedPolicies: acceptedPolicies ?? this.acceptedPolicies,
       acceptedPolicyVersion:
@@ -86,8 +110,12 @@ class AuthState {
           ? null
           : (validationError ?? this.validationError),
       activeDevice: activeDevice ?? this.activeDevice,
-      deletionDeadlineDaysRemaining:
-          deletionDeadlineDaysRemaining ?? this.deletionDeadlineDaysRemaining,
+      verificationId: verificationId ?? this.verificationId,
+      otpSent: otpSent ?? this.otpSent,
+      isLoading: isLoading ?? this.isLoading,
+      requirements: requirements ?? this.requirements,
+      fieldErrors: fieldErrors ?? this.fieldErrors,
+      purgeAfter: purgeAfter ?? this.purgeAfter,
     );
   }
 }

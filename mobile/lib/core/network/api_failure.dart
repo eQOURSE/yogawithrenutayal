@@ -28,12 +28,14 @@ final class ApiFailure {
     this.backendCode,
     this.knownCode = KnownApiCode.unknown,
     this.retryAfterSeconds,
+    this.details,
   });
 
   final ApiFailureType type;
   final String? backendCode;
   final KnownApiCode knownCode;
   final int? retryAfterSeconds;
+  final Object? details;
 }
 
 final class ApiException implements Exception {

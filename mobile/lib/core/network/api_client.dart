@@ -144,6 +144,9 @@ final class ApiClient {
   Future<Response<T>> post<T>(String path, {Object? data}) =>
       _send<T>(() => _dio.post<T>(path, data: data));
 
+  Future<Response<T>> delete<T>(String path) =>
+      _send<T>(() => _dio.delete<T>(path));
+
   Future<Response<T>> _send<T>(Future<Response<T>> Function() request) async {
     try {
       return await request();
@@ -200,6 +203,9 @@ final class ApiClient {
       backendCode: backendCode,
       knownCode: known,
       retryAfterSeconds: retry,
+      details: payload is Map && payload['error'] is Map
+          ? payload['error']['details']
+          : null,
     );
   }
 

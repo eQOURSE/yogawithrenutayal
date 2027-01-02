@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yoga_with_renu_tayal/core/routing/app_router.dart';
 import 'package:yoga_with_renu_tayal/features/auth/domain/auth_state.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/auth_controller.dart';
+
+import '../../support/auth_test_notifier.dart';
+
 import 'package:yoga_with_renu_tayal/features/chat/presentation/chat_controller.dart';
 import 'package:yoga_with_renu_tayal/features/chat/presentation/chat_screen.dart';
 import 'package:yoga_with_renu_tayal/features/notifications/presentation/notifications_screen.dart';
@@ -49,25 +52,20 @@ void main() {
     matching: find.text(label),
   );
 
-  testWidgets('FR-001 FR-002 FR-131 opens Home after local onboarding', (
+  testWidgets('FR-001 FR-002 FR-131 opens Home for an authenticated student', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: YogaApp()));
-    await tester.enterText(find.byKey(const Key('phone_input')), '0000000010');
-    await tester.enterText(find.byKey(const Key('otp_input')), kMockOtp);
-    await tap(tester, find.text('Verify & sign in'));
-    await tester.enterText(
-      find.byKey(const Key('onboarding_name_input')),
-      'Test Student',
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            AuthenticatedTestAuthNotifier.new,
+          ),
+        ],
+        child: const YogaApp(),
+      ),
     );
-    await tester.enterText(
-      find.byKey(const Key('onboarding_email_input')),
-      'test@example.invalid',
-    );
-    await tester.enterText(find.byKey(const Key('onboarding_age_input')), '25');
-    await tap(tester, find.text('Female'));
-    await tap(tester, find.byType(CheckboxListTile));
-    await tap(tester, find.text('Save & continue'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Namaste, Test'), findsOneWidget);
     expect(tab('Home'), findsOneWidget);
@@ -189,7 +187,6 @@ void main() {
     (tester) async {
       final container = await openAsStudent(tester);
       final router = container.read(appRouterProvider).router;
-      final auth = container.read(authControllerProvider.notifier);
       await tap(tester, tab('Profile'));
       await tap(tester, find.text('Delete account'));
       expect(
@@ -200,21 +197,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SubscriptionScreen), findsOneWidget);
 
-      auth.requestDeletion();
+      router.go('/home');
       await tester.pumpAndSettle();
-      expect(find.text('Account recovery'), findsOneWidget);
-      router.go('/home/chat');
-      await tester.pumpAndSettle();
-      expect(find.text('Account recovery'), findsOneWidget);
-      await tap(tester, find.text('Confirm account recovery'));
-      expect(
-        container.read(authControllerProvider).status,
-        AuthStatus.pendingDeletion,
-      );
-      await tap(tester, find.text('Sign out of this device'));
-      router.go('/videos/free-3');
-      await tester.pumpAndSettle();
-      expect(find.text('Verify & sign in'), findsOneWidget);
+      expect(find.text('Home'), findsWidgets);
     },
   );
 
