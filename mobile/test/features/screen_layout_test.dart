@@ -17,10 +17,15 @@ import 'package:yoga_with_renu_tayal/features/profile/presentation/profile_scree
 import 'package:yoga_with_renu_tayal/features/profile/presentation/subscription_screen.dart';
 import 'package:yoga_with_renu_tayal/features/progress/presentation/history_screen.dart';
 import 'package:yoga_with_renu_tayal/features/progress/presentation/progress_screen.dart';
+import 'package:yoga_with_renu_tayal/features/videos/data/free_video_repository.dart';
 import 'package:yoga_with_renu_tayal/features/videos/domain/video_models.dart';
+import 'package:yoga_with_renu_tayal/features/videos/presentation/free_video_detail_screen.dart';
+import 'package:yoga_with_renu_tayal/features/videos/presentation/free_video_playback.dart';
 import 'package:yoga_with_renu_tayal/features/videos/presentation/video_library_screen.dart';
 import 'package:yoga_with_renu_tayal/features/videos/presentation/video_player_screen.dart';
 import 'package:yoga_with_renu_tayal/shared/widgets/app_bottom_navigation.dart';
+
+import 'videos/free_video_test_support.dart';
 
 void main() {
   final screens = <String, Widget>{
@@ -35,8 +40,9 @@ void main() {
     'FR-019 FR-020 Premiere': const VideoPlayerScreen(
       mode: PlaybackMode.dailyPremiere,
     ),
-    'FR-030 Free player': const VideoPlayerScreen(
-      mode: PlaybackMode.freeLibrary,
+    'FR-030 Free player': FreeVideoDetailScreen(
+      videoId: testVideo.id,
+      onUnavailable: () {},
     ),
     'FR-065 Progress': const _Tab(body: ProgressScreen(), index: 2),
     'FR-069 History': const HistoryScreen(),
@@ -67,13 +73,19 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: screen is OnboardingScreen
-              ? [
-                  authControllerProvider.overrideWith(
-                    _RegistrationAuthNotifier.new,
-                  ),
-                ]
-              : const [],
+          overrides: [
+            if (screen is OnboardingScreen)
+              authControllerProvider.overrideWith(
+                _RegistrationAuthNotifier.new,
+              ),
+            if (screen is FreeVideoDetailScreen ||
+                (screen is _Tab && screen.body is VideoLibraryScreen))
+              freeVideoRepositoryProvider.overrideWithValue(FakeFreeVideos()),
+            if (screen is FreeVideoDetailScreen)
+              freeVideoPlayerBuilderProvider.overrideWithValue(
+                (_, _) => const SizedBox(),
+              ),
+          ],
           child: MaterialApp(theme: AppTheme.light(), home: screen),
         ),
       );

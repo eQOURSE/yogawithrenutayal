@@ -5,6 +5,7 @@ import 'package:yoga_with_renu_tayal/core/routing/app_router.dart';
 import 'package:yoga_with_renu_tayal/features/auth/domain/auth_state.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/auth_controller.dart';
 
+import '../../features/videos/free_video_test_support.dart';
 import '../../support/auth_test_notifier.dart';
 
 import 'package:yoga_with_renu_tayal/features/chat/presentation/chat_controller.dart';
@@ -15,6 +16,9 @@ import 'package:yoga_with_renu_tayal/features/profile/presentation/help_policies
 import 'package:yoga_with_renu_tayal/features/profile/presentation/profile_controller.dart';
 import 'package:yoga_with_renu_tayal/features/profile/presentation/subscription_screen.dart';
 import 'package:yoga_with_renu_tayal/features/progress/presentation/history_screen.dart';
+import 'package:yoga_with_renu_tayal/features/videos/data/free_video_repository.dart';
+import 'package:yoga_with_renu_tayal/features/videos/presentation/free_video_detail_screen.dart';
+import 'package:yoga_with_renu_tayal/features/videos/presentation/free_video_playback.dart';
 import 'package:yoga_with_renu_tayal/features/videos/presentation/video_player_screen.dart';
 import 'package:yoga_with_renu_tayal/main.dart';
 import 'package:yoga_with_renu_tayal/shared/widgets/app_bottom_navigation.dart';
@@ -23,6 +27,7 @@ void main() {
   Future<ProviderContainer> openAsStudent(
     WidgetTester tester, {
     bool expired = false,
+    bool freeVideos = false,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -30,6 +35,12 @@ void main() {
           authControllerProvider.overrideWith(
             AuthenticatedTestAuthNotifier.new,
           ),
+          if (freeVideos) ...[
+            freeVideoRepositoryProvider.overrideWithValue(FakeFreeVideos()),
+            freeVideoPlayerBuilderProvider.overrideWithValue(
+              (_, _) => const SizedBox(),
+            ),
+          ],
           if (expired)
             profileControllerProvider.overrideWith(_ExpiredProfile.new),
         ],
@@ -74,7 +85,7 @@ void main() {
   testWidgets(
     'FR-012 FR-026 FR-030 opens the premiere preview and the selected free video',
     (tester) async {
-      await openAsStudent(tester);
+      await openAsStudent(tester, freeVideos: true);
       await tap(tester, find.text('Watch today'));
       expect(find.byType(VideoPlayerScreen), findsOneWidget);
       await tester.pageBack();
@@ -82,23 +93,13 @@ void main() {
       await tap(tester, find.text('Library'));
       expect(find.text('Free video library'), findsOneWidget);
 
-      final selectedVideo = find.text('Nadi Shodhana Breathwork');
-      final player = find.byType(VideoPlayerScreen);
-      final speed = find.byKey(const Key('playback_speed_button'));
-      final seek = find.byKey(const Key('free_seek_slider'));
-      await tap(tester, selectedVideo);
-      expect(
-        find.descendant(of: player, matching: selectedVideo),
-        findsOneWidget,
-      );
-      expect(tester.widget<Slider>(seek).value, 0);
-      expect(tester.widget<Slider>(seek).max, 900);
-      await tap(tester, speed);
-      expect(find.text('1.25x'), findsOneWidget);
+      await tap(tester, find.text(testVideo.title));
+      expect(find.byType(FreeVideoDetailScreen), findsOneWidget);
+      expect(find.byType(VideoPlayerScreen), findsNothing);
+      expect(find.text(testDescription), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tap(tester, selectedVideo);
-      expect(find.text('1.0x'), findsOneWidget);
+      expect(find.text(testVideo.title), findsOneWidget);
     },
   );
 
@@ -161,7 +162,11 @@ void main() {
   testWidgets(
     'FR-026 FR-046 an expired student can browse free videos and goes to membership for the premiere',
     (tester) async {
-      final container = await openAsStudent(tester, expired: true);
+      final container = await openAsStudent(
+        tester,
+        expired: true,
+        freeVideos: true,
+      );
       await tap(tester, find.text('Renew to watch'));
       expect(find.byType(SubscriptionScreen), findsOneWidget);
       await tap(tester, find.text('Continue to store checkout'));
@@ -177,8 +182,9 @@ void main() {
       router.go('/videos/unknown-video');
       await tester.pumpAndSettle();
       expect(find.text('Free video library'), findsOneWidget);
-      await tap(tester, find.text('Morning Sun Salutations'));
-      expect(find.byType(VideoPlayerScreen), findsOneWidget);
+      expect(find.text('This video is no longer available'), findsOneWidget);
+      await tap(tester, find.text(testVideo.title));
+      expect(find.byType(FreeVideoDetailScreen), findsOneWidget);
     },
   );
 
@@ -222,6 +228,7 @@ void main() {
               authControllerProvider.overrideWith(
                 AuthenticatedTestAuthNotifier.new,
               ),
+              freeVideoRepositoryProvider.overrideWithValue(FakeFreeVideos()),
             ],
             child: const YogaApp(),
           ),
