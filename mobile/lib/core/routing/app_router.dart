@@ -35,9 +35,11 @@ class AppRouter {
   String? _redirect(BuildContext context, GoRouterState state) {
     final accountStatus = _ref.read(authControllerProvider).status;
     final requiredRoute = switch (accountStatus) {
+      AuthStatus.initializing => '/firebase-loading',
       AuthStatus.unauthenticated => '/login',
       AuthStatus.needsOnboarding => '/onboarding',
       AuthStatus.pendingDeletion => '/account-recovery',
+      AuthStatus.sessionReplaced => '/device-security',
       AuthStatus.authenticated => null,
     };
     final current = state.matchedLocation;
@@ -45,7 +47,11 @@ class AppRouter {
       return current == requiredRoute ? null : requiredRoute;
     }
     return switch (current) {
-      '/login' || '/onboarding' || '/account-recovery' => '/home',
+      '/login' ||
+      '/onboarding' ||
+      '/account-recovery' ||
+      '/firebase-loading' ||
+      '/device-security' => '/home',
       _ => null,
     };
   }
@@ -224,6 +230,15 @@ class AppRouter {
       GoRoute(
         path: '/account-recovery',
         builder: (context, state) => const AccountRecoveryScreen(),
+      ),
+      GoRoute(
+        path: '/firebase-loading',
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
+      GoRoute(
+        path: '/device-security',
+        builder: (context, state) => const SingleDeviceSecurityScreen(),
       ),
     ],
   );

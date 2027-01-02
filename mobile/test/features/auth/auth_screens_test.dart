@@ -3,12 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yoga_with_renu_tayal/core/theme/app_theme.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/login_screen.dart';
+import 'package:yoga_with_renu_tayal/features/auth/presentation/auth_controller.dart';
+import 'package:yoga_with_renu_tayal/features/auth/domain/auth_repository.dart';
+import 'package:yoga_with_renu_tayal/features/auth/domain/auth_state.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/onboarding_screen.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/single_device_security_screen.dart';
 
 void main() {
   Widget wrap(Widget child) {
     return ProviderScope(
+      overrides: child is OnboardingScreen
+          ? [authControllerProvider.overrideWith(_RegistrationAuthNotifier.new)]
+          : const [],
       child: MaterialApp(theme: AppTheme.light(), home: child),
     );
   }
@@ -45,9 +51,9 @@ void main() {
         expect(find.text('Complete your profile'), findsOneWidget);
         expect(find.text('Full name'), findsOneWidget);
         expect(find.text('Email address'), findsOneWidget);
-        expect(find.text('Age'), findsOneWidget);
+        expect(find.text('Date of birth'), findsOneWidget);
         expect(find.text('Gender'), findsOneWidget);
-        expect(find.textContaining('Terms, Privacy Policy'), findsOneWidget);
+        expect(find.text('Terms'), findsOneWidget);
 
         // Out-of-scope batch booking should NOT appear
         expect(find.text('Preferred live batch'), findsNothing);
@@ -57,7 +63,7 @@ void main() {
         await tester.tap(find.text('Save & continue'));
         await tester.pump();
         expect(
-          find.text('Please accept the policies to continue.'),
+          find.text('Please accept each required policy to continue.'),
           findsOneWidget,
         );
       },
@@ -79,4 +85,21 @@ void main() {
       },
     );
   });
+}
+
+final class _RegistrationAuthNotifier extends AuthController {
+  @override
+  AuthState build() => const AuthState(
+    status: AuthStatus.needsOnboarding,
+    requirements: RegistrationRequirements(
+      policies: [PolicyRequirement(type: 'terms', version: 1, title: 'Terms')],
+      parentalConsent: PolicyRequirement(
+        type: 'parental_consent',
+        version: 1,
+        title: 'Parental consent',
+      ),
+      genders: ['female', 'male'],
+      minimumAgeWithoutConsent: 18,
+    ),
+  );
 }

@@ -49,27 +49,22 @@ void main() {
     matching: find.text(label),
   );
 
-  testWidgets('FR-001 FR-002 FR-131 opens Home after local onboarding', (
+  testWidgets('FR-001 FR-002 FR-131 opens Home for an authenticated student', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: YogaApp()));
-    await tester.enterText(find.byKey(const Key('phone_input')), '0000000010');
-    await tester.enterText(find.byKey(const Key('otp_input')), kMockOtp);
-    await tap(tester, find.text('Verify & sign in'));
-    await tester.enterText(
-      find.byKey(const Key('onboarding_name_input')),
-      'Test Student',
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            AuthenticatedTestAuthNotifier.new,
+          ),
+        ],
+        child: const YogaApp(),
+      ),
     );
-    await tester.enterText(
-      find.byKey(const Key('onboarding_email_input')),
-      'test@example.invalid',
-    );
-    await tester.enterText(find.byKey(const Key('onboarding_age_input')), '25');
-    await tap(tester, find.text('Female'));
-    await tap(tester, find.byType(CheckboxListTile));
-    await tap(tester, find.text('Save & continue'));
+    await tester.pumpAndSettle();
 
-    expect(find.text('Namaste, Test'), findsOneWidget);
+    expect(find.text('Namaste, Ananya'), findsOneWidget);
     expect(tab('Home'), findsOneWidget);
   });
 

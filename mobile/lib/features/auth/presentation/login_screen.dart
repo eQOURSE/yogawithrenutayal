@@ -33,16 +33,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  void _verify() {
+  Future<void> _verify() async {
     final auth = ref.read(authControllerProvider.notifier);
-    final verified = auth.verifyOtpAndSignIn(
-      rawPhone: _phoneController.text,
-      rawOtp: _otpController.text,
-    );
-    if (!verified) return;
+    final current = ref.read(authControllerProvider);
+    if (!current.otpSent) {
+      await auth.requestOtp(_phoneController.text);
+    } else {
+      await auth.verifyOtp(_otpController.text);
+    }
 
     final status = ref.read(authControllerProvider).status;
-    context.go(status == AuthStatus.needsOnboarding ? '/onboarding' : '/home');
+    if (!mounted) return;
+    if (status == AuthStatus.needsOnboarding) {
+      context.go('/onboarding');
+    } else if (status == AuthStatus.authenticated) {
+      context.go('/home');
+    } else if (status == AuthStatus.pendingDeletion) {
+      context.go('/account-recovery');
+    }
   }
 
   @override
@@ -50,6 +58,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final error = ref.watch(
       authControllerProvider.select((state) => state.validationError),
     );
+    final authState = ref.watch(authControllerProvider);
     final isPhoneError = error == AppStrings.invalidMobileError;
     final auth = ref.read(authControllerProvider.notifier);
 
@@ -132,8 +141,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: AppSpacing.xl),
                   PrimaryButton(
                     label: AppStrings.verifyAndSignIn,
-                    onPressed: _verify,
+                    onPressed: () => _verify(),
+                    isLoading: authState.isLoading,
                   ),
+                  if (authState.otpSent) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Center(
+                      child: TextButton(
+                        onPressed: authState.resendSecondsRemaining == 0
+                            ? () => auth.resendOtp()
+                            : null,
+                        child: Text(
+                          authState.resendSecondsRemaining == 0
+                              ? AppStrings.resendOtp
+                              : '${AppStrings.resendOtp} (${authState.resendSecondsRemaining}s)',
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.lg),
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.lg),

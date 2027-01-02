@@ -1,6 +1,12 @@
 abstract interface class AuthGateway {
   Future<String> sendOtp(String phoneNumber);
-  Future<void> verifyOtp(String verificationId, String smsCode);
+  Future<String> verifyOtp(String verificationId, String smsCode);
   Future<String?> currentIdToken();
   Future<void> signOut();
+}
+
+final class AuthGatewayException implements Exception {
+  const AuthGatewayException(this.code);
+
+  final String code;
 }

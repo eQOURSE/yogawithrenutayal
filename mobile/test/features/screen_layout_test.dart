@@ -6,6 +6,9 @@ import 'package:yoga_with_renu_tayal/core/theme/app_theme.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/account_recovery_screen.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/onboarding_screen.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/single_device_security_screen.dart';
+import 'package:yoga_with_renu_tayal/features/auth/presentation/auth_controller.dart';
+import 'package:yoga_with_renu_tayal/features/auth/domain/auth_repository.dart';
+import 'package:yoga_with_renu_tayal/features/auth/domain/auth_state.dart';
 import 'package:yoga_with_renu_tayal/features/chat/presentation/chat_screen.dart';
 import 'package:yoga_with_renu_tayal/features/home/presentation/home_screen.dart';
 import 'package:yoga_with_renu_tayal/features/notifications/presentation/notifications_screen.dart';
@@ -64,6 +67,13 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: screen is OnboardingScreen
+              ? [
+                  authControllerProvider.overrideWith(
+                    _RegistrationAuthNotifier.new,
+                  ),
+                ]
+              : const [],
           child: MaterialApp(theme: AppTheme.light(), home: screen),
         ),
       );
@@ -105,6 +115,23 @@ void main() {
       }
     });
   }
+}
+
+final class _RegistrationAuthNotifier extends AuthController {
+  @override
+  AuthState build() => const AuthState(
+    status: AuthStatus.needsOnboarding,
+    requirements: RegistrationRequirements(
+      policies: [PolicyRequirement(type: 'terms', version: 1, title: 'Terms')],
+      parentalConsent: PolicyRequirement(
+        type: 'parental_consent',
+        version: 1,
+        title: 'Parental consent',
+      ),
+      genders: ['female', 'male'],
+      minimumAgeWithoutConsent: 18,
+    ),
+  );
 }
 
 class _Tab extends StatelessWidget {

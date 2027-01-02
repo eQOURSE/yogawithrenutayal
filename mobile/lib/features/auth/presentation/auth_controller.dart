@@ -1,171 +1,392 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yoga_with_renu_tayal/core/clock/app_clock.dart';
 import 'package:yoga_with_renu_tayal/core/config/app_strings.dart';
+import 'package:yoga_with_renu_tayal/core/firebase/auth_gateway.dart';
+import 'package:yoga_with_renu_tayal/core/network/api_failure.dart';
+import 'package:yoga_with_renu_tayal/core/network/api_client.dart';
+import 'package:yoga_with_renu_tayal/core/storage/secure_store.dart';
+import 'package:yoga_with_renu_tayal/features/auth/data/auth_repository.dart';
+import 'package:yoga_with_renu_tayal/features/auth/domain/auth_repository.dart';
 import 'package:yoga_with_renu_tayal/features/auth/domain/auth_state.dart';
 
-/// Mock local user registry for development/simulation (FR-001 to FR-011).
-/// In production this is replaced by Firebase Auth + backend session verification.
-class _MockUserRegistry {
-  static final _users = <String, _MockUserProfile>{};
-
-  static bool exists(String phone) => _users.containsKey(phone);
-
-  static _MockUserProfile? get(String phone) => _users[phone];
-
-  static void put(String phone, _MockUserProfile profile) {
-    _users[phone] = profile;
-  }
-
-  static void clear() => _users.clear();
-}
-
-class _MockUserProfile {
-  const _MockUserProfile({
-    required this.fullName,
-    required this.email,
-    required this.age,
-    required this.gender,
-  });
-
-  final String fullName;
-  final String email;
-  final String age;
-  final String gender;
-}
-
-/// Simulated OTP code accepted in local mock mode (FR-001).
-const String kMockOtp = '123456';
-
-/// Manages mobile OTP sign-in, mandatory registration, single-device session
-/// transfer, and 30-day pending-deletion recovery (`FR-001`–`FR-011`, `FR-131`).
 class AuthController extends Notifier<AuthState> {
   @override
-  AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
+  AuthState build() {
+    final client = ref.watch(authApiClientProvider);
+    final subscription = client.sessionEnded.listen(_onSessionEnded);
+    ref.onDispose(subscription.cancel);
+    return const AuthState(status: AuthStatus.unauthenticated);
+  }
+
+  AuthRepository get _repository => ref.read(authRepositoryProvider);
+  AuthGateway get _gateway => ref.read(authGatewayProvider);
+  SecureStore get _store => ref.read(secureStoreProvider);
+  AppClock get _clock => ref.read(appClockProvider);
 
   void clearError() {
-    if (state.validationError != null) {
-      state = state.copyWith(clearError: true);
-    }
+    if (state.validationError != null) state = state.copyWith(clearError: true);
   }
 
-  /// Verifies OTP against the local mock store and signs the user in.
-  ///
-  /// Existing users go straight to `authenticated`; new users go to
-  /// `needsOnboarding` to complete mandatory profile setup.
-  bool verifyOtpAndSignIn({required String rawPhone, required String rawOtp}) {
-    final digitsPhone = rawPhone.replaceAll(RegExp(r'\D'), '');
-    final digitsOtp = rawOtp.replaceAll(RegExp(r'\D'), '');
-
-    if (digitsPhone.length != 10) {
+  Future<void> requestOtp(String rawPhone) async {
+    final phone = normalizePhone(rawPhone);
+    if (phone == null) {
       state = state.copyWith(validationError: AppStrings.invalidMobileError);
-      return false;
+      return;
     }
-    if (digitsOtp.length != 6) {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final verificationId = await _repository.sendOtp(phone);
+      state = state.copyWith(
+        phoneNumber: phone,
+        verificationId: verificationId,
+        otpSent: true,
+        resendSecondsRemaining: 30,
+        isLoading: false,
+        clearError: true,
+      );
+    } catch (error) {
+      state = state.copyWith(
+        isLoading: false,
+        validationError: _gatewayMessage(error),
+      );
+    }
+  }
+
+  Future<void> resendOtp() async {
+    if (state.resendSecondsRemaining > 0) return;
+    await requestOtp(state.phoneNumber);
+  }
+
+  void tickResendCountdown() {
+    if (state.resendSecondsRemaining > 0) {
+      state = state.copyWith(
+        resendSecondsRemaining: state.resendSecondsRemaining - 1,
+      );
+    }
+  }
+
+  Future<void> verifyOtp(String rawOtp) async {
+    final otp = rawOtp.replaceAll(RegExp(r'\D'), '');
+    if (otp.length != 6) {
       state = state.copyWith(validationError: AppStrings.invalidOtpError);
-      return false;
+      return;
     }
-    if (digitsOtp != kMockOtp) {
-      state = state.copyWith(validationError: AppStrings.incorrectOtpError);
-      return false;
+    if (state.verificationId.isEmpty) {
+      state = state.copyWith(validationError: AppStrings.authUnavailable);
+      return;
     }
-
-    final phone = '+91 $digitsPhone';
-    final existing = _MockUserRegistry.get(phone);
-
-    state = state.copyWith(
-      clearError: true,
-      phoneNumber: phone,
-      status: existing == null
-          ? AuthStatus.needsOnboarding
-          : AuthStatus.authenticated,
-      fullName: existing?.fullName ?? '',
-      email: existing?.email ?? '',
-      age: existing?.age ?? '',
-      gender: existing?.gender ?? '',
-      acceptedPolicies: existing != null,
-    );
-    return true;
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final idToken = await _repository.verifyOtp(state.verificationId, otp);
+      await signInWithVerifiedToken(idToken);
+    } catch (error) {
+      state = state.copyWith(
+        isLoading: false,
+        validationError: _gatewayMessage(error),
+      );
+    }
   }
 
-  void setGender(String gender) {
-    state = state.copyWith(gender: gender, clearError: true);
+  Future<void> signInWithVerifiedToken(String idToken) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final deviceId = await DeviceIdProvider(_store).getOrCreate();
+      final result = await _repository.signIn(
+        idToken: idToken,
+        deviceId: deviceId,
+      );
+      await _store.saveSessionToken(result.sessionToken);
+      _setAuthenticated(await _repository.currentProfile());
+    } on ApiException catch (error) {
+      final code = error.failure.knownCode;
+      if (code == KnownApiCode.studentNotRegistered) {
+        try {
+          final requirements = await _repository.loadRequirements();
+          state = state.copyWith(
+            status: AuthStatus.needsOnboarding,
+            requirements: requirements,
+            isLoading: false,
+            clearError: true,
+          );
+        } catch (requirementsError) {
+          state = state.copyWith(
+            isLoading: false,
+            validationError: _apiMessage(requirementsError),
+          );
+        }
+      } else if (code == KnownApiCode.studentPendingDeletion) {
+        state = state.copyWith(
+          status: AuthStatus.pendingDeletion,
+          purgeAfter: _purgeAfter(error.failure.details),
+          isLoading: false,
+          clearError: true,
+        );
+      } else if (code == KnownApiCode.studentAccessDenied) {
+        state = state.copyWith(
+          status: AuthStatus.unauthenticated,
+          isLoading: false,
+          validationError: AppStrings.accessRestricted,
+        );
+      } else {
+        state = state.copyWith(
+          status: AuthStatus.unauthenticated,
+          isLoading: false,
+          validationError: _apiMessage(error),
+        );
+      }
+    } catch (error) {
+      state = state.copyWith(
+        isLoading: false,
+        validationError: _apiMessage(error),
+      );
+    }
   }
 
-  void togglePolicyConsent(bool accepted) {
-    state = state.copyWith(acceptedPolicies: accepted, clearError: true);
+  Future<void> restoreSession() async {
+    final token = await _store.readSessionToken();
+    if (token == null || token.isEmpty) {
+      state = state.copyWith(
+        status: AuthStatus.unauthenticated,
+        isLoading: false,
+      );
+      return;
+    }
+    try {
+      _setAuthenticated(await _repository.currentProfile());
+    } on ApiException catch (error) {
+      await _store.clearSessionToken();
+      await _gateway.signOut();
+      state = state.copyWith(
+        status: AuthStatus.unauthenticated,
+        isLoading: false,
+        validationError: error.failure.type == ApiFailureType.network
+            ? AppStrings.offlineError
+            : null,
+      );
+    } catch (_) {
+      if (state.status == AuthStatus.initializing) {
+        state = state.copyWith(
+          status: AuthStatus.unauthenticated,
+          isLoading: false,
+        );
+      }
+    }
   }
 
-  bool completeOnboarding({
+  Future<void> register({
     required String fullName,
     required String email,
-    required String age,
-  }) {
-    if (!state.acceptedPolicies) {
-      state = state.copyWith(validationError: AppStrings.policyConsentError);
-      return false;
+    required String dateOfBirth,
+    required String gender,
+    required Set<String> acceptedPolicyTypes,
+    required bool parentalConsent,
+  }) async {
+    final requirements = state.requirements;
+    if (requirements == null) {
+      state = state.copyWith(validationError: AppStrings.authUnavailable);
+      return;
     }
-
-    final parsedAge = int.tryParse(age.trim());
-    if (fullName.trim().isEmpty ||
-        !email.contains('@') ||
-        parsedAge == null ||
-        parsedAge <= 0 ||
-        state.gender.isEmpty) {
+    if (acceptedPolicyTypes.length != requirements.policies.length ||
+        !requirements.policies.every(
+          (policy) => acceptedPolicyTypes.contains(policy.type),
+        )) {
+      state = state.copyWith(validationError: AppStrings.policyRequiredError);
+      return;
+    }
+    final idToken = await _gateway.currentIdToken();
+    if (idToken == null || idToken.isEmpty) {
+      state = state.copyWith(validationError: AppStrings.authUnavailable);
+      return;
+    }
+    final parsedDob = DateTime.tryParse(dateOfBirth);
+    if (parsedDob == null || parsedDob.isAfter(_clock.istNow())) {
       state = state.copyWith(validationError: AppStrings.mandatoryFieldsError);
-      return false;
+      return;
     }
-
-    // Persist to mock registry so the user is recognised on next sign-in.
-    _MockUserRegistry.put(
-      state.phoneNumber,
-      _MockUserProfile(
-        fullName: fullName.trim(),
-        email: email.trim(),
-        age: age.trim(),
-        gender: state.gender,
-      ),
-    );
-
-    state = state.copyWith(
-      clearError: true,
-      fullName: fullName.trim(),
-      email: email.trim(),
-      age: age.trim(),
-      status: AuthStatus.authenticated,
-    );
-    return true;
+    final minor =
+        _ageOn(parsedDob, _clock.istNow()) <
+        requirements.minimumAgeWithoutConsent;
+    if (minor != parentalConsent) {
+      state = state.copyWith(validationError: AppStrings.policyRequiredError);
+      return;
+    }
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final deviceId = await DeviceIdProvider(_store).getOrCreate();
+      final result = await _repository.register(
+        RegistrationInput(
+          idToken: idToken,
+          deviceId: deviceId,
+          fullName: fullName.trim(),
+          email: email.trim(),
+          dateOfBirth: dateOfBirth,
+          gender: gender,
+          acceptedPolicies: requirements.policies,
+          parentalConsent: minor
+              ? PolicyAcceptance(
+                  version: requirements.parentalConsent.version,
+                  accepted: true,
+                )
+              : null,
+        ),
+      );
+      await _store.saveSessionToken(result.sessionToken);
+      _setAuthenticated(await _repository.currentProfile());
+    } on ApiException catch (error) {
+      if (error.failure.knownCode == KnownApiCode.invalidState) {
+        try {
+          state = state.copyWith(
+            requirements: await _repository.loadRequirements(),
+            isLoading: false,
+            validationError: AppStrings.policyRequiredError,
+          );
+        } catch (_) {
+          state = state.copyWith(
+            isLoading: false,
+            validationError: _apiMessage(error),
+          );
+        }
+        return;
+      }
+      state = state.copyWith(
+        isLoading: false,
+        validationError: _apiMessage(error),
+        fieldErrors: _fieldErrors(error.failure.details),
+      );
+    }
   }
 
-  void requestDeletion() {
-    state = state.copyWith(
-      status: AuthStatus.pendingDeletion,
-      deletionDeadlineDaysRemaining: 30,
-      clearError: true,
-    );
+  Future<String?> loadPolicyText(String policyType) async {
+    try {
+      return await _repository.loadPolicyText(policyType);
+    } catch (_) {
+      state = state.copyWith(validationError: AppStrings.authUnavailable);
+      return null;
+    }
   }
 
-  void recoverAccount() {
-    state = state.copyWith(status: AuthStatus.authenticated, clearError: true);
-  }
-
-  void signOut() {
+  Future<void> logout() async {
     state = const AuthState(status: AuthStatus.unauthenticated);
+    try {
+      await _repository.logout();
+    } catch (_) {
+      // Local sign-out is required even when the network request fails.
+    } finally {
+      await _store.clearSessionToken();
+      await _gateway.signOut();
+    }
   }
-}
 
-/// Pre-authenticated test notifier for router/shell tests.
-class AuthenticatedTestAuthNotifier extends AuthController {
-  @override
-  AuthState build() => const AuthState(
-    status: AuthStatus.authenticated,
-    phoneNumber: '+91 9876543210',
-    fullName: 'Ananya Sharma',
-    email: 'ananya@example.com',
-    age: '29',
-    gender: 'Female',
-    acceptedPolicies: true,
+  Future<void> signOut() => logout();
+
+  void setGender(String gender) => state = state.copyWith(gender: gender);
+
+  void requestDeletion() => state = state.copyWith(
+    status: AuthStatus.pendingDeletion,
+    deletionDeadlineDaysRemaining: 30,
   );
+
+  Future<void> recoverAccount() async {}
+
+  void _setAuthenticated(StudentProfile profile) {
+    state = state.copyWith(
+      status: AuthStatus.authenticated,
+      phoneNumber: profile.phoneNumber,
+      fullName: profile.fullName,
+      email: profile.email,
+      dateOfBirth: profile.dateOfBirth,
+      gender: profile.gender,
+      isLoading: false,
+      clearError: true,
+    );
+  }
+
+  void _onSessionEnded(SessionEndedReason reason) {
+    if (reason == SessionEndedReason.sessionInvalid) {
+      unawaited(_handleSessionReplaced());
+    } else {
+      state = state.copyWith(status: AuthStatus.unauthenticated);
+    }
+  }
+
+  Future<void> _handleSessionReplaced() async {
+    await _store.clearSessionToken();
+    await _gateway.signOut();
+    state = state.copyWith(
+      status: AuthStatus.sessionReplaced,
+      validationError: AppStrings.sessionReplaced,
+      isLoading: false,
+    );
+  }
+
+  String? normalizePhone(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.length != 10 || !RegExp(r'^[6-9]').hasMatch(digits)) return null;
+    return '+91$digits';
+  }
+
+  int _ageOn(DateTime dob, DateTime today) {
+    var age = today.year - dob.year;
+    final birthday = DateTime(today.year, dob.month, dob.day);
+    if (today.isBefore(birthday)) age--;
+    return age;
+  }
+
+  String _gatewayMessage(Object error) => switch (error) {
+    AuthGatewayException(code: 'invalid-verification-code') =>
+      AppStrings.wrongOtpError,
+    AuthGatewayException(code: 'session-expired') => AppStrings.expiredOtpError,
+    AuthGatewayException(code: 'too-many-requests') =>
+      AppStrings.tooManyOtpAttemptsError,
+    _ => AppStrings.authUnavailable,
+  };
+
+  String _apiMessage(Object error) => switch (error) {
+    ApiException(:final failure) when failure.type == ApiFailureType.network =>
+      AppStrings.offlineError,
+    ApiException(:final failure)
+        when failure.knownCode == KnownApiCode.rateLimited =>
+      '${AppStrings.rateLimited} ${failure.retryAfterSeconds ?? 0}s',
+    ApiException(:final failure)
+        when failure.knownCode == KnownApiCode.studentAccessDenied =>
+      AppStrings.accessRestricted,
+    _ => AppStrings.authUnavailable,
+  };
+
+  Map<String, String> _fieldErrors(Object? details) {
+    if (details is! Map) return const {};
+    final candidate = details['fieldErrors'] ?? details['fields'] ?? details;
+    if (candidate is! Map) return const {};
+    return {
+      for (final entry in candidate.entries)
+        if (entry.key is String && entry.value is String)
+          entry.key as String: entry.value as String,
+    };
+  }
+
+  String? _purgeAfter(Object? details) {
+    if (details is Map && details['purgeAfter'] is String) {
+      return details['purgeAfter'] as String;
+    }
+    return null;
+  }
 }
 
 final authControllerProvider = NotifierProvider<AuthController, AuthState>(
   AuthController.new,
 );
+
+final class AuthenticatedTestAuthNotifier extends AuthController {
+  @override
+  AuthState build() => const AuthState(
+    status: AuthStatus.authenticated,
+    phoneNumber: '+919876543210',
+    fullName: 'Ananya Sharma',
+    email: 'ananya@example.com',
+    dateOfBirth: '1997-01-01',
+    gender: 'female',
+    acceptedPolicies: true,
+  );
+}

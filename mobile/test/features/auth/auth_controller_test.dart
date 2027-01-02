@@ -6,12 +6,14 @@ import 'package:yoga_with_renu_tayal/core/network/api_failure.dart';
 import 'package:yoga_with_renu_tayal/core/storage/secure_store.dart';
 import 'package:yoga_with_renu_tayal/features/auth/data/auth_repository.dart';
 import 'package:yoga_with_renu_tayal/features/auth/domain/auth_repository.dart';
+import 'package:yoga_with_renu_tayal/features/auth/domain/auth_state.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/auth_controller.dart';
 
 final class _FakeGateway implements AuthGateway {
   String? token = 'firebase-token';
   int verifyCalls = 0;
   bool signedOut = false;
+  String? verifyError;
 
   @override
   Future<String> sendOtp(String phoneNumber) async => 'verification-id';
@@ -19,6 +21,7 @@ final class _FakeGateway implements AuthGateway {
   @override
   Future<String> verifyOtp(String verificationId, String smsCode) async {
     verifyCalls++;
+    if (verifyError != null) throw AuthGatewayException(verifyError!);
     return token!;
   }
 
@@ -32,16 +35,28 @@ final class _FakeGateway implements AuthGateway {
 final class _FakeRepository implements AuthRepository {
   SignInResult? signInResult;
   ApiException? signInError;
-  StudentProfile? profile;
+  StudentProfile? profile = StudentProfile(
+    id: 'student-1',
+    phoneNumber: '+919876543210',
+    fullName: 'Renu',
+    email: 'renu@example.com',
+    dateOfBirth: '1990-01-01',
+    gender: 'female',
+    status: 'active',
+    createdAt: DateTime(2027, 1, 1),
+  );
   bool logoutCalled = false;
   int requirementsCalls = 0;
+  String? verifyError;
 
   @override
   Future<String> sendOtp(String phoneNumber) async => 'verification-id';
 
   @override
-  Future<String> verifyOtp(String verificationId, String smsCode) async =>
-      'firebase-token';
+  Future<String> verifyOtp(String verificationId, String smsCode) async {
+    if (verifyError != null) throw AuthGatewayException(verifyError!);
+    return 'firebase-token';
+  }
 
   @override
   Future<SignInResult> signIn({
@@ -56,9 +71,7 @@ final class _FakeRepository implements AuthRepository {
   Future<RegistrationRequirements> loadRequirements() async {
     requirementsCalls++;
     return const RegistrationRequirements(
-      policies: [
-        PolicyRequirement(type: 'terms', version: 1, title: 'Terms'),
-      ],
+      policies: [PolicyRequirement(type: 'terms', version: 1, title: 'Terms')],
       parentalConsent: PolicyRequirement(
         type: 'parental_consent',
         version: 1,
@@ -70,8 +83,10 @@ final class _FakeRepository implements AuthRepository {
   }
 
   @override
-  Future<SignInResult> register(RegistrationInput input) async =>
-      signInResult!;
+  Future<String> loadPolicyText(String policyType) async => 'Policy text';
+
+  @override
+  Future<SignInResult> register(RegistrationInput input) async => signInResult!;
 
   @override
   Future<StudentProfile> currentProfile() async => profile!;
@@ -81,6 +96,34 @@ final class _FakeRepository implements AuthRepository {
 }
 
 void main() {
+  test(
+    'FR-001 OTP errors and resend countdown are plain and deterministic',
+    () async {
+      final gateway = _FakeGateway()..verifyError = 'invalid-verification-code';
+      final container = ProviderContainer(
+        overrides: [
+          authGatewayProvider.overrideWithValue(gateway),
+          authRepositoryProvider.overrideWithValue(
+            _FakeRepository()..verifyError = 'invalid-verification-code',
+          ),
+          secureStoreProvider.overrideWithValue(InMemorySecureStore()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(authControllerProvider.notifier);
+      await controller.requestOtp('9876543210');
+      expect(container.read(authControllerProvider).resendSecondsRemaining, 30);
+      controller.tickResendCountdown();
+      expect(container.read(authControllerProvider).resendSecondsRemaining, 29);
+      await controller.verifyOtp('123456');
+      expect(
+        container.read(authControllerProvider).validationError,
+        'That code is incorrect. Check it and try again.',
+      );
+    },
+  );
+
   test('FR-001/FR-003 repository sign-in saves the session token', () async {
     final repository = _FakeRepository()
       ..signInResult = const SignInResult(
@@ -140,7 +183,8 @@ void main() {
   });
 
   test('FR-004 logout clears the local session when the API fails', () async {
-    final store = InMemorySecureStore()..values[SecureStore.sessionTokenKey] = 'old';
+    final store = InMemorySecureStore()
+      ..values[SecureStore.sessionTokenKey] = 'old';
     final repository = _FakeRepository()
       ..signInResult = const SignInResult(
         sessionToken: 'new',
