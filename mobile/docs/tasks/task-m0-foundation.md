@@ -82,7 +82,7 @@ Use **`dio`** (justify in the PR: interceptors, cancellation, typed errors).
 - Add **`firebase_core`** and **`firebase_auth`**. Initialise in `bootstrap` per flavor.
 - `google-services.json` (Android, per flavor source set) and `GoogleService-Info.plist` (iOS)
   are **not committed**. Add them to `mobile/.gitignore` and document in `mobile/README.md` where
-  each developer downloads them (Firebase project `yoga-app-4106f`, the dev apps).
+  each developer downloads them (Firebase project `yogawithrenutayal`, the dev apps).
 - If a config file is missing, show a clear setup error in debug, not a crash.
 - Wrap Firebase behind an `AuthGateway` interface (`sendOtp`, `verifyOtp`, `currentIdToken`,
   `signOut`), so app code and tests never touch the Firebase SDK directly. M1 implements the flows.
