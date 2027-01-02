@@ -1,14 +1,15 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yoga_with_renu_tayal/core/config/app_config.dart';
 import 'package:yoga_with_renu_tayal/main.dart';
 
 void main() {
   test('FR-001 mobile CI rejects tracked Firebase configuration files', () {
     final workflow = File('../.github/workflows/mobile.yml').readAsStringSync();
     expect(workflow, contains('git ls-files'));
-    expect(workflow, contains('google-services.json'));
-    expect(workflow, contains('GoogleService-Info.plist'));
+    expect(workflow, contains(r'google-services\.json'));
+    expect(workflow, contains(r'GoogleService-Info\.plist'));
   });
 
   testWidgets('FR-001 non-Firebase initialization failure shows setup error', (
