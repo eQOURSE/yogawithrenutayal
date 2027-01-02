@@ -1,0 +1,359 @@
+{
+  "name": "assets/canvas_node_node_9185930109144991326",
+  "displayName": "Yoga with Renu \u2014 Design System",
+  "identity": {
+    "name": "Yoga with Renu",
+    "statement": "Calm, modern, light-mode mobile wellness design system with deep teal, soft mint, warm peach accents, Playfair Display headings, and Inter body typography."
+  },
+  "tokens": {
+    "surface": {
+      "light": {
+        "outline": "#E5E7EB",
+        "background": "#FFFFFF",
+        "surface": "#F8FAFC",
+        "onSurface": "#4B5563",
+        "foreground": "#1F2937"
+      },
+      "dark": {
+        "outline": "#E5E7EB",
+        "onSurface": "#4B5563",
+        "foreground": "#1F2937",
+        "surface": "#F8FAFC",
+        "background": "#FFFFFF"
+      }
+    },
+    "colors": [
+      {
+        "foreground": "#1F2937",
+        "name": "Background",
+        "value": "#FFFFFF",
+        "id": "background",
+        "role": "background"
+      },
+      {
+        "name": "Button Gradient End",
+        "role": "button-gradient-end",
+        "value": "#02D2DB",
+        "id": "button-gradient-end"
+      },
+      {
+        "role": "button-gradient-mid",
+        "id": "button-gradient-mid",
+        "name": "Button Gradient Mid",
+        "value": "#07DF9E"
+      },
+      {
+        "role": "button-gradient-start",
+        "value": "#009C91",
+        "id": "button-gradient-start",
+        "name": "Button Gradient Start"
+      },
+      {
+        "id": "disabled",
+        "name": "Disabled",
+        "value": "#E5E7EB",
+        "foreground": "#4B5563",
+        "role": "disabled"
+      },
+      {
+        "value": "#B91C1C",
+        "name": "Error",
+        "id": "error",
+        "foreground": "#FFFFFF",
+        "role": "error"
+      },
+      {
+        "foreground": "#B91C1C",
+        "name": "Error Container",
+        "value": "#FEF2F2",
+        "id": "error-container",
+        "role": "error-container"
+      },
+      {
+        "name": "Outline",
+        "role": "outline",
+        "value": "#6B7280",
+        "id": "outline"
+      },
+      {
+        "role": "outline-variant",
+        "value": "#E5E7EB",
+        "name": "Outline Variant",
+        "id": "outline-variant"
+      },
+      {
+        "id": "primary",
+        "name": "Primary",
+        "foreground": "#FFFFFF",
+        "value": "#007B70",
+        "role": "primary"
+      },
+      {
+        "id": "primary-pressed",
+        "role": "primary-pressed",
+        "value": "#005E56",
+        "name": "Primary Pressed",
+        "foreground": "#FFFFFF"
+      },
+      {
+        "name": "Secondary",
+        "foreground": "#1F2937",
+        "value": "#D8F3EE",
+        "id": "secondary",
+        "role": "secondary"
+      },
+      {
+        "value": "#007B70",
+        "name": "Success",
+        "role": "success",
+        "foreground": "#FFFFFF",
+        "id": "success"
+      },
+      {
+        "id": "success-container",
+        "role": "success-container",
+        "value": "#D8F3EE",
+        "foreground": "#1F2937",
+        "name": "Success Container"
+      },
+      {
+        "role": "surface",
+        "name": "Surface",
+        "id": "surface",
+        "value": "#FFFFFF",
+        "foreground": "#1F2937"
+      },
+      {
+        "id": "surface-alt",
+        "role": "surface-alt",
+        "foreground": "#1F2937",
+        "name": "Surface Alt",
+        "value": "#F8FAFC"
+      },
+      {
+        "value": "#D8F3EE",
+        "name": "Surface Highlight",
+        "foreground": "#1F2937",
+        "id": "surface-highlight",
+        "role": "surface-highlight"
+      },
+      {
+        "id": "surface-variant",
+        "role": "surface-variant",
+        "value": "#F8FAFC",
+        "foreground": "#4B5563",
+        "name": "Surface Variant"
+      },
+      {
+        "foreground": "#1F2937",
+        "role": "tertiary-peach",
+        "name": "Tertiary Peach",
+        "id": "tertiary-peach",
+        "value": "#F49A65"
+      },
+      {
+        "id": "tertiary-teal",
+        "role": "tertiary-teal",
+        "foreground": "#1F2937",
+        "name": "Tertiary Teal",
+        "value": "#00A88F"
+      },
+      {
+        "value": "#92400E",
+        "name": "Warning",
+        "id": "warning",
+        "role": "warning",
+        "foreground": "#FFFFFF"
+      },
+      {
+        "id": "warning-container",
+        "name": "Warning Container",
+        "foreground": "#92400E",
+        "value": "#FFF7ED",
+        "role": "warning-container"
+      }
+    ],
+    "spacing": [
+      {
+        "value": "24px",
+        "name": "2xl",
+        "id": "2xl"
+      },
+      {
+        "value": "32px",
+        "id": "3xl",
+        "name": "3xl"
+      },
+      {
+        "value": "40px",
+        "id": "4xl",
+        "name": "4xl"
+      },
+      {
+        "value": "48px",
+        "id": "5xl",
+        "name": "5xl"
+      },
+      {
+        "id": "lg",
+        "name": "lg",
+        "value": "16px"
+      },
+      {
+        "id": "md",
+        "value": "12px",
+        "name": "md"
+      },
+      {
+        "id": "sm",
+        "value": "8px",
+        "name": "sm"
+      },
+      {
+        "id": "xl",
+        "name": "xl",
+        "value": "20px"
+      },
+      {
+        "id": "xs",
+        "name": "xs",
+        "value": "4px"
+      }
+    ],
+    "radius": [
+      {
+        "name": "2xl",
+        "id": "2xl",
+        "value": "24px"
+      },
+      {
+        "value": "12px",
+        "name": "DEFAULT",
+        "id": "DEFAULT"
+      },
+      {
+        "value": "9999px",
+        "name": "full",
+        "id": "full"
+      },
+      {
+        "value": "16px",
+        "name": "lg",
+        "id": "lg"
+      },
+      {
+        "name": "md",
+        "value": "12px",
+        "id": "md"
+      },
+      {
+        "id": "sm",
+        "name": "sm",
+        "value": "4px"
+      },
+      {
+        "value": "20px",
+        "name": "xl",
+        "id": "xl"
+      }
+    ],
+    "type": [
+      {
+        "size": "16px",
+        "family": "Inter",
+        "lineHeight": "24px",
+        "name": "Body LG",
+        "weight": 400,
+        "id": "body-lg"
+      },
+      {
+        "name": "Body MD",
+        "weight": 400,
+        "lineHeight": "20px",
+        "size": "14px",
+        "id": "body-md",
+        "family": "Inter"
+      },
+      {
+        "name": "Body SM",
+        "lineHeight": "18px",
+        "family": "Inter",
+        "size": "12px",
+        "weight": 400,
+        "id": "body-sm"
+      },
+      {
+        "id": "display-lg",
+        "name": "Display LG",
+        "weight": 700,
+        "lineHeight": "40px",
+        "size": "32px",
+        "family": "Playfair Display"
+      },
+      {
+        "size": "28px",
+        "family": "Playfair Display",
+        "lineHeight": "36px",
+        "name": "Headline LG",
+        "id": "headline-lg",
+        "weight": 600
+      },
+      {
+        "lineHeight": "32px",
+        "family": "Playfair Display",
+        "size": "24px",
+        "id": "headline-md",
+        "name": "Headline MD",
+        "weight": 600
+      },
+      {
+        "lineHeight": "24px",
+        "id": "label-lg",
+        "name": "Label LG",
+        "family": "Inter",
+        "size": "16px",
+        "weight": 600
+      },
+      {
+        "weight": 500,
+        "id": "label-md",
+        "name": "Label MD",
+        "lineHeight": "20px",
+        "family": "Inter",
+        "size": "14px"
+      },
+      {
+        "id": "label-sm",
+        "family": "Inter",
+        "lineHeight": "16px",
+        "size": "12px",
+        "name": "Label SM",
+        "weight": 500
+      },
+      {
+        "lineHeight": "32px",
+        "weight": 700,
+        "size": "24px",
+        "id": "metric-lg",
+        "name": "Metric LG",
+        "family": "Inter"
+      },
+      {
+        "size": "20px",
+        "family": "Inter",
+        "lineHeight": "28px",
+        "weight": 600,
+        "id": "title-lg",
+        "name": "Title LG"
+      },
+      {
+        "size": "16px",
+        "lineHeight": "24px",
+        "weight": 600,
+        "id": "title-md",
+        "family": "Inter",
+        "name": "Title MD"
+      }
+    ]
+  }
+}

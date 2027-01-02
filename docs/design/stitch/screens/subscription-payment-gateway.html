@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subscription &amp; Payment Gateway — Yoga with Renu</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="fead9e01525a5512===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#007B70',
+        'on-primary': '#FFFFFF',
+        'primary-pressed': '#005E56',
+        'on-primary-pressed': '#FFFFFF',
+        'secondary': '#D8F3EE',
+        'on-secondary': '#1F2937',
+        'tertiary-teal': '#00A88F',
+        'on-tertiary-teal': '#1F2937',
+        'button-gradient-start': '#009C91',
+        'button-gradient-mid': '#07DF9E',
+        'button-gradient-end': '#02D2DB',
+        'tertiary-peach': '#F49A65',
+        'on-tertiary-peach': '#1F2937',
+        'background': '#FFFFFF',
+        'on-background': '#1F2937',
+        'surface': '#FFFFFF',
+        'on-surface': '#1F2937',
+        'surface-alt': '#F8FAFC',
+        'on-surface-alt': '#1F2937',
+        'surface-highlight': '#D8F3EE',
+        'on-surface-highlight': '#1F2937',
+        'surface-variant': '#F8FAFC',
+        'on-surface-variant': '#4B5563',
+        'on-surface-muted': '#6B7280',
+        'outline': '#6B7280',
+        'outline-variant': '#E5E7EB',
+        'disabled': '#E5E7EB',
+        'on-disabled': '#4B5563',
+        'success': '#007B70',
+        'on-success': '#FFFFFF',
+        'success-container': '#D8F3EE',
+        'on-success-container': '#1F2937',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#B91C1C',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF7ED',
+        'on-warning-container': '#92400E',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        '4xl': '40px',
+        '5xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'metric': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '40px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'metric-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '140ms',
+        'transition': '220ms',
+        'sheet': '280ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'transition': '0ms',
+        'sheet': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'transition': 'ease-out',
+        'sheet': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-surface-alt text-on-background font-body antialiased">
+
+  <div class="max-w-[390px] mx-auto min-h-screen bg-background flex flex-col justify-between">
+
+    <div>
+      <!-- Contextual Header -->
+      <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-lg min-h-[56px] flex items-center gap-sm">
+        <button type="button" aria-label="Back to Profile" class="inline-flex items-center justify-center w-5xl h-5xl min-h-[48px] min-w-[48px] rounded-full text-on-surface hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <i data-lucide="arrow-left" class="w-6 h-6" aria-hidden="true"></i>
+        </button>
+        <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Membership &amp; checkout</h1>
+      </header>
+
+      <main class="px-xl py-lg flex flex-col gap-2xl">
+        <!-- Plan Selector -->
+        <section aria-labelledby="plan-heading" class="flex flex-col gap-md">
+          <h2 id="plan-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">
+            Choose a plan
+          </h2>
+          <div class="flex flex-col gap-sm">
+            <article class="rounded-lg bg-surface-highlight border border-primary p-lg flex items-center justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center gap-sm">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Monthly All-Access</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-tertiary-peach text-on-tertiary-peach">Current</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Live classes, library &amp; cloud reports</span>
+              </div>
+              <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">₹1,499</span>
+            </article>
+
+            <article class="rounded-lg bg-surface border border-outline-variant p-lg flex items-center justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Quarterly Pass (3 mo)</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Save 11% • Auto-renews every 90 days</span>
+              </div>
+              <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">₹3,999</span>
+            </article>
+          </div>
+        </section>
+
+        <!-- Payment Gateway Method -->
+        <section aria-labelledby="payment-method-heading" class="flex flex-col gap-md">
+          <h2 id="payment-method-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">
+            Payment method
+          </h2>
+          <div class="rounded-lg bg-surface border border-outline-variant divide-y divide-outline-variant">
+            <label class="p-lg flex items-center justify-between gap-md min-h-[48px] cursor-pointer">
+              <div class="flex items-center gap-md">
+                <i data-lucide="smartphone-nfc" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+                <div class="flex flex-col">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">UPI (GPay, PhonePe, Paytm)</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Instant verification</span>
+                </div>
+              </div>
+              <input type="radio" name="pay_method" checked class="w-5 h-5 text-primary focus:ring-primary">
+            </label>
+
+            <label class="p-lg flex items-center justify-between gap-md min-h-[48px] cursor-pointer">
+              <div class="flex items-center gap-md">
+                <i data-lucide="credit-card" class="w-5 h-5 text-on-surface-variant" aria-hidden="true"></i>
+                <div class="flex flex-col">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Debit or Credit Card</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Visa, Mastercard, RuPay</span>
+                </div>
+              </div>
+              <input type="radio" name="pay_method" class="w-5 h-5 text-primary focus:ring-primary">
+            </label>
+          </div>
+        </section>
+
+        <!-- Order Summary -->
+        <section aria-label="Order summary" class="rounded-lg bg-surface-alt p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Monthly All-Access</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">₹1,499</span>
+          </div>
+          <div class="flex items-center justify-between pt-sm border-t border-outline-variant">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Total due today</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">₹1,499</span>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="px-xl py-lg border-t border-outline-variant bg-surface flex flex-col gap-sm">
+      <button type="button" class="w-full inline-flex items-center justify-center gap-sm min-h-[48px] px-xl rounded-full bg-gradient-to-br from-button-gradient-start via-button-gradient-mid to-button-gradient-end text-on-surface hover:bg-primary hover:text-on-primary transition-colors duration-press ease-press">
+        <i data-lucide="lock" class="w-4 h-4" aria-hidden="true"></i>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">Pay ₹1,499</span>
+      </button>
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted text-center">
+        256-bit encrypted payment gateway
+      </p>
+    </footer>
+
+  </div>
+
+
+
+</body></html>

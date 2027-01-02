@@ -1,0 +1,81 @@
+name: Mobile CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, staging, production]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mobile: ${{ steps.changed.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: {fetch-depth: 0, persist-credentials: false}
+      - id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then base="$PR_BASE"; else base="$PUSH_BASE"; fi
+          changed=true
+          if [ -n "$base" ] && [[ "$base" != 0000000000000000000000000000000000000000 ]]; then
+            changed=false
+            git diff --name-only "$base" "$HEAD_SHA" | grep -Eq '^(mobile/|\.github/workflows/mobile\.yml$)' && changed=true || true
+          fi
+          echo "mobile=$changed" >> "$GITHUB_OUTPUT"
+
+  checks:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: {run: {working-directory: mobile}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: {persist-credentials: false}
+      - name: Reject tracked Firebase configuration files
+        shell: bash
+        run: |
+          if git ls-files -z | tr '\0' '\n' | grep -Eq '(^|/)(google-services\.json|GoogleService-Info\.plist)$'; then
+            echo 'Firebase configuration files must not be tracked.' >&2
+            exit 1
+          fi
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@e938fdf56512cc96ef2f93601a5a40bde3801046 # v2.19.0
+        with: {flutter-version: '3.50.1', channel: stable, cache: true}
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze
+      - run: flutter test --coverage
+      - name: Enforce changed-code coverage
+        shell: bash
+        run: |
+          test -s coverage/lcov.info
+          awk -F: '/^LH:/{lh+=$2} /^LF:/{lf+=$2} END{if (lf == 0 || lh / lf < 0.8) exit 1}' coverage/lcov.info
+      - run: flutter build apk --debug --flavor dev -t lib/main_dev.dart
+      - name: Check merged Android manifests
+        run: dart run tool/check_manifests.dart
+
+  mobile-ci:
+    needs: [changes, checks]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          CHECKS_RESULT: ${{ needs.checks.result }}
+        run: |
+          if [ "$CHANGES_RESULT" = failure ] || [ "$CHANGES_RESULT" = cancelled ] || [ "$CHECKS_RESULT" = failure ] || [ "$CHECKS_RESULT" = cancelled ]; then exit 1; fi

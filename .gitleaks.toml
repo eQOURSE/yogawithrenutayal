@@ -1,0 +1,44 @@
+[extend]
+useDefault = true
+
+# Test-only fake email token in the same historical red test commit.
+[[allowlists]]
+description = "Historical test-only fake email token"
+targetRules = ["generic-api-key"]
+commits = ["4247c1bb1f368b2d09fa56b23399ba14acbe654b"]
+
+# Test-only fake private-key fixture from the Task 8 commit; history is retained.
+[[allowlists]]
+description = "Historical test-only fake private-key fixture"
+targetRules = ["generic-api-key"]
+commits = ["42cd12dbd92dd5ab3cf4f86995951dd7977dc561"]
+
+# Test-only fake session and ID token fixtures from the foundation red-test commit.
+[[allowlists]]
+description = "Historical test-only fake session and ID tokens"
+targetRules = ["generic-api-key"]
+commits = ["be4914364e0171b13c7a661415641cb459e969ab"]
+
+[[allowlists]]
+description = "Historical test-only storage signing fixture from the object-storage red commit"
+targetRules = ["generic-api-key"]
+commits = ["60cbf7647f2b9f7dffe63555d3da823bbbef3d59"]
+paths = ["backend/src/platform/storage/object-storage.spec.ts"]
+
+[[allowlists]]
+description = "Fake test tokens copied by the accidental PR #28 squash into production"
+targetRules = ["generic-api-key"]
+commits = ["30b9b6522cebde5bee0cbff1e27c52ae68ddeb91"]
+paths = ["backend/src/core/logging/redaction.spec.ts"]
+
+[[allowlists]]
+description = "Historical test-only storage signing fixture from the Task 19 round-two red commit"
+targetRules = ["generic-api-key"]
+commits = ["bbae600e70c275b9cd457a669ccd8c9a3e55fe3f"]
+paths = ["backend/src/platform/storage/object-storage.spec.ts"]
+
+[[allowlists]]
+description = "Historical test-only storage signing fixture from the Task 19 round-two implementation commit"
+targetRules = ["generic-api-key"]
+commits = ["1da2adf46f0b90d1d211c67dc9d5bb6b0cf5d369"]
+paths = ["backend/src/platform/storage/object-storage.spec.ts"]
