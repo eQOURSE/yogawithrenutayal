@@ -10,6 +10,16 @@ void main() {
     expect(settings, contains('com.google.gms.google-services'));
     expect(app, contains('google-services.json'));
     expect(app, contains('apply(plugin = "com.google.gms.google-services")'));
+    expect(app, contains('tasks.configureEach'));
+    expect(app, contains('enabled = false'));
+    expect(app, contains('src/\$flavor/google-services.json'));
+  });
+
+  test('FR-001 mobile CI rejects tracked Firebase configuration files', () {
+    final workflow = File('../.github/workflows/mobile.yml').readAsStringSync();
+    expect(workflow, contains('git ls-files'));
+    expect(workflow, contains('google-services.json'));
+    expect(workflow, contains('GoogleService-Info.plist'));
   });
 
   testWidgets('FR-001 missing Firebase configuration shows setup error', (

@@ -1,4 +1,3 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum AppFlavor { dev, staging, prod }
@@ -11,27 +10,17 @@ extension AppFlavorName on AppFlavor {
   };
 }
 
-final class FirebaseOptionsSource {
-  const FirebaseOptionsSource({this.options});
-
-  final FirebaseOptions? options;
-}
-
 final class AppConfig {
   const AppConfig({
     required this.flavor,
     required this.apiBaseUrl,
-    this.firebaseOptions = const FirebaseOptionsSource(),
   });
 
   final AppFlavor flavor;
   final String apiBaseUrl;
-  final FirebaseOptionsSource firebaseOptions;
-
   static AppConfig fromEnvironment({
     required AppFlavor flavor,
     Map<String, String>? environment,
-    FirebaseOptionsSource firebaseOptions = const FirebaseOptionsSource(),
   }) {
     final supplied =
         environment?['API_BASE_URL'] ??
@@ -54,7 +43,6 @@ final class AppConfig {
     return AppConfig(
       flavor: flavor,
       apiBaseUrl: url.replaceFirst(RegExp(r'/$'), ''),
-      firebaseOptions: firebaseOptions,
     );
   }
 }

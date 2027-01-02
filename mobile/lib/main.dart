@@ -31,7 +31,7 @@ Future<void> bootstrap(AppConfig config) async {
     return;
   }
   try {
-    await Firebase.initializeApp(options: config.firebaseOptions.options);
+    await Firebase.initializeApp();
   } on FirebaseException catch (error) {
     runApp(
       ConfigurationErrorScreen(message: 'Firebase setup error: ${error.code}.'),

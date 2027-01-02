@@ -4,11 +4,20 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val googleServicesConfigured = listOf("dev", "staging", "prod")
-    .map { file("src/$it/google-services.json") }
-    .any { it.isFile }
-if (googleServicesConfigured) {
-    apply(plugin = "com.google.gms.google-services")
+apply(plugin = "com.google.gms.google-services")
+
+val firebaseConfigByFlavor = listOf("dev", "staging", "prod").associateWith {
+    file("src/$it/google-services.json").isFile
+}
+
+tasks.configureEach {
+    val googleServicesFlavor = firebaseConfigByFlavor.keys.firstOrNull { flavor ->
+        name.startsWith("process${flavor.replaceFirstChar(Char::uppercase)}") &&
+            name.endsWith("GoogleServices")
+    }
+    if (googleServicesFlavor != null && firebaseConfigByFlavor[googleServicesFlavor] == false) {
+        enabled = false
+    }
 }
 
 android {
