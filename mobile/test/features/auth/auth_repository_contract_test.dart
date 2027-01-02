@@ -27,7 +27,9 @@ final class _Adapter implements HttpClientAdapter {
 ResponseBody _json(int status, Object body) => ResponseBody.fromString(
   jsonEncode(body),
   status,
-  headers: {Headers.contentTypeHeader: ['application/json']},
+  headers: {
+    Headers.contentTypeHeader: ['application/json'],
+  },
 );
 
 final class _Gateway implements AuthGateway {
@@ -42,54 +44,63 @@ final class _Gateway implements AuthGateway {
   Future<String?> currentIdToken() async => 'firebase-token';
 
   @override
+  Future<String?> freshIdToken() async => 'fresh-token';
+
+  @override
   Future<void> signOut() async {}
 }
 
 void main() {
-  test('FR-002 contract parses exact registration requirements schema', () async {
-    final api = ApiClient.forTest(
-      baseUrl: 'https://api.example',
-      adapter: _Adapter(
-        (request) async => _json(200, {
-          'policies': [
-            {'type': 'terms', 'version': 3, 'title': 'Terms'},
-          ],
-          'parentalConsent': {'version': 2, 'title': 'Parental consent'},
-          'genders': ['female', 'male', 'other'],
-          'minimumAgeWithoutConsent': 18,
-        }),
-      ),
-    );
-    final requirements = await RemoteAuthRepository(
-      api: api,
-      gateway: _Gateway(),
-    ).loadRequirements();
+  test(
+    'FR-002 contract parses exact registration requirements schema',
+    () async {
+      final api = ApiClient.forTest(
+        baseUrl: 'https://api.example',
+        adapter: _Adapter(
+          (request) async => _json(200, {
+            'policies': [
+              {'type': 'terms', 'version': 3, 'title': 'Terms'},
+            ],
+            'parentalConsent': {'version': 2, 'title': 'Parental consent'},
+            'genders': ['female', 'male', 'other'],
+            'minimumAgeWithoutConsent': 18,
+          }),
+        ),
+      );
+      final requirements = await RemoteAuthRepository(
+        api: api,
+        gateway: _Gateway(),
+      ).loadRequirements();
 
-    expect(requirements.policies.single.type, 'terms');
-    expect(requirements.parentalConsent.type, 'parental_consent');
-    expect(requirements.parentalConsent.version, 2);
-  });
+      expect(requirements.policies.single.type, 'terms');
+      expect(requirements.parentalConsent.type, 'parental_consent');
+      expect(requirements.parentalConsent.version, 2);
+    },
+  );
 
-  test('FR-006 contract reads policy body from the exact policy schema', () async {
-    final api = ApiClient.forTest(
-      baseUrl: 'https://api.example',
-      adapter: _Adapter(
-        (request) async => _json(200, {
-          'type': 'terms',
-          'version': 3,
-          'title': 'Terms',
-          'body': 'The policy body',
-          'publishedAt': '2027-01-01T00:00:00Z',
-        }),
-      ),
-    );
-    final body = await RemoteAuthRepository(
-      api: api,
-      gateway: _Gateway(),
-    ).loadPolicyText('terms');
+  test(
+    'FR-006 contract reads policy body from the exact policy schema',
+    () async {
+      final api = ApiClient.forTest(
+        baseUrl: 'https://api.example',
+        adapter: _Adapter(
+          (request) async => _json(200, {
+            'type': 'terms',
+            'version': 3,
+            'title': 'Terms',
+            'body': 'The policy body',
+            'publishedAt': '2027-01-01T00:00:00Z',
+          }),
+        ),
+      );
+      final body = await RemoteAuthRepository(
+        api: api,
+        gateway: _Gateway(),
+      ).loadPolicyText('terms');
 
-    expect(body, 'The policy body');
-  });
+      expect(body, 'The policy body');
+    },
+  );
 
   test('FR-001 contract parses exact session and profile schemas', () async {
     final api = ApiClient.forTest(
@@ -134,8 +145,7 @@ void main() {
     final api = ApiClient.forTest(
       baseUrl: 'https://api.example',
       adapter: _Adapter((request) async {
-        requestBody = jsonDecode(await request.dataStream!.bytesToString())
-            as Map<String, dynamic>;
+        requestBody = Map<String, dynamic>.from(request.data as Map);
         return _json(201, {
           'sessionToken': 'session-token',
           'student': {

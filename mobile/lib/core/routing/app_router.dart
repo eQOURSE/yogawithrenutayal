@@ -6,6 +6,7 @@ import 'package:yoga_with_renu_tayal/features/auth/presentation/account_recovery
 import 'package:yoga_with_renu_tayal/features/auth/presentation/auth_controller.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/login_screen.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/onboarding_screen.dart';
+import 'package:yoga_with_renu_tayal/features/auth/presentation/offline_screen.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/single_device_security_screen.dart';
 import 'package:yoga_with_renu_tayal/features/chat/domain/chat_models.dart';
 import 'package:yoga_with_renu_tayal/features/chat/presentation/chat_controller.dart';
@@ -37,6 +38,7 @@ class AppRouter {
     final requiredRoute = switch (accountStatus) {
       AuthStatus.initializing => '/firebase-loading',
       AuthStatus.unauthenticated => '/login',
+      AuthStatus.offline => '/offline',
       AuthStatus.needsOnboarding => '/onboarding',
       AuthStatus.pendingDeletion => '/account-recovery',
       AuthStatus.sessionReplaced => '/device-security',
@@ -52,6 +54,7 @@ class AppRouter {
       '/account-recovery' ||
       '/firebase-loading' ||
       '/device-security' => '/home',
+      '/offline' => '/home',
       _ => null,
     };
   }
@@ -239,6 +242,10 @@ class AppRouter {
       GoRoute(
         path: '/device-security',
         builder: (context, state) => const SingleDeviceSecurityScreen(),
+      ),
+      GoRoute(
+        path: '/offline',
+        builder: (context, state) => const OfflineScreen(),
       ),
     ],
   );

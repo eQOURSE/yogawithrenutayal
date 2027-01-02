@@ -17,6 +17,7 @@ class AuthController extends Notifier<AuthState> {
     final client = ref.watch(authApiClientProvider);
     final subscription = client.sessionEnded.listen(_onSessionEnded);
     ref.onDispose(subscription.cancel);
+    ref.onDispose(() => _resendTickerSubscription?.cancel());
     return const AuthState(status: AuthStatus.unauthenticated);
   }
 
@@ -24,6 +25,8 @@ class AuthController extends Notifier<AuthState> {
   AuthGateway get _gateway => ref.read(authGatewayProvider);
   SecureStore get _store => ref.read(secureStoreProvider);
   AppClock get _clock => ref.read(appClockProvider);
+  AppTicker get _ticker => ref.read(appTickerProvider);
+  StreamSubscription<void>? _resendTickerSubscription;
 
   void clearError() {
     if (state.validationError != null) state = state.copyWith(clearError: true);
@@ -46,6 +49,7 @@ class AuthController extends Notifier<AuthState> {
         isLoading: false,
         clearError: true,
       );
+      _startResendCountdown();
     } catch (error) {
       state = state.copyWith(
         isLoading: false,
@@ -65,6 +69,13 @@ class AuthController extends Notifier<AuthState> {
         resendSecondsRemaining: state.resendSecondsRemaining - 1,
       );
     }
+  }
+
+  void _startResendCountdown() {
+    _resendTickerSubscription?.cancel();
+    _resendTickerSubscription = _ticker
+        .every(const Duration(seconds: 1))
+        .listen((_) => tickResendCountdown());
   }
 
   Future<void> verifyOtp(String rawOtp) async {
@@ -117,6 +128,7 @@ class AuthController extends Notifier<AuthState> {
           );
         }
       } else if (code == KnownApiCode.studentPendingDeletion) {
+        await _clearFirebaseSession();
         state = state.copyWith(
           status: AuthStatus.pendingDeletion,
           purgeAfter: _purgeAfter(error.failure.details),
@@ -124,6 +136,7 @@ class AuthController extends Notifier<AuthState> {
           clearError: true,
         );
       } else if (code == KnownApiCode.studentAccessDenied) {
+        await _clearFirebaseSession();
         state = state.copyWith(
           status: AuthStatus.unauthenticated,
           isLoading: false,
@@ -156,24 +169,25 @@ class AuthController extends Notifier<AuthState> {
     try {
       _setAuthenticated(await _repository.currentProfile());
     } on ApiException catch (error) {
-      await _store.clearSessionToken();
-      await _gateway.signOut();
+      if (error.failure.knownCode == KnownApiCode.studentSessionInvalid ||
+          error.failure.knownCode == KnownApiCode.studentAccessDenied) {
+        await _clearFirebaseSession();
+      }
       state = state.copyWith(
-        status: AuthStatus.unauthenticated,
+        status: error.failure.type == ApiFailureType.network
+            ? AuthStatus.offline
+            : AuthStatus.unauthenticated,
         isLoading: false,
         validationError: error.failure.type == ApiFailureType.network
             ? AppStrings.offlineError
             : null,
       );
     } catch (_) {
-      if (state.status == AuthStatus.initializing) {
-        state = state.copyWith(
-          status: AuthStatus.unauthenticated,
-          isLoading: false,
-        );
-      }
+      state = state.copyWith(status: AuthStatus.offline, isLoading: false);
     }
   }
+
+  Future<void> retryRestore() => restoreSession();
 
   Future<void> register({
     required String fullName,
@@ -195,7 +209,7 @@ class AuthController extends Notifier<AuthState> {
       state = state.copyWith(validationError: AppStrings.policyRequiredError);
       return;
     }
-    final idToken = await _gateway.currentIdToken();
+    final idToken = await _gateway.freshIdToken();
     if (idToken == null || idToken.isEmpty) {
       state = state.copyWith(validationError: AppStrings.authUnavailable);
       return;
@@ -208,7 +222,7 @@ class AuthController extends Notifier<AuthState> {
     final minor =
         _ageOn(parsedDob, _clock.istNow()) <
         requirements.minimumAgeWithoutConsent;
-    if (minor != parentalConsent) {
+    if (minor && !parentalConsent) {
       state = state.copyWith(validationError: AppStrings.policyRequiredError);
       return;
     }
@@ -283,13 +297,6 @@ class AuthController extends Notifier<AuthState> {
 
   void setGender(String gender) => state = state.copyWith(gender: gender);
 
-  void requestDeletion() => state = state.copyWith(
-    status: AuthStatus.pendingDeletion,
-    deletionDeadlineDaysRemaining: 30,
-  );
-
-  Future<void> recoverAccount() async {}
-
   void _setAuthenticated(StudentProfile profile) {
     state = state.copyWith(
       status: AuthStatus.authenticated,
@@ -306,19 +313,42 @@ class AuthController extends Notifier<AuthState> {
   void _onSessionEnded(SessionEndedReason reason) {
     if (reason == SessionEndedReason.sessionInvalid) {
       unawaited(_handleSessionReplaced());
+    } else if (reason == SessionEndedReason.accessDenied) {
+      unawaited(_handleAccessDenied());
     } else {
-      state = state.copyWith(status: AuthStatus.unauthenticated);
+      unawaited(_handlePendingDeletion());
     }
   }
 
   Future<void> _handleSessionReplaced() async {
-    await _store.clearSessionToken();
-    await _gateway.signOut();
+    await _clearFirebaseSession();
     state = state.copyWith(
       status: AuthStatus.sessionReplaced,
       validationError: AppStrings.sessionReplaced,
       isLoading: false,
     );
+  }
+
+  Future<void> _handleAccessDenied() async {
+    await _clearFirebaseSession();
+    state = state.copyWith(
+      status: AuthStatus.unauthenticated,
+      validationError: AppStrings.accessRestricted,
+      isLoading: false,
+    );
+  }
+
+  Future<void> _handlePendingDeletion() async {
+    await _clearFirebaseSession();
+    state = state.copyWith(
+      status: AuthStatus.pendingDeletion,
+      isLoading: false,
+    );
+  }
+
+  Future<void> _clearFirebaseSession() async {
+    await _store.clearSessionToken();
+    await _gateway.signOut();
   }
 
   String? normalizePhone(String raw) {
@@ -377,16 +407,3 @@ class AuthController extends Notifier<AuthState> {
 final authControllerProvider = NotifierProvider<AuthController, AuthState>(
   AuthController.new,
 );
-
-final class AuthenticatedTestAuthNotifier extends AuthController {
-  @override
-  AuthState build() => const AuthState(
-    status: AuthStatus.authenticated,
-    phoneNumber: '+919876543210',
-    fullName: 'Ananya Sharma',
-    email: 'ananya@example.com',
-    dateOfBirth: '1997-01-01',
-    gender: 'female',
-    acceptedPolicies: true,
-  );
-}

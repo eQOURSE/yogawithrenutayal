@@ -2,6 +2,7 @@ abstract interface class AuthGateway {
   Future<String> sendOtp(String phoneNumber);
   Future<String> verifyOtp(String verificationId, String smsCode);
   Future<String?> currentIdToken();
+  Future<String?> freshIdToken();
   Future<void> signOut();
 }
 

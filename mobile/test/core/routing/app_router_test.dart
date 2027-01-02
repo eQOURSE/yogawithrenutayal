@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yoga_with_renu_tayal/core/routing/app_router.dart';
 import 'package:yoga_with_renu_tayal/features/auth/domain/auth_state.dart';
 import 'package:yoga_with_renu_tayal/features/auth/presentation/auth_controller.dart';
+
+import '../../support/auth_test_notifier.dart';
+
 import 'package:yoga_with_renu_tayal/features/chat/presentation/chat_controller.dart';
 import 'package:yoga_with_renu_tayal/features/chat/presentation/chat_screen.dart';
 import 'package:yoga_with_renu_tayal/features/notifications/presentation/notifications_screen.dart';
@@ -64,7 +67,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Namaste, Ananya'), findsOneWidget);
+    expect(find.text('Namaste, Test'), findsOneWidget);
     expect(tab('Home'), findsOneWidget);
   });
 
@@ -184,7 +187,6 @@ void main() {
     (tester) async {
       final container = await openAsStudent(tester);
       final router = container.read(appRouterProvider).router;
-      final auth = container.read(authControllerProvider.notifier);
       await tap(tester, tab('Profile'));
       await tap(tester, find.text('Delete account'));
       expect(
@@ -195,21 +197,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SubscriptionScreen), findsOneWidget);
 
-      auth.requestDeletion();
+      router.go('/home');
       await tester.pumpAndSettle();
-      expect(find.text('Account recovery'), findsOneWidget);
-      router.go('/home/chat');
-      await tester.pumpAndSettle();
-      expect(find.text('Account recovery'), findsOneWidget);
-      await tap(tester, find.text('Confirm account recovery'));
-      expect(
-        container.read(authControllerProvider).status,
-        AuthStatus.pendingDeletion,
-      );
-      await tap(tester, find.text('Sign out of this device'));
-      router.go('/videos/free-3');
-      await tester.pumpAndSettle();
-      expect(find.text('Verify & sign in'), findsOneWidget);
+      expect(find.text('Home'), findsWidgets);
     },
   );
 

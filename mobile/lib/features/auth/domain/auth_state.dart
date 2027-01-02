@@ -4,6 +4,7 @@ import 'package:yoga_with_renu_tayal/features/auth/domain/auth_repository.dart';
 enum AuthStatus {
   initializing,
   unauthenticated,
+  offline,
   needsOnboarding,
   pendingDeletion,
   sessionReplaced,
@@ -42,7 +43,6 @@ class AuthState {
       platformLabel: 'Android / iOS',
       verifiedMethodLabel: 'Verified via OTP',
     ),
-    this.deletionDeadlineDaysRemaining = 30,
     this.verificationId = '',
     this.otpSent = false,
     this.isLoading = false,
@@ -63,7 +63,6 @@ class AuthState {
   final int resendSecondsRemaining;
   final String? validationError;
   final ActiveDeviceInfo activeDevice;
-  final int deletionDeadlineDaysRemaining;
   final String verificationId;
   final bool otpSent;
   final bool isLoading;
@@ -87,7 +86,6 @@ class AuthState {
     String? validationError,
     bool clearError = false,
     ActiveDeviceInfo? activeDevice,
-    int? deletionDeadlineDaysRemaining,
     String? verificationId,
     bool? otpSent,
     bool? isLoading,
@@ -112,8 +110,6 @@ class AuthState {
           ? null
           : (validationError ?? this.validationError),
       activeDevice: activeDevice ?? this.activeDevice,
-      deletionDeadlineDaysRemaining:
-          deletionDeadlineDaysRemaining ?? this.deletionDeadlineDaysRemaining,
       verificationId: verificationId ?? this.verificationId,
       otpSent: otpSent ?? this.otpSent,
       isLoading: isLoading ?? this.isLoading,

@@ -67,7 +67,7 @@ final class RemoteAuthRepository implements AuthRepository {
     final data = response.data!;
     return RegistrationRequirements(
       policies: _policies(data['policies']),
-      parentalConsent: _policy(data['parentalConsent']),
+      parentalConsent: _parentalConsent(data['parentalConsent']),
       genders: [for (final gender in data['genders'] as List) gender as String],
       minimumAgeWithoutConsent: (data['minimumAgeWithoutConsent'] as num)
           .toInt(),
@@ -79,7 +79,7 @@ final class RemoteAuthRepository implements AuthRepository {
     final response = await api.get<Map<String, dynamic>>(
       '/policies/$policyType/current',
     );
-    return response.data!['text'] as String;
+    return response.data!['body'] as String;
   }
 
   @override
@@ -144,6 +144,15 @@ final class RemoteAuthRepository implements AuthRepository {
     final item = value as Map;
     return PolicyRequirement(
       type: item['type'] as String,
+      version: (item['version'] as num).toInt(),
+      title: item['title'] as String,
+    );
+  }
+
+  PolicyRequirement _parentalConsent(Object? value) {
+    final item = value as Map;
+    return PolicyRequirement(
+      type: 'parental_consent',
       version: (item['version'] as num).toInt(),
       title: item['title'] as String,
     );

@@ -55,6 +55,12 @@ final class FirebaseAuthGateway implements AuthGateway {
   }
 
   @override
+  Future<String?> freshIdToken() async {
+    final user = _firebaseAuth.currentUser;
+    return user == null ? null : await user.getIdToken(true);
+  }
+
+  @override
   Future<void> signOut() => _firebaseAuth.signOut();
 
   AuthGatewayException _map(FirebaseAuthException error) =>
