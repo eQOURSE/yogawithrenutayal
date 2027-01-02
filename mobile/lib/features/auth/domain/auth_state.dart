@@ -49,6 +49,8 @@ class AuthState {
     this.requirements,
     this.fieldErrors = const {},
     this.purgeAfter,
+    this.recoveryNeedsSignIn = false,
+    this.deletionRequested = false,
   });
 
   final AuthStatus status;
@@ -69,6 +71,8 @@ class AuthState {
   final RegistrationRequirements? requirements;
   final Map<String, String> fieldErrors;
   final String? purgeAfter;
+  final bool recoveryNeedsSignIn;
+  final bool deletionRequested;
 
   bool get isAuthenticated => status == AuthStatus.authenticated;
 
@@ -92,6 +96,8 @@ class AuthState {
     RegistrationRequirements? requirements,
     Map<String, String>? fieldErrors,
     String? purgeAfter,
+    bool? recoveryNeedsSignIn,
+    bool? deletionRequested,
   }) {
     return AuthState(
       status: status ?? this.status,
@@ -116,6 +122,8 @@ class AuthState {
       requirements: requirements ?? this.requirements,
       fieldErrors: fieldErrors ?? this.fieldErrors,
       purgeAfter: purgeAfter ?? this.purgeAfter,
+      recoveryNeedsSignIn: recoveryNeedsSignIn ?? this.recoveryNeedsSignIn,
+      deletionRequested: deletionRequested ?? this.deletionRequested,
     );
   }
 }

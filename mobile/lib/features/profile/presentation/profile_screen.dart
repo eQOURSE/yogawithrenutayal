@@ -19,11 +19,17 @@ class ProfileScreen extends ConsumerWidget {
     this.onManagePlan,
     this.onOpenDeviceSecurity,
     this.onOpenHelpPolicies,
+    this.onEditProfile,
+    this.onChangePhone,
+    this.onDeleteAccount,
   });
 
   final VoidCallback? onManagePlan;
   final VoidCallback? onOpenDeviceSecurity;
   final VoidCallback? onOpenHelpPolicies;
+  final VoidCallback? onEditProfile;
+  final VoidCallback? onChangePhone;
+  final VoidCallback? onDeleteAccount;
 
   String _initials(String name) {
     final parts = name
@@ -73,6 +79,18 @@ class ProfileScreen extends ConsumerWidget {
                         Text(displayPhone, style: AppTypography.bodySm),
                       ],
                     ),
+                  ),
+                ],
+              ),
+              Wrap(
+                children: [
+                  TextButton(
+                    onPressed: onEditProfile,
+                    child: const Text(AppStrings.accountEditProfile),
+                  ),
+                  TextButton(
+                    onPressed: onChangePhone,
+                    child: const Text(AppStrings.accountChangePhone),
                   ),
                 ],
               ),
@@ -195,11 +213,7 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
               Center(
                 child: TextButton(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(AppStrings.deletionVerificationUnavailable),
-                    ),
-                  ),
+                  onPressed: onDeleteAccount,
                   style: TextButton.styleFrom(
                     minimumSize: const Size(
                       AppSizes.touchMin,

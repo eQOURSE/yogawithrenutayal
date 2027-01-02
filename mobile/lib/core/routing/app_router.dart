@@ -15,6 +15,7 @@ import 'package:yoga_with_renu_tayal/features/home/presentation/home_screen.dart
 import 'package:yoga_with_renu_tayal/features/notifications/presentation/notifications_controller.dart';
 import 'package:yoga_with_renu_tayal/features/notifications/presentation/notifications_screen.dart';
 import 'package:yoga_with_renu_tayal/features/profile/presentation/help_policies_screen.dart';
+import 'package:yoga_with_renu_tayal/features/profile/presentation/account_settings_screen.dart';
 import 'package:yoga_with_renu_tayal/features/profile/presentation/profile_controller.dart';
 import 'package:yoga_with_renu_tayal/features/profile/presentation/profile_screen.dart';
 import 'package:yoga_with_renu_tayal/features/profile/presentation/subscription_screen.dart';
@@ -191,12 +192,32 @@ class AppRouter {
               GoRoute(
                 path: '/profile',
                 builder: (context, state) => ProfileScreen(
+                  onEditProfile: () => context.push('/profile/edit'),
+                  onChangePhone: () => context.push('/profile/phone'),
+                  onDeleteAccount: () => context.push('/profile/delete'),
                   onManagePlan: () => context.pushNamed('membership'),
                   onOpenDeviceSecurity: () =>
                       context.pushNamed('device-security'),
                   onOpenHelpPolicies: () => context.pushNamed('help'),
                 ),
                 routes: [
+                  GoRoute(
+                    path: 'edit',
+                    parentNavigatorKey: _rootNavigator,
+                    builder: (context, state) => const EditAccountScreen(),
+                  ),
+                  GoRoute(
+                    path: 'phone',
+                    parentNavigatorKey: _rootNavigator,
+                    builder: (context, state) =>
+                        const AccountOtpScreen(deletion: false),
+                  ),
+                  GoRoute(
+                    path: 'delete',
+                    parentNavigatorKey: _rootNavigator,
+                    builder: (context, state) =>
+                        const AccountOtpScreen(deletion: true),
+                  ),
                   GoRoute(
                     path: 'membership',
                     name: 'membership',

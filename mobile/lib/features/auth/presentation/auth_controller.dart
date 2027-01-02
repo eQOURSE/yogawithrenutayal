@@ -12,6 +12,7 @@ import 'package:yoga_with_renu_tayal/features/auth/domain/auth_repository.dart';
 import 'package:yoga_with_renu_tayal/features/auth/domain/auth_state.dart';
 
 class AuthController extends Notifier<AuthState> {
+  bool _exchangingSignIn = false;
   @override
   AuthState build() {
     final client = ref.watch(authApiClientProvider);
@@ -101,6 +102,8 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> signInWithVerifiedToken(String idToken) async {
+    if (_exchangingSignIn) return;
+    _exchangingSignIn = true;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final deviceId = await DeviceIdProvider(_store).getOrCreate();
@@ -128,12 +131,10 @@ class AuthController extends Notifier<AuthState> {
           );
         }
       } else if (code == KnownApiCode.studentPendingDeletion) {
-        await _clearFirebaseSession();
-        state = state.copyWith(
+        await _store.clearSessionToken();
+        state = AuthState(
           status: AuthStatus.pendingDeletion,
           purgeAfter: _purgeAfter(error.failure.details),
-          isLoading: false,
-          clearError: true,
         );
       } else if (code == KnownApiCode.studentAccessDenied) {
         await _clearFirebaseSession();
@@ -154,7 +155,36 @@ class AuthController extends Notifier<AuthState> {
         isLoading: false,
         validationError: _apiMessage(error),
       );
+    } finally {
+      _exchangingSignIn = false;
     }
+  }
+
+  void updateAccountProfile(StudentProfile profile) {
+    if (state.isAuthenticated) _setAuthenticated(profile);
+  }
+
+  Future<void> acceptRecoveredSession(SignInResult result) async {
+    await _store.saveSessionToken(result.sessionToken);
+    await restoreSession();
+  }
+
+  Future<void> finishAccountDeletion(DateTime purgeAfter) async {
+    await _clearFirebaseSession();
+    state = AuthState(
+      status: AuthStatus.pendingDeletion,
+      purgeAfter: purgeAfter.toIso8601String(),
+      recoveryNeedsSignIn: true,
+      deletionRequested: true,
+    );
+  }
+
+  Future<void> leaveRecovery({String? message}) async {
+    await _clearFirebaseSession();
+    state = AuthState(
+      status: AuthStatus.unauthenticated,
+      validationError: message,
+    );
   }
 
   Future<void> restoreSession() async {
@@ -316,7 +346,7 @@ class AuthController extends Notifier<AuthState> {
     } else if (reason == SessionEndedReason.accessDenied) {
       unawaited(_handleAccessDenied());
     } else {
-      unawaited(_handlePendingDeletion());
+      if (!_exchangingSignIn) unawaited(_handlePendingDeletion());
     }
   }
 
@@ -340,9 +370,9 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> _handlePendingDeletion() async {
     await _clearFirebaseSession();
-    state = state.copyWith(
+    state = const AuthState(
       status: AuthStatus.pendingDeletion,
-      isLoading: false,
+      recoveryNeedsSignIn: true,
     );
   }
 

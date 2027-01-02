@@ -1,5 +1,32 @@
 /// Centralized UI strings for the student app (`AGENTS.md` §6).
 abstract final class AppStrings {
+  // M2 student account settings and recovery.
+  static const accountEditProfile = 'Edit profile';
+  static const accountChangePhone = 'Change phone number';
+  static const accountNewPhone = 'New mobile number';
+  static const accountSendCode = 'Send code';
+  static const accountVerifyPhone = 'Verify and change number';
+  static const accountSaveProfile = 'Save changes';
+  static const accountUnavailable =
+      'Could not complete the request. Try again.';
+  static const accountInvalidField = 'Check this value and try again.';
+  static const accountPhoneInUse = 'That number is already in use.';
+  static const accountPhoneUnchanged = 'Enter a different mobile number.';
+  static const accountPhoneSync =
+      'Your verified number still needs to be saved.';
+  static const accountDeletionWindow =
+      'You can recover your account within 30 days. Your subscription continues during that time.';
+  static const accountDeletionInput = 'Type DELETE MY ACCOUNT';
+  static const accountRestoreCheck = 'Restore my account';
+  static const accountRestore = 'Restore';
+  static const accountSignIn = 'Return to sign-in';
+  static const accountWindowEnded = 'The recovery window has ended';
+  static const accountCancel = 'Cancel';
+  static String accountDeletionRequested(String date) =>
+      'Deletion requested — you can recover until $date';
+  static String accountRecoverUntil(String date) =>
+      'Recover your account by $date.';
+
   static const String appTitle = 'Yoga With Renu Tayal';
   static const String brandHeader = 'Yoga with Renu';
 

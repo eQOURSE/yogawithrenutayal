@@ -144,6 +144,9 @@ final class ApiClient {
   Future<Response<T>> post<T>(String path, {Object? data}) =>
       _send<T>(() => _dio.post<T>(path, data: data));
 
+  Future<Response<T>> patch<T>(String path, {Object? data}) =>
+      _send<T>(() => _dio.patch<T>(path, data: data));
+
   Future<Response<T>> delete<T>(String path) =>
       _send<T>(() => _dio.delete<T>(path));
 
