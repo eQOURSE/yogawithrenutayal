@@ -11,10 +11,7 @@ extension AppFlavorName on AppFlavor {
 }
 
 final class AppConfig {
-  const AppConfig({
-    required this.flavor,
-    required this.apiBaseUrl,
-  });
+  const AppConfig({required this.flavor, required this.apiBaseUrl});
 
   final AppFlavor flavor;
   final String apiBaseUrl;

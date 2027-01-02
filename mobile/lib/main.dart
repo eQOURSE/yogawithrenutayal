@@ -39,9 +39,7 @@ Future<void> bootstrap(
   try {
     await (firebaseInitializer ?? _initializeFirebase)();
   } catch (_) {
-    runApp(
-      const ConfigurationErrorScreen(message: 'Firebase setup error.'),
-    );
+    runApp(const ConfigurationErrorScreen(message: 'Firebase setup error.'));
   }
 }
 

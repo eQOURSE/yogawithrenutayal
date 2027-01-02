@@ -4,18 +4,15 @@ const _variants = ['devDebug', 'devRelease', 'stagingRelease', 'prodRelease'];
 
 Future<void> main() async {
   final flutterExecutable = Platform.isWindows ? 'flutter.bat' : 'flutter';
-  final stagingBuild = await Process.run(
-    flutterExecutable,
-    [
-      'build',
-      'apk',
-      '--debug',
-      '--flavor',
-      'staging',
-      '-t',
-      'lib/main_staging.dart',
-    ],
-  );
+  final stagingBuild = await Process.run(flutterExecutable, [
+    'build',
+    'apk',
+    '--debug',
+    '--flavor',
+    'staging',
+    '-t',
+    'lib/main_staging.dart',
+  ]);
   if (stagingBuild.exitCode != 0) {
     stderr.write(stagingBuild.stdout);
     stderr.write(stagingBuild.stderr);
