@@ -135,10 +135,8 @@ class _WebViewPlatform extends WebViewPlatform {
 }
 
 class _WebViewController extends PlatformWebViewController {
-  _WebViewController(
-    PlatformWebViewControllerCreationParams params, {
-    required this.rejectCue,
-  }) : super.implementation(params);
+  _WebViewController(super.params, {required this.rejectCue})
+    : super.implementation();
 
   final bool rejectCue;
   final scripts = <String>[];
@@ -193,8 +191,7 @@ class _WebViewController extends PlatformWebViewController {
 }
 
 class _NavigationDelegate extends PlatformNavigationDelegate {
-  _NavigationDelegate(PlatformNavigationDelegateCreationParams params)
-    : super.implementation(params);
+  _NavigationDelegate(super.params) : super.implementation();
 
   @override
   Future<void> setOnNavigationRequest(
@@ -208,8 +205,7 @@ class _NavigationDelegate extends PlatformNavigationDelegate {
 }
 
 class _WebViewWidget extends PlatformWebViewWidget {
-  _WebViewWidget(PlatformWebViewWidgetCreationParams params)
-    : super.implementation(params);
+  _WebViewWidget(super.params) : super.implementation();
 
   @override
   Widget build(BuildContext context) => const SizedBox.expand();
