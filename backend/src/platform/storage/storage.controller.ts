@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Put, Req, Res, UseGuards } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Put, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { AppError } from '../../core/errors/app-error';
@@ -9,13 +9,14 @@ import { RateLimit, RateLimitGuard } from '../../core/http/rate-limit/rate-limit
 @Controller('storage/local')
 @ApiExcludeController()
 export class StorageController {
-  constructor(private readonly storage: LocalDiskStorage) {}
+  constructor(@Inject(LocalDiskStorage) private readonly storage: LocalDiskStorage | null) {}
 
   @Put(':token')
   @PublicRoute()
   @RateLimit({ name: 'storage-local', limit: 600, windowSeconds: 60 })
   @UseGuards(RateLimitGuard)
   async put(@Param('token') token: string, @Req() request: Request, @Res() response: Response) {
+    if (!this.storage) throw new AppError('NOT_FOUND', 'Storage endpoint not found', 404);
     try {
       const result = await this.storage.putSignedObject(token, request);
       response.setHeader('ETag', result.etag);
@@ -34,6 +35,7 @@ export class StorageController {
   @RateLimit({ name: 'storage-local', limit: 600, windowSeconds: 60 })
   @UseGuards(RateLimitGuard)
   async get(@Param('token') token: string, @Req() request: Request, @Res() response: Response) {
+    if (!this.storage) throw new AppError('NOT_FOUND', 'Storage endpoint not found', 404);
     try {
       const prepared = await this.storage.prepareSignedRead(token);
       const range = parseRange(request.headers.range, prepared.size);
